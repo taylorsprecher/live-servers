@@ -1,148 +1,263 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>911transedu.net — Network Status & Portal</title>
-  <link rel="stylesheet" href="__BASE_PATH__/assets/fleet.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#edf3f1">
+  <title>EMS learning portal | 911transedu.net</title>
   <style>
-    .page-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 0.5rem; }
-    .sub { color: var(--muted); margin: 0.25rem 0 0; }
-    h2 { font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-strong); margin: 2rem 0 1rem; border-bottom: 1px solid var(--line); padding-bottom: 0.5rem; }
-    .card-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-weight: 600; }
-    .tag { display: block; font-size: 0.82rem; color: var(--muted); margin-top: 0.35rem; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--warn); flex-shrink: 0; }
-    .dot.online { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
-    .dot.offline { background: var(--bad); }
+    :root {
+      color-scheme: light;
+      --canvas: #edf3f1;
+      --surface: #f9fbf8;
+      --ink: #183a40;
+      --muted: #536d70;
+      --line: #c9d9d5;
+      --teal: #17645f;
+      --teal-dark: #104b48;
+      --coral: #b95e48;
+      --gold: #d8a94e;
+      --shadow: 0 16px 38px rgb(28 67 66 / 8%);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 88% 9%, rgb(216 169 78 / 13%), transparent 29rem),
+        var(--canvas);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      width: min(100% - 48px, 1040px);
+      min-height: 100vh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 34px 0 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mark {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #aac6bf;
+      border-radius: 12px;
+      color: var(--teal);
+      background: #f7fbf8;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -.04em;
+    }
+
+    .wordmark {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: .015em;
+    }
+
+    main {
+      width: 100%;
+      margin: auto 0;
+      padding: 76px 0 82px;
+    }
+
+    .intro {
+      max-width: 690px;
+      margin-bottom: 36px;
+    }
+
+    .eyebrow {
+      margin: 0 0 15px;
+      color: var(--teal);
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      max-width: 650px;
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2.5rem, 6vw, 4.35rem);
+      font-weight: 500;
+      letter-spacing: -.045em;
+      line-height: 1.04;
+    }
+
+    .lede {
+      max-width: 590px;
+      margin: 18px 0 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.65;
+    }
+
+    .choices {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr 1fr;
+      gap: 14px;
+    }
+
+    .choice {
+      position: relative;
+      min-height: 220px;
+      padding: 23px 22px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: rgb(249 251 248 / 82%);
+      color: inherit;
+      text-decoration: none;
+      box-shadow: var(--shadow);
+      transition: transform .18s ease, border-color .18s ease, background-color .18s ease;
+    }
+
+    .choice:first-child {
+      border-color: var(--teal);
+      background: var(--teal);
+      color: #f6fbf7;
+      box-shadow: 0 18px 38px rgb(23 100 95 / 18%);
+    }
+
+    .choice:hover {
+      transform: translateY(-3px);
+      border-color: var(--teal);
+      background-color: #fffefa;
+    }
+
+    .choice:first-child:hover {
+      background-color: var(--teal-dark);
+    }
+
+    .choice:focus-visible {
+      outline: 3px solid var(--coral);
+      outline-offset: 4px;
+    }
+
+    .number {
+      color: var(--coral);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .12em;
+    }
+
+    .choice:first-child .number { color: #f1c878; }
+
+    .choice h2 {
+      margin: 26px 0 9px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.25rem, 2vw, 1.55rem);
+      font-weight: 500;
+      letter-spacing: -.025em;
+      line-height: 1.16;
+    }
+
+    .choice p {
+      max-width: 31em;
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .choice:first-child p { color: #d9e8e2; }
+
+    .arrow {
+      margin-top: auto;
+      padding-top: 22px;
+      color: var(--teal);
+      font-size: 20px;
+      line-height: 1;
+      transition: transform .18s ease;
+    }
+
+    .choice:first-child .arrow { color: #f1c878; }
+    .choice:hover .arrow { transform: translateX(4px); }
+
+    footer {
+      min-height: 58px;
+      display: flex;
+      align-items: center;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: .02em;
+    }
+
+    @media (max-width: 720px) {
+      .page { width: min(100% - 36px, 540px); }
+      header { padding-top: 23px; }
+      main { padding: 62px 0 55px; }
+      .intro { margin-bottom: 26px; }
+      .choices { grid-template-columns: 1fr; gap: 11px; }
+      .choice { min-height: 170px; padding: 19px 20px; }
+      .choice h2 { margin-top: 17px; }
+      .arrow { padding-top: 15px; }
+      footer { min-height: 52px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+      }
+    }
   </style>
 </head>
 <body>
-  <header class="fl-header"><div class="fl-header-inner">
-    <a class="fl-wordmark" href="/members/">911TransEdu</a>
-    <span class="fl-service">Portal</span>
-    <nav class="fl-nav">
-      <a href="https://911transedu.net/">Main Site</a>
-      <a href="https://members.911transedu.net/members/">Member Desk</a>
-      <a href="https://members.911transedu.net/files/">Files Library</a>
-    </nav>
-  </div></header>
-  <main class="fl-main">
-    <div class="page-head">
-      <div>
-        <h1>911transedu.net</h1>
-        <p class="sub">Central Member Portal &amp; Live Server Telemetry</p>
-      </div>
-      <button class="fl-btn" onclick="checkAll()">↻ Refresh Status</button>
-    </div>
+  <div class="page">
+    <header aria-label="911transedu.net">
+      <div class="mark" aria-hidden="true">911</div>
+      <div class="wordmark">911transedu.net <span aria-hidden="true">/</span> EMS</div>
+    </header>
 
-    <h2>Member Access &amp; Media</h2>
-    <div class="fl-grid">
-      <a class="fl-card" href="https://911transedu.net/" data-probe="https://911transedu.net/">
-        <div class="card-top"><span>Main Site</span><span class="dot" title="Checking..."></span></div>
-        <span class="tag">Root Domain</span>
-      </a>
-      <a class="fl-card" href="https://members.911transedu.net/members/" data-probe="https://members.911transedu.net/members/">
-        <div class="card-top"><span>Member Desk</span><span class="dot" title="Checking..."></span></div>
-        <span class="tag">Account &amp; Dashboard</span>
-      </a>
-      <a class="fl-card" href="https://members.911transedu.net/members/upload">
-        <div class="card-top"><span>Member Upload</span></div>
-        <span class="tag">File Submission</span>
-      </a>
-      <a class="fl-card" href="https://muse.ai/s/member-site-live-servers-phone-apps-bxc6xghv0c3xxxh/ljE5gM4ZazF6H4dEVeD_-e0b_Sx2piWj7bOnUdOoPSg">
-        <div class="card-top"><span>911 Apps Suite</span></div>
-        <span class="tag">Video Walkthrough</span>
-      </a>
-      <a class="fl-card" href="https://members.911transedu.net/members/buy/ccce">
-        <div class="card-top"><span>Buy CCCE — $15</span></div>
-        <span class="tag">Enrollment Checkout</span>
-      </a>
-      <a class="fl-card" href="https://members.911transedu.net/members/buy/emspr">
-        <div class="card-top"><span>Buy EMSPR — $6,000</span></div>
-        <span class="tag">Enrollment Checkout</span>
-      </a>
-    </div>
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">EMS learning portal</p>
+        <h1 id="page-title">Choose where to begin.</h1>
+        <p class="lede">A clear route to clinical decision support, public teachbacks, and EMS reference files.</p>
+      </section>
 
-    <h2>Company Routes</h2>
-    <div class="fl-grid">
-      <a class="fl-card" href="hillsboro"><div class="card-top"><span>Hillsboro Fire &amp; Rescue</span></div><span class="tag">/portal/hillsboro</span></a>
-      <a class="fl-card" href="woodburn"><div class="card-top"><span>Woodburn Ambulance</span></div><span class="tag">/portal/woodburn</span></a>
-      <a class="fl-card" href="monitor"><div class="card-top"><span>Monitor RFPD</span></div><span class="tag">/portal/monitor</span></a>
-      <a class="fl-card" href="oha"><div class="card-top"><span>OHA EMS</span></div><span class="tag">/portal/oha</span></a>
-      <a class="fl-card" href="maine"><div class="card-top"><span>State of Maine</span></div><span class="tag">/portal/maine</span></a>
-      <a class="fl-card" href="https://members.911transedu.net/files/"><div class="card-top"><span>Files Library</span></div><span class="tag">/files/</span></a>
-    </div>
+      <nav class="choices" aria-label="EMS resources">
+        <a class="choice" href="https://ems-protocol-decision-tool--taylorsprecher.replit.app/">
+          <span class="number">01 &nbsp;·&nbsp; CLINICAL DECISIONS</span>
+          <h2>EMS Protocol Decision Tool</h2>
+          <p>The complete app: enter situation, ECG findings, and patient data, then review the reasoning and output.</p>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+        <a class="choice" href="https://ems.911transedu.net/">
+          <span class="number">02 &nbsp;·&nbsp; LEARNING</span>
+          <h2>Teachbacks</h2>
+          <p>All Teachbacks on the public training website.</p>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+        <a class="choice" href="https://members.911transedu.net/files/">
+          <span class="number">03 &nbsp;·&nbsp; REFERENCE</span>
+          <h2>All Files</h2>
+          <p>Browse the EMS file library.</p>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+      </nav>
+    </main>
 
-    <h2>Teachbacks</h2>
-    <div class="fl-grid">
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#teach-back-training-ama"><div class="card-top"><span>Teach-Back Training — AMA Refusals &amp; Field Instruction</span></div><span class="tag">Handling patient refusals and confirming understanding in the field</span></a>
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#ccce-teach-back"><div class="card-top"><span>CCCE Teach-Back</span></div><span class="tag">Research teach-back behind the transgender emergency medicine CCCE course</span></a>
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#mhcc-ems-teach-back"><div class="card-top"><span>MHCC EMS Teach-Back — Full Record</span></div><span class="tag">Full record of the Mt. Hood Community College EMS teach-back</span></a>
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#hillsboro-fire-teachback"><div class="card-top"><span>Hillsboro Fire Teach-Back</span></div><span class="tag">The 2019 Hillsboro Fire training session and delivery record</span></a>
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#field-guide-2019-breakdown"><div class="card-top"><span>2019 Field Reference Guide — Full Breakdown</span></div><span class="tag">Section-by-section breakdown of the 2019 guide for first responders</span></a>
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#naloxone-teachback"><div class="card-top"><span>Naloxone Teach-Back</span></div><span class="tag">Teach-back section on naloxone</span></a>
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#seizure-teachback"><div class="card-top"><span>Seizure Teach-Back</span></div><span class="tag">Teach-back section on seizure care</span></a>
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#parent-teachback"><div class="card-top"><span>Parent/Pediatric Asthma Teach-Back</span></div><span class="tag">Teach-back for parents on pediatric asthma</span></a>
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#high-stress-teachback"><div class="card-top"><span>High-Stress Trauma Teach-Back</span></div><span class="tag">Teach-back section on high-stress trauma</span></a>
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#amr-teachback"><div class="card-top"><span>AMR Teach-Back</span></div><span class="tag">Teach-back section for AMR</span></a>
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#amazon-teachback-2"><div class="card-top"><span>Amazon Teach-Back 2</span></div><span class="tag">Second Amazon teach-back section</span></a>
-      <div class="fl-card"><div class="card-top"><a href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#psychic-emt"><span>Psychic EMT — Amazon Teachback</span></a></div><span class="tag">Psychic EMT — Amazon teachback section</span><span class="tag">Directors &middot; Producers &middot; <a href="https://tv.apple.com">Apple TV</a> &middot; <a href="https://netflix.com">Netflix</a> &middot; <a href="https://44blue.com">44 Blue Productions</a> &middot; <a href="https://uso.org">USO</a> &middot; <a href="https://cbs.com/shows/ncis">NCIS</a></span></div>
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#kptv-city-of-bend-teachback"><div class="card-top"><span>KPTV to City of Bend Teach-Back</span></div><span class="tag">Teach-back of the KPTV to City of Bend material</span></a>
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#bend-field-library"><div class="card-top"><span>City of Bend Field Library</span></div><span class="tag">Field library section for the City of Bend</span></a>
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#state-farm-teachback"><div class="card-top"><span>State Farm Teach-Back</span></div><span class="tag">Teach-back section on the State Farm material</span></a>
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#us-bank-teachback"><div class="card-top"><span>U.S. Bank Teach-Back</span></div><span class="tag">Evaluating a large national bank for a small business</span></a>
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#keybank-teachback"><div class="card-top"><span>KeyBank Teach-Back</span></div><span class="tag">The KeyBank Unified Data Pipeline engineering blueprint</span></a>
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#navy-federal-teachback"><div class="card-top"><span>Navy Federal Credit Union Teach-Back</span></div><span class="tag">How a member-owned credit union differs from a bank</span></a>
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#green-bank-teachback"><div class="card-top"><span>Green Bank Teach-Back</span></div><span class="tag">Commercial and values-based banking, now part of Veritex</span></a>
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#teach-back"><div class="card-top"><span>Teach-Back</span></div><span class="tag">Explainer section on teach-back</span></a>
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#teachback-media-integration-expanded"><div class="card-top"><span>Media Integration Plan</span></div><span class="tag">Expanded media integration plan for the teach-back material</span></a>
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#coined-term-fact-check-teachback"><div class="card-top"><span>Coined-Term Fact-Checks</span></div><span class="tag">Fact-check teach-back on coined terms</span></a>
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#hb-2011-framework"><div class="card-top"><span>HB 2011 Framework</span></div><span class="tag">Teach-back framework section on HB 2011</span></a>
-      <a class="fl-card" href="https://muse.ai/s/911transedu-net-website-xkk6xaxm0ib1ak/-hQ_ySKdwECtNsqmEyusrdqJDfrhiRX9-5oxqk2dnI4#ems-technical-training-teachback-framework"><div class="card-top"><span>EMS Technical Training Framework</span></div><span class="tag">Teach-back framework for EMS technical training</span></a>
-    </div>
-
-    <h2>Live Server Nodes</h2>
-    <div class="fl-grid">
-      <a class="fl-card" href="https://maclan.911transedu.net/" data-probe="https://maclan.911transedu.net/"><div class="card-top"><span>MacLAN</span><span class="dot"></span></div><span class="tag">maclan.911transedu.net</span></a>
-      <a class="fl-card" href="https://xbox.911transedu.net/" data-probe="https://xbox.911transedu.net/"><div class="card-top"><span>Xbox Cloud Saves</span><span class="dot"></span></div><span class="tag">xbox.911transedu.net</span></a>
-      <a class="fl-card" href="https://wyze.911transedu.net/" data-probe="https://wyze.911transedu.net/"><div class="card-top"><span>Wyze Bridge</span><span class="dot"></span></div><span class="tag">wyze.911transedu.net</span></a>
-      <a class="fl-card" href="https://usb.911transedu.net/" data-probe="https://usb.911transedu.net/"><div class="card-top"><span>USB-SOVEREIGN</span><span class="dot"></span></div><span class="tag">usb.911transedu.net</span></a>
-      <a class="fl-card" href="https://aircore.911transedu.net/" data-probe="https://aircore.911transedu.net/"><div class="card-top"><span>AirCore</span><span class="dot"></span></div><span class="tag">aircore.911transedu.net</span></a>
-      <a class="fl-card" href="https://fmp.911transedu.net/" data-probe="https://fmp.911transedu.net/"><div class="card-top"><span>FMP-1.0</span><span class="dot"></span></div><span class="tag">fmp.911transedu.net</span></a>
-      <a class="fl-card" href="https://celltower.911transedu.net/" data-probe="https://celltower.911transedu.net/"><div class="card-top"><span>Cell Tower LAN</span><span class="dot"></span></div><span class="tag">celltower.911transedu.net</span></a>
-      <a class="fl-card" href="https://specmatrix.911transedu.net/" data-probe="https://specmatrix.911transedu.net/"><div class="card-top"><span>Spec Matrix</span><span class="dot"></span></div><span class="tag">specmatrix.911transedu.net</span></a>
-      <a class="fl-card" href="https://members.911transedu.net/syncflow/" data-probe="https://members.911transedu.net/syncflow/"><div class="card-top"><span>SyncFlow</span><span class="dot"></span></div><span class="tag">members.911transedu.net/syncflow</span></a>
-    </div>
-  </main>
-  <footer class="fl-footer"><div class="fl-footer-inner">
-    <span>Taylor&rsquo;s Transgender Patient Awareness, LLC</span>
-    <a href="https://911transedu.net">911transedu.net</a>
-  </div></footer>
-
-  <script>
-    async function probeHost(card) {
-      const url = card.dataset.probe;
-      const dot = card.querySelector('.dot');
-      if (!url || !dot) return;
-      dot.className = 'dot';
-      dot.title = 'Checking...';
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 5000);
-      try {
-        await fetch(url, { mode: 'no-cors', cache: 'no-store', signal: controller.signal });
-        dot.className = 'dot online';
-        dot.title = 'Reachable';
-      } catch {
-        dot.className = 'dot offline';
-        dot.title = 'Unreachable / Timeout';
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-    function checkAll() {
-      document.querySelectorAll('[data-probe]').forEach(probeHost);
-    }
-    checkAll();
-  </script>
+    <footer>911transedu.net <span aria-hidden="true">&nbsp;·&nbsp;</span> EMS education</footer>
+  </div>
 </body>
 </html>

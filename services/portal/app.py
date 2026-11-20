@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Network Portal — 911transedu.net live-status dashboard (static).
+"""Network Portal — EMS, Teachbacks, and All Files entry points.
 
-Python 3 stdlib ONLY (http.server). Serves the portal index page
-(index.html: CSS and JS embedded) under the /portal base path, plus one
+Python 3 stdlib ONLY (http.server). The portal root serves a landing page
+linking to the complete EMS app, public Teachbacks, and the Files library.
+No destination content or private course files are copied. Serves one
 company route page per company in COMPANIES below (rendered from
 company.html by substituting the company name). The index page is the
 live-status portal Taylor pasted on 2026-11-12 and directed to be put
@@ -154,10 +155,12 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):  # keep container logs quiet
         pass
 
-    def _send(self, code, body, content_type):
+    def _send(self, code, body, content_type, cache_control=None):
         self.send_response(code)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
+        if cache_control:
+            self.send_header("Cache-Control", cache_control)
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(body)
@@ -165,7 +168,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?", 1)[0]
         if path in (BASE_PATH, BASE_PATH + "/"):
-            self._send(200, INDEX_HTML, "text/html; charset=utf-8")
+            self._send(200, INDEX_HTML, "text/html; charset=utf-8", cache_control="no-store")
         elif path.startswith(BASE_PATH + "/") and path[len(BASE_PATH) + 1:].strip("/") in COMPANIES:
             slug = path[len(BASE_PATH) + 1:].strip("/")
             self._send(200, _company_page(slug), "text/html; charset=utf-8")

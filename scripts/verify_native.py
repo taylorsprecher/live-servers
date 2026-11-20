@@ -24,7 +24,17 @@ async def verify(base):
                                 verify=ssl.create_default_context(),
                                 event_hooks={"request": [same_origin]}) as client:
         for route in ROUTES:
-            response = await client.get(route, follow_redirects=True)
+            if route == "/portal/":
+                response = await client.get(route, follow_redirects=False)
+                if response.status_code != 200 or "location" in response.headers:
+                    raise RuntimeError("Portal must display its three-entry landing page")
+                for url in ("https://ems-protocol-decision-tool--taylorsprecher.replit.app/",
+                            "https://ems.911transedu.net/",
+                            "https://members.911transedu.net/files/"):
+                    if f'href="{url}"' not in response.text:
+                        raise RuntimeError("Portal is missing an approved destination link")
+            else:
+                response = await client.get(route, follow_redirects=True)
             response.raise_for_status()
             if response.url.host != urlsplit(base).hostname:
                 raise RuntimeError(f"Cross-origin redirect at {route}")

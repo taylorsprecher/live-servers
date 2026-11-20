@@ -31,6 +31,17 @@ See [Native publishing and verification](docs/native-publishing.md) for
 the manifest, exact build/run commands, test commands, VM recommendation,
 and publication limits.
 
+## Portal entry page
+
+The portal root `/portal/` displays three prominent navigation entries, not
+a redirect: the full EMS Protocol Decision Tool, Teachbacks on the public
+training site, and All Files on the live member-site library. The sandbox
+does not serve its own Files library route. These are links only; no
+teachback content or private CCCE course files are copied into the sandbox.
+The gateway preserves the approved external links only on this landing page;
+its rewrite policy for other routes is unchanged. Portal company pages
+and health routes continue to work separately.
+
 ## Docker fallback (preserved)
 
 The optional Docker runtime starts the isolated stack in

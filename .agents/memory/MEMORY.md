@@ -2,3 +2,4 @@
 - [Docker preview detection](docker-preview.md) — Docker daemon listeners are not reliably detected as Replit workflow ports; internal-network port publication is unavailable here.
 - [Native sandbox approval](native-sandbox-approval.md) — user accepted application-level restrictions and temporary deployment storage, not publishing or fleet access.
 - [Replit TLS trust](replit-tls-trust.md) — external HTTPS checks need system certificate trust, not a disabled TLS check or a standalone certifi bundle.
+- [Portal entry scope](portal-ems-scope.md) — show full EMS, Teachbacks, and All Files together; no bare redirect, copied teachbacks, or private CCCE files.

@@ -69,6 +69,12 @@ class NativeIntegrationTests(unittest.IsolatedAsyncioTestCase):
             response = await self.client.get(route, follow_redirects=True)
             self.assertEqual(response.status_code, 200, route)
             self.assertGreater(len(response.content), 30, route)
+            if route == "/portal/":
+                self.assertEqual(response.headers["cache-control"], "no-store")
+                for url in ("https://ems-protocol-decision-tool--taylorsprecher.replit.app/",
+                            "https://ems.911transedu.net/",
+                            "https://members.911transedu.net/files/"):
+                    self.assertIn(f'href="{url}"', response.text)
             self.assertIn("connect-src 'self'", response.headers["content-security-policy"])
             self.assertEqual(response.url.host, "127.0.0.1")
             if route != "/":
