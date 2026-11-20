@@ -1,0 +1,148 @@
+name: live-servers-replit
+
+# Replit-only sandbox subset: the 12 requested apps plus the HTTP gateway.
+# This file is intentionally independent of the production compose file:
+# no host networking, production certificates, host paths, VPN, proxy, or
+# payment services are included.
+services:
+  maclan:
+    build:
+      context: ./services/maclan
+    environment:
+      BASE_PATH: /maclan
+      MACLAN_DB_PATH: /data/maclan.db
+    volumes:
+      - replit-maclan-data:/data
+    restart: unless-stopped
+
+  xbox:
+    build:
+      context: ./services/xbox-cloud-saves
+    environment:
+      BASE_PATH: /xbox
+      XSAVE_AUTH: xsts
+      XSAVE_STORAGE: local
+      XSAVE_PRESIGN: local
+      XSAVE_XSTS_SIGNING_KEY: ${XSAVE_XSTS_SIGNING_KEY:?Set the Replit development variable XSAVE_XSTS_SIGNING_KEY}
+      XSAVE_DEV_SECRET: ${XSAVE_DEV_SECRET:?Set the Replit development variable XSAVE_DEV_SECRET}
+      XSAVE_PUBLIC_BASE_URL: ""
+    volumes:
+      - replit-xsave-data:/data/xsave
+    restart: unless-stopped
+
+  wyze:
+    build:
+      context: ./services/wyze-bridge
+      dockerfile: Dockerfile.demo
+    environment:
+      BASE_PATH: /wyze
+      ALERTS_DB_PATH: /tmp/alerts.db
+      ARCHIVE_ENABLED: "false"
+      ARCHIVE_CONFIGURED: "false"
+    restart: unless-stopped
+
+  usb:
+    build:
+      context: ./services/usb-sovereign
+    environment:
+      USB_SOV_HOST: 0.0.0.0
+      USB_SOV_PORT: "8765"
+      BASE_PATH: /usb
+      USB_SOV_PORTS: sim
+      USB_SOV_AWS_ENABLED: "0"
+      USB_SOV_AWS_IOT: "0"
+      USB_SOV_AWS_S3: "0"
+      USB_SOV_STORE: "1"
+    restart: unless-stopped
+
+  aircore:
+    build:
+      context: ./services/aircore
+    restart: unless-stopped
+
+  fmp:
+    build:
+      context: ./services/fmp
+    environment:
+      BASE_PATH: /fmp
+      FMP_PORT: "8787"
+    restart: unless-stopped
+
+  celltower:
+    build:
+      context: ./services/cell-tower-lan
+    environment:
+      BASE_PATH: /celltower
+      CELL_LAN_MASTER_KEY: ${CELL_LAN_MASTER_KEY:?Set the Replit development variable CELL_LAN_MASTER_KEY}
+      DATA_DIR: /data
+    volumes:
+      - replit-celltower-data:/data
+    restart: unless-stopped
+
+  cport:
+    build:
+      context: ./services/cport-pipeline
+    restart: unless-stopped
+
+  members:
+    build:
+      context: ./services/member-site
+    environment:
+      BASE_PATH: /members
+      MEMBERS_DB_PATH: /data/members.db
+      CONTENT_DIR: /data/content
+      UPLOADS_DIR: /data/uploads
+      PUBLIC_BASE_URL: ""
+      CASHAPP_CASHTAG: ""
+    volumes:
+      - replit-members-data:/data
+    restart: unless-stopped
+
+  specmatrix:
+    build:
+      context: ./services/specmatrix
+    restart: unless-stopped
+
+  portal:
+    build:
+      context: ./services/portal
+    restart: unless-stopped
+
+  syncflow:
+    build:
+      context: ./services/syncflow
+    environment:
+      BASE_PATH: /syncflow
+      SYNCFLOW_DATA_DIR: /data
+    volumes:
+      - replit-syncflow-data:/data
+    restart: unless-stopped
+
+  gateway:
+    image: nginx:alpine
+    depends_on:
+      - maclan
+      - xbox
+      - wyze
+      - usb
+      - aircore
+      - fmp
+      - celltower
+      - cport
+      - members
+      - specmatrix
+      - portal
+      - syncflow
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./gateway-replit/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./gateway-replit/proxy_params:/etc/nginx/proxy_params:ro
+    restart: unless-stopped
+
+volumes:
+  replit-maclan-data:
+  replit-xsave-data:
+  replit-celltower-data:
+  replit-members-data:
+  replit-syncflow-data:
