@@ -1,3 +1,8 @@
 pytest>=8
 httpx>=0.27
 moto[s3]>=5
+# Keep standalone development installs on patched HTTP/TLS dependencies too.
+anyio>=4.16.0
+certifi>=2026.10.23
+h11>=0.16.0
+idna>=3.20

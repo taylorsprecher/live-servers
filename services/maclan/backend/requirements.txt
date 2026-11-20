@@ -1,2 +1,6 @@
 fastapi>=0.110
 uvicorn[standard]>=0.29
+# Security floors for transitive HTTP/TLS dependencies.
+anyio>=4.16.0
+h11>=0.16.0
+idna>=3.20
