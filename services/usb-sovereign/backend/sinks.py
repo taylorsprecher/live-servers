@@ -158,7 +158,7 @@ class S3BatchLoggerStub:
         file_name = f"logs/serial_batch_{int(time.time())}.txt"
         body = "\n".join(self.buffer)
         # Write under <cwd>/logs/ using the spec's key layout.
-        local_path = os.path.join(os.getcwd(), file_name)
+        local_path = os.path.abspath(os.path.join(self.log_dir, os.path.basename(file_name)))
         os.makedirs(os.path.dirname(local_path), exist_ok=True)
         with open(local_path, "w") as fh:
             fh.write(body)

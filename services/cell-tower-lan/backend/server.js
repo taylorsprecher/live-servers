@@ -365,12 +365,12 @@ udp.on('message', (msg, rinfo) => {
 udp.on('error', (err) => console.error('udp socket error:', err.message));
 
 if (require.main === module) {
-  server.listen(PORT, () => {
+  server.listen(PORT, process.env.HOST || '0.0.0.0', () => {
     console.log(`cell-tower-lan telemetry service on http://localhost:${PORT}${BASE_PATH}/` +
       (BASE_PATH ? ` (mounted under BASE_PATH=${BASE_PATH})` : ''));
     console.log(`storage: ${store.backend} in ${DATA_DIR}`);
     console.log(`keys: per-site keys in ${path.join(DATA_DIR, 'keys.json')} (legacy fallback: ${usingTestKey ? 'LOCAL TEST KEY' : 'CELL_LAN_MASTER_KEY'})`);
-    udp.bind(UDP_PORT, () => {
+    udp.bind(UDP_PORT, process.env.HOST || '0.0.0.0', () => {
       console.log(`udp ingest listening on udp://localhost:${UDP_PORT}`);
     });
   });

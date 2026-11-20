@@ -373,6 +373,7 @@ function createStore(dataDir) {
   try {
     return new SqliteStore(dataDir);
   } catch (err) {
+    if (process.env.CELL_LAN_REQUIRE_SQLITE === '1') throw err;
     console.warn(`store: node:sqlite unavailable (${err.message}); using JSON file store`);
     return new JsonStore(dataDir);
   }

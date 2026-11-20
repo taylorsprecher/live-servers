@@ -260,6 +260,6 @@ server.on('upgrade', (req, socket) => {
   socket.on('error', stop);
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, process.env.HOST || '0.0.0.0', () => {
   console.log(`FMP backend listening on http://localhost:${PORT}${BASE_PATH}/ (S3 stubbed: ${s3.ROOT})`);
 });

@@ -192,7 +192,7 @@ class Metrics:
                 "batches_dropped": Counter("pipeline_batches_dropped_total",
                                            "Total batch flushes dropped due to queue overflow"),
             }
-            start_http_server(port)
+            start_http_server(port, addr=os.environ.get("HOST", "0.0.0.0"))
             print(f"[Metrics] Prometheus metrics exposed at "
                   f"http://localhost:{port}/metrics")
             return True

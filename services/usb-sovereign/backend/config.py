@@ -108,4 +108,6 @@ def load_config() -> dict:
         cfg["aws"]["region"] = os.environ["USB_SOV_AWS_REGION"]
     if "USB_SOV_STORE" in os.environ:
         cfg["store"]["enabled"] = _truthy(os.environ["USB_SOV_STORE"])
+    if os.environ.get("USB_SOV_STORE_PATH"):
+        cfg["store"]["dir"] = os.environ["USB_SOV_STORE_PATH"]
     return cfg

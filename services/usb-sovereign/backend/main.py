@@ -130,7 +130,7 @@ def build_sinks(cfg, events, dynamodb):
                           "USB_SOV_AWS_ENABLED is off — live IoT stays "
                           "disabled (local MQTT stub in use).")
 
-    s3 = S3BatchLoggerStub()
+    s3 = S3BatchLoggerStub(log_dir=os.environ.get("USB_SOV_LOG_DIR", "logs"))
     if master and aws_cfg.get("s3_enabled"):
         candidate = AwsS3BatchLogger(bucket_name=aws_cfg.get("s3_bucket"),
                                      enabled=True,

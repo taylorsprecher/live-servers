@@ -14,7 +14,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = path.join(__dirname, 'data');
+const ROOT = path.resolve(process.env.FMP_DATA_DIR || path.join(__dirname, 'data'));
 
 function safeJoin(...parts) {
   const p = path.resolve(ROOT, ...parts);
