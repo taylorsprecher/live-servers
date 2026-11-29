@@ -194,6 +194,14 @@ def enroll(cur, email, product_key, trans_id, cfg=None, transport=None,
     product = ECHECK_PRODUCTS.get(product_key)
     if product is None:
         raise ValueError(f"unknown product: {product_key!r}")
+    if not product.get("renewal_years"):
+        # One-time products (packet, prototypes — Taylor,
+        # 2026-11-29) have no renewal cadence: refuse enrollment
+        # BEFORE any customer profile is created at the gateway.
+        # CCCE/EMSPR carry renewal_years and are unaffected.
+        raise ValueError(
+            f"product {product_key!r} is a one-time purchase and "
+            "does not auto-renew")
     email = (email or "").strip().lower()
     if not email:
         raise ValueError("email is required to enroll in auto-renewal")

@@ -668,6 +668,22 @@ ECHECK_PRODUCTS = {
         # Taylor, 2026-11-15: "EMS protocols every year."
         "renewal_years": 1,
     },
+    "packet": {
+        "amount_minor": 1500,
+        "invoice_prefix": "PACKET",
+        "description": "EMS Training Packet — Transgender & Non-Binary Patient Care",
+        # Taylor, 2026-11-29: "$15 — same as CCCE." One-time
+        # purchase: deliberately NO "renewal_years" — renewal.enroll
+        # refuses products without one, so packet buyers are never
+        # enrolled in any auto-renewal.
+    },
+    "prototypes": {
+        "amount_minor": 1500,
+        "invoice_prefix": "PROTOTYPES",
+        "description": "Apple Air Prototypes — full set of 7",
+        # Taylor, 2026-11-29: "And prototypes" at the same $15.
+        # One-time purchase: no "renewal_years" — see packet note.
+    },
 }
 
 

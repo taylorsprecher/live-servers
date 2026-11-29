@@ -31,6 +31,37 @@ COURSES = [
         "interval": "year",
         "interval_count": 1,
     },
+    {
+        "key": "packet",
+        "name": "EMS Training Packet — Transgender & Non-Binary Patient Care",
+        "short": "EMS Training Packet",
+        "price": "$15",
+        "cents": 1500,
+        "file": "ems-training-packet.zip",
+        # One-time purchase (Taylor, 2026-11-29: "$15 — same as
+        # CCCE"): a document set, not a subscription — no billing
+        # cadence, no "interval", and no auto-renewal. The ACH
+        # section renders its renew offer only for products with
+        # an interval, and the ledger refuses renewal enrollment
+        # for products without renewal years.
+        "cadence": "one-time purchase",
+        "per": "",
+    },
+    {
+        "key": "prototypes",
+        "name": "Apple Air Prototypes — Full Set (7 Interactive Prototypes)",
+        "short": "Apple Air Prototypes",
+        "price": "$15",
+        "cents": 1500,
+        "file": "apple-air-prototypes.zip",
+        # One-time purchase (Taylor, 2026-11-29: "And
+        # prototypes" at the same $15): the full prototype set as
+        # a download. The prototypes stay free to view on the
+        # /members/prototypes page; buying delivers the set zip
+        # to the buyer's member account. No auto-renewal.
+        "cadence": "one-time purchase",
+        "per": "",
+    },
 ]
 
 

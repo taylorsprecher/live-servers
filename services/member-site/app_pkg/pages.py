@@ -994,7 +994,12 @@ def _ach_section(course, member, amount):
         .replace("__IDEM__", json.dumps(uuid.uuid4().hex))
     )
     renew_block = ""
-    if RENEWAL_OFFER_READY:
+    if RENEWAL_OFFER_READY and course.get("interval"):
+        # The renew offer exists only for products with a billing
+        # cadence (an "interval" in the catalog: CCCE, EMSPR).
+        # One-time products (packet, prototypes) never render it,
+        # so their buyers are never asked to authorize a renewal
+        # that does not exist.
         # The recurring WEB debit authorization — the payment
         # ledger's renewal.AUTHORIZATION_VERSION "recurring-web-v1";
         # wording changes must land in both places together.
@@ -1089,6 +1094,40 @@ def buy_page(course, member=None, message="", ok=False):
         if course["key"] == "ccce"
         else ""
     )
+    # Product introductions for the one-time products (the courses
+    # present themselves on the Preview page instead).
+    if course["key"] == "packet":
+        intro = """
+<p><strong>What you get:</strong> the EMS Training Packet —
+Transgender &amp; Non-Binary Patient Care (August 2026), as a zip
+of the two Word documents:</p>
+<ul>
+<li><strong>Component 1 — EMS Quick Reference Card:</strong>
+first contact, anatomy assessment, the chest-binding critical
+field actions, hormone therapy effects, pregnancy, scene
+conduct, and the documentation checklist.</li>
+<li><strong>Component 2 — EMS Classroom Training Handout:</strong>
+language and communication, anatomy-based assessment, the
+hormone therapy clinical reference, scene conduct and
+professionalism, documentation best practices, classroom
+activities, and a self-assessment quiz with answer key.</li>
+</ul>
+<p class="small">Component 3 (Field Simulation and Scenario
+Competency Assessment) is not yet available.</p>"""
+    elif course["key"] == "prototypes":
+        intro = f"""
+<p><strong>What you get:</strong> all seven interactive Apple
+Air prototypes as one zip download, under their original file
+names: Apple Air TV (Spatial Cinema &amp; Entertainment), the
+Apple Air Ecosystem Showcase, Apple Air Watch, the macOS LAN
+Connection prototype, MacBook Air, Apple Air TV 47-inch, and
+iPad Air.</p>
+<p>Every prototype is also free to view, right in the browser,
+on the <a href="{BASE}/prototypes">Apple Air Prototypes
+page</a> — buying the set gets you the files themselves, to
+keep.</p>"""
+    else:
+        intro = ""
     # Card via GoDaddy Pay Link (Taylor, 2026-11-15: "Use GoDaddy
     # Pay Links for cards"). The section exists only while the
     # owner has saved a link for this product on the owner Pay
@@ -1226,6 +1265,7 @@ download then appears on your Member Desk.</li>
 <div class="card"><h2>Price: {esc(price_line(course))}</h2>
 <p>One-time payment. The files are released to your member account
 only — access unlocks here on this site.</p>
+{intro}
 {per_person}
 <h2>How to buy — Cash App</h2>
 <ol>
@@ -1327,9 +1367,11 @@ server volume — they are never public and never part of the site code.</p>
 <input type="file" name="file" required>
 <button type="submit">Upload</button></form>
 <p class="small">Uploading a file with the same name replaces the staged
-copy. Products take a .zip bundle: the bundle for both products is
+copy. Products take a .zip bundle: the bundle for both courses is
 CCCE_Course_Files.zip — upload it once under CCCE and once under EMSPR.
-The Teach-Back collection takes individual documents
+The EMS Training Packet takes ems-training-packet.zip under its own
+target, and the Apple Air Prototypes take apple-air-prototypes.zip
+under theirs. The Teach-Back collection takes individual documents
 (.zip, .pdf, .md, .txt, .docx).</p></div>
 {sections}
 {log}
@@ -1411,6 +1453,12 @@ the roster.</p>
 <label>EMSPR Protocols pay link — $6,000 every year</label>
 <p class="small">The link's amount should be $6,000. Leave the box blank to take the card button off this product.</p>
 <input type="url" name="godaddy_link_emspr" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://…">
+<label>EMS Training Packet pay link — $15 one-time purchase</label>
+<p class="small">The link's amount should be $15. Leave the box blank to take the card button off this product.</p>
+<input type="url" name="godaddy_link_packet" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://…">
+<label>Apple Air Prototypes pay link — $15 one-time purchase</label>
+<p class="small">The link's amount should be $15. Leave the box blank to take the card button off this product.</p>
+<input type="url" name="godaddy_link_prototypes" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://…">
 <button type="submit">Save pay links</button></form>
 <p class="small">Pay Links are one-time payments: the cadence
 price is paid per period and does not auto-renew.</p></div>
@@ -1586,9 +1634,12 @@ def desk_page(member, message="", ok=False):
                 )
         else:
             up_sections = '<p class="small">No member uploads received yet.</p>'
+        roster_heads = "".join(
+            f"<th>{esc(c['short'])}</th>" for c in COURSES
+        )
         roster = f"""
 <div class="card"><h2>Owner roster — grant / revoke course access</h2>
-<table><tr><th>Member</th><th>Email</th><th>CCCE</th><th>EMSPR</th></tr>{trs}</table>
+<table><tr><th>Member</th><th>Email</th>{roster_heads}</tr>{trs}</table>
 <p class="small">Only the owner account sees this roster.</p></div>
 <div class="card"><h2>Pending manual-payment orders (Bitcoin / Cash App)</h2>
 <table><tr><th>#</th><th>Member</th><th>Product</th><th>Method</th><th>Amount</th><th></th></tr>{btc_rows}</table></div>

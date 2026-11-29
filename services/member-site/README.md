@@ -41,11 +41,16 @@ host port 18109, loopback only; the gateway is the public entry point).
   unlock. Manual orders (Bitcoin + Cash App + GoDaddy) share one
   log, and Cash App is the standing no-fee payment method.
 - **Purchase pages** (`/members/buy/ccce`, `/members/buy/emspr`,
-  public): stable per-product buy pages showing the price, the
-  cashtag, the note guidance (put your account email in the Cash App
-  payment note), and the owner-confirmation unlock; signed-in members
-  get the order button on the page. The public training site's buy
-  buttons point at these URLs (2026-11-12 sales decision).
+  `/members/buy/packet`, `/members/buy/prototypes`, public): stable
+  per-product buy pages showing the price, the cashtag, the note
+  guidance (put your account email in the Cash App payment note),
+  and the owner-confirmation unlock; signed-in members get the
+  order button on the page. The public training site's buy buttons
+  point at these URLs (2026-11-12 sales decision). The packet
+  (EMS Training Packet) and prototypes (Apple Air Prototypes set)
+  are $15 one-time purchases added 2026-11-29 — no billing cadence
+  and no auto-renewal; their downloads unlock on the Member Desk
+  after a confirmed purchase, exactly like the courses.
 - **ACH (eCheck) — built 2026-11-21, not yet live**: an "Or pay by
   bank account — ACH" section (the GoDaddy section's
   exists-only-while-configured pattern) renders only when

@@ -432,7 +432,7 @@ def websites_data():
         },
         "on_the_site": [
             "Member Desk — accounts, courses, owner roster",
-            "Buy pages — CCCE course and EMSPR protocols (Cash App)",
+            "Buy pages — CCCE course, EMSPR protocols, EMS Training Packet, and Apple Air Prototypes (Cash App)",
             "Department upload page",
             "Five company portals",
             "Files library",
@@ -455,6 +455,22 @@ def websites_data():
                 "buy_url": "https://members.911transedu.net/members/buy/emspr",
                 "payment": "By credit/debit card through the product's GoDaddy Pay Link when the owner has saved one on the owner Pay Links page (buyer records the order on the site; owner confirms the payment in the roster), or Cash App to $taylorsprecher2026 — buyer puts their account email in the payment note; access unlocks when the owner confirms receipt in the roster.",
                 "includes": "The full EMS protocol package; CCCE course files included",
+            },
+            {
+                "name": "EMS Training Packet — Transgender & Non-Binary Patient Care",
+                "price": "$15",
+                "cadence": "one-time purchase (no auto-renewal)",
+                "buy_url": "https://members.911transedu.net/members/buy/packet",
+                "payment": "By credit/debit card through the product's GoDaddy Pay Link when the owner has saved one on the owner Pay Links page (buyer records the order on the site; owner confirms the payment in the roster), or Cash App to $taylorsprecher2026 — buyer puts their account email in the payment note; access unlocks when the owner confirms receipt in the roster.",
+                "includes": "ems-training-packet.zip — Component 1 (EMS Quick Reference Card) and Component 2 (EMS Classroom Training Handout), August 2026; Component 3 is not yet available",
+            },
+            {
+                "name": "Apple Air Prototypes — Full Set (7 Interactive Prototypes)",
+                "price": "$15",
+                "cadence": "one-time purchase (no auto-renewal)",
+                "buy_url": "https://members.911transedu.net/members/buy/prototypes",
+                "payment": "By credit/debit card through the product's GoDaddy Pay Link when the owner has saved one on the owner Pay Links page (buyer records the order on the site; owner confirms the payment in the roster), or Cash App to $taylorsprecher2026 — buyer puts their account email in the payment note; access unlocks when the owner confirms receipt in the roster.",
+                "includes": "apple-air-prototypes.zip — all seven interactive prototypes; they also stay free to view in the browser on the Apple Air Prototypes page",
             },
         ],
         "portals": [
