@@ -358,7 +358,10 @@ class Handler(BaseHTTPRequestHandler):
         # full-set bundle zip, and the seven prototype files
         # themselves, served byte-identical inline (stream_asset,
         # text/html) from prototypes/ beside app.py so each opens
-        # and runs in the browser.
+        # and runs in the browser. The finished product pitch PDF
+        # joined the page the same day at Taylor's "If it updates
+        # it, add it" direction, served via stream_file from
+        # beside app.py like the bundle zip.
         if path == BASE + "/prototypes":
             return self.send_html(prototypes_page())
         if path == BASE + "/prototypes/apple-air-prototypes.zip":
@@ -368,6 +371,14 @@ class Handler(BaseHTTPRequestHandler):
                     "apple-air-prototypes.zip",
                 ),
                 "application/zip",
+            )
+        if path == BASE + "/prototypes/apple-air-product-pitch.pdf":
+            return self.stream_file(
+                os.path.join(
+                    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                    "apple-air-product-pitch.pdf",
+                ),
+                "application/pdf",
             )
         _proto_files = {
             "airtv": "airtv.html",
