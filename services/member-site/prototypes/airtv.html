@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apple Air TV - Spatial Cinema & Entertainment</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        apple: {
+                            glass: 'rgba(255, 255, 255, 0.08)',
+                            glassHover: 'rgba(255, 255, 255, 0.16)',
+                            border: 'rgba(255, 255, 255, 0.15)',
+                            accent: '#2997ff',
+                            purple: '#af52de',
+                            pink: '#ff2d55',
+                            dark: '#050508'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'spatial': '0 30px 60px -12px rgba(0, 0, 0, 0.75), 0 18px 36px -18px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.2)',
+                        'glow': '0 0 35px -5px rgba(41, 151, 255, 0.4)',
+                        'ambient': '0 0 80px 20px rgba(120, 80, 255, 0.25)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #040406;
+            color: #f5f5f7;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Glassmorphism Classes */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(28px) saturate(200%);
+            -webkit-backdrop-filter: blur(28px) saturate(200%);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .glass-panel-interactive {
+            background: rgba(255, 255, 255, 0.07);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .glass-panel-interactive:hover {
+            background: rgba(255, 255, 255, 0.14);
+            border-color: rgba(255, 255, 255, 0.28);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5), 0 0 20px rgba(255,255,255,0.1);
+        }
+
+        .glass-nav {
+            background: rgba(18, 18, 24, 0.65);
+            backdrop-filter: blur(35px) saturate(210%);
+            -webkit-backdrop-filter: blur(35px) saturate(210%);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        /* Spatial 3D Parallax Tilt */
+        .tilt-card {
+            transform-style: preserve-3d;
+            transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease;
+            will-change: transform;
+        }
+
+        .tilt-card-content {
+            transform: translateZ(30px);
+        }
+
+        /* Ambient Backlight Blur Animation */
+        .ambient-glow {
+            filter: blur(70px);
+            opacity: 0.55;
+            transition: all 0.8s ease;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        /* Glowing Pulse Animations */
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 0.4; transform: scale(1); }
+            50% { opacity: 0.75; transform: scale(1.03); }
+        }
+        .animate-pulse-glow {
+            animation: pulseGlow 6s infinite ease-in-out;
+        }
+
+        /* Hide Scrollbar helper */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-100 relative overflow-x-hidden selection:bg-blue-500 selection:text-white">
+
+    <!-- Spatial Ambient Backlight Engine -->
+    <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+        <div id="ambientAura1" class="ambient-glow absolute -top-40 left-1/4 w-[600px] h-[600px] rounded-full bg-gradient-to-tr from-blue-600/40 via-indigo-500/30 to-purple-600/40 animate-pulse-glow"></div>
+        <div id="ambientAura2" class="ambient-glow absolute top-1/3 -right-20 w-[500px] h-[500px] rounded-full bg-gradient-to-br from-pink-500/20 via-purple-600/30 to-cyan-500/30"></div>
+        <div id="ambientAura3" class="ambient-glow absolute -bottom-20 left-1/3 w-[700px] h-[500px] rounded-full bg-gradient-to-t from-blue-700/20 via-emerald-500/10 to-transparent"></div>
+    </div>
+
+    <!-- MAIN WRAPPER CONTAINER -->
+    <div class="relative z-10 flex flex-col min-h-screen pb-28">
+
+        <!-- TOP NAVIGATION BAR -->
+        <header class="sticky top-4 z-40 px-4 sm:px-8 max-w-7xl w-full mx-auto">
+            <nav class="glass-nav rounded-full px-5 py-3 flex items-center justify-between shadow-2xl transition-all duration-300">
+                
+                <!-- Brand / Logo -->
+                <div class="flex items-center gap-3 cursor-pointer group" onclick="switchTab('home')">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform duration-300">
+                        <i class="fa-brands fa-apple text-white text-xl mb-0.5"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="font-semibold text-lg tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-100 to-slate-300">Air TV</span>
+                            <span class="text-[10px] font-extrabold uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-blue-500/20 text-blue-400 border border-blue-500/30">vOS 3.0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation Spatial Tabs -->
+                <div class="hidden md:flex items-center gap-1 bg-white/5 p-1 rounded-full border border-white/10 shadow-inner">
+                    <button id="tab-home" onclick="switchTab('home')" class="nav-tab active-tab px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 bg-white/20 text-white shadow-md">
+                        <i class="fa-solid fa-house mr-2 text-xs"></i>Home
+                    </button>
+                    <button id="tab-live" onclick="switchTab('live')" class="nav-tab px-5 py-2 rounded-full text-sm font-medium text-slate-300 hover:text-white hover:bg-white/10 transition-all duration-300">
+                        <i class="fa-solid fa-tv mr-2 text-xs"></i>AirStream
+                    </button>
+                    <button id="tab-cinema" onclick="switchTab('cinema')" class="nav-tab px-5 py-2 rounded-full text-sm font-medium text-slate-300 hover:text-white hover:bg-white/10 transition-all duration-300">
+                        <i class="fa-solid fa-cubes mr-2 text-xs"></i>Spatial 3D
+                    </button>
+                    <button id="tab-music" onclick="switchTab('music')" class="nav-tab px-5 py-2 rounded-full text-sm font-medium text-slate-300 hover:text-white hover:bg-white/10 transition-all duration-300">
+                        <i class="fa-solid fa-music mr-2 text-xs"></i>Music
+                    </button>
+                    <button id="tab-airplay" onclick="openAirPlayModal()" class="nav-tab px-5 py-2 rounded-full text-sm font-medium text-slate-300 hover:text-white hover:bg-white/10 transition-all duration-300">
+                        <i class="fa-solid fa-airplay mr-2 text-xs text-blue-400"></i>AirPlay
+                    </button>
+                </div>
+
+                <!-- Right System Status Badges & Profile -->
+                <div class="flex items-center gap-3">
+                    <!-- Dolby Atmos Badge -->
+                    <div class="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-slate-300 font-medium cursor-pointer hover:bg-white/10 transition-colors" onclick="toggleSpatialAudioQuick()">
+                        <i class="fa-solid fa-headphones text-blue-400"></i>
+                        <span id="spatialAudioStatus">Spatial Audio</span>
+                    </div>
+
+                    <!-- Time Indicator -->
+                    <div id="currentTime" class="hidden sm:block text-xs font-semibold text-slate-300 px-2.5 py-1.5 rounded-full bg-white/5 border border-white/10">
+                        09:41 AM
+                    </div>
+
+                    <!-- Profile Avatar -->
+                    <div class="relative group cursor-pointer" onclick="openNotificationBox()">
+                        <div class="w-10 h-10 rounded-full p-0.5 bg-gradient-to-tr from-blue-400 via-purple-500 to-pink-500 shadow-md transition-transform group-hover:scale-105">
+                            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80" alt="User Profile" class="w-full h-full object-cover rounded-full">
+                        </div>
+                        <span class="absolute top-0 right-0 w-3 h-3 bg-emerald-400 border-2 border-slate-900 rounded-full"></span>
+                    </div>
+                </div>
+            </nav>
+        </header>
+
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 pt-6 space-y-10">
+
+            <!-- TAB 1: HOME VIEW -->
+            <div id="view-home" class="view-content space-y-10">
+
+                <!-- Dynamic Dynamic Hero Showcase -->
+                <section class="relative rounded-[32px] overflow-hidden glass-panel p-6 sm:p-10 min-h-[480px] flex flex-col justify-end border border-white/15 shadow-spatial transition-all duration-500">
+                    <!-- Hero Video / Image Background with Gradient Overlay -->
+                    <div class="absolute inset-0 z-0">
+                        <img id="heroBgImage" src="https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1920&q=80" class="w-full h-full object-cover object-center scale-105 transition-transform duration-1000" alt="Hero Featured Movie">
+                        <div class="absolute inset-0 bg-gradient-to-t from-[#040406] via-[#040406]/60 to-transparent"></div>
+                        <div class="absolute inset-0 bg-gradient-to-r from-[#040406]/90 via-[#040406]/40 to-transparent"></div>
+                    </div>
+
+                    <!-- Content Details -->
+                    <div class="relative z-10 max-w-2xl space-y-4">
+                        <!-- Badges -->
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-3 py-1 rounded-full bg-blue-500/30 text-blue-300 text-xs font-bold border border-blue-400/30 backdrop-blur-md">
+                                <i class="fa-solid fa-sparkles mr-1"></i> SPATIAL PREMIERE
+                            </span>
+                            <span class="px-2.5 py-1 rounded-full bg-white/10 text-white text-xs font-semibold backdrop-blur-md border border-white/15">4K HDR</span>
+                            <span class="px-2.5 py-1 rounded-full bg-white/10 text-white text-xs font-semibold backdrop-blur-md border border-white/15">VISION 3D</span>
+                            <span class="px-2.5 py-1 rounded-full bg-white/10 text-slate-200 text-xs font-semibold backdrop-blur-md">DOLBY ATMOS</span>
+                        </div>
+
+                        <!-- Title -->
+                        <h1 id="heroTitle" class="text-4xl sm:text-6xl font-extrabold tracking-tight text-white drop-shadow-md leading-tight">
+                            NEBULA ODYSSEY
+                        </h1>
+
+                        <!-- Description -->
+                        <p id="heroDesc" class="text-slate-300 text-sm sm:text-base line-clamp-3 leading-relaxed font-normal max-w-xl">
+                            Journey into the unmapped depths of interstellar gravity. Engineered natively for Apple Air Spatial Display with real-time head tracking and immersive 3D spatial field depth.
+                        </p>
+
+                        <!-- Action Buttons -->
+                        <div class="flex flex-wrap items-center gap-4 pt-2">
+                            <button onclick="openPlayerModal('NEBULA ODYSSEY', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4', 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1200&q=80')" class="px-8 py-3.5 rounded-2xl bg-white text-slate-900 font-bold text-sm hover:bg-slate-200 hover:scale-105 active:scale-95 transition-all duration-300 shadow-glow flex items-center gap-3">
+                                <i class="fa-solid fa-play text-base"></i> Watch in Spatial 3D
+                            </button>
+                            <button onclick="addToQueue('NEBULA ODYSSEY')" class="px-6 py-3.5 rounded-2xl glass-panel-interactive text-white font-semibold text-sm flex items-center gap-2">
+                                <i class="fa-solid fa-plus text-xs"></i> Queue
+                            </button>
+                            <button onclick="openTrailerModal()" class="px-6 py-3.5 rounded-2xl glass-panel-interactive text-white font-semibold text-sm flex items-center gap-2">
+                                <i class="fa-solid fa-film text-xs"></i> Trailer
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Slide Controls Indicators -->
+                    <div class="absolute right-8 bottom-8 z-10 flex items-center gap-2">
+                        <button onclick="changeHeroSlide(0)" class="hero-dot w-8 h-2 rounded-full bg-white transition-all"></button>
+                        <button onclick="changeHeroSlide(1)" class="hero-dot w-2 h-2 rounded-full bg-white/30 hover:bg-white/60 transition-all"></button>
+                        <button onclick="changeHeroSlide(2)" class="hero-dot w-2 h-2 rounded-full bg-white/30 hover:bg-white/60 transition-all"></button>
+                    </div>
+                </section>
+
+                <!-- SPATIAL CINEMA CAROUSEL / ROW -->
+                <section class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+                                <i class="fa-solid fa-cube text-blue-400 text-lg"></i> Spatial Cinema Selection
+                            </h2>
+                            <p class="text-xs text-slate-400">Mastered in spatial audio and depth visualizer</p>
+                        </div>
+                        <button class="text-xs font-semibold text-blue-400 hover:text-blue-300 transition-colors flex items-center gap-1">
+                            See All <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                        </button>
+                    </div>
+
+                    <!-- Grid of 3D Parallax Tilt Movie Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                        
+                        <!-- Movie Card 1 -->
+                        <div class="tilt-card glass-panel-interactive rounded-3xl overflow-hidden cursor-pointer group p-3 relative flex flex-col justify-between"
+                             onclick="openPlayerModal('CYBERPUNK 2099', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4', 'https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=800&q=80')">
+                            <div class="relative h-64 rounded-2xl overflow-hidden mb-3">
+                                <img src="https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=800&q=80" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="Cyberpunk Movie">
+                                <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60"></div>
+                                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-[10px] font-bold text-blue-400 border border-white/10">3D SPATIAL</span>
+                            </div>
+                            <div class="tilt-card-content space-y-1 px-1">
+                                <h3 class="font-bold text-base text-white group-hover:text-blue-400 transition-colors">Cyberpunk: Horizon</h3>
+                                <p class="text-xs text-slate-400">Sci-Fi • 2h 14m</p>
+                            </div>
+                        </div>
+
+                        <!-- Movie Card 2 -->
+                        <div class="tilt-card glass-panel-interactive rounded-3xl overflow-hidden cursor-pointer group p-3 relative flex flex-col justify-between"
+                             onclick="openPlayerModal('SILENT REALMS', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4', 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80')">
+                            <div class="relative h-64 rounded-2xl overflow-hidden mb-3">
+                                <img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="Fantasy Movie">
+                                <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60"></div>
+                                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-[10px] font-bold text-purple-400 border border-white/10">DOLBY ATMOS</span>
+                            </div>
+                            <div class="tilt-card-content space-y-1 px-1">
+                                <h3 class="font-bold text-base text-white group-hover:text-purple-400 transition-colors">Silent Realms</h3>
+                                <p class="text-xs text-slate-400">Fantasy • 1h 58m</p>
+                            </div>
+                        </div>
+
+                        <!-- Movie Card 3 -->
+                        <div class="tilt-card glass-panel-interactive rounded-3xl overflow-hidden cursor-pointer group p-3 relative flex flex-col justify-between"
+                             onclick="openPlayerModal('AQUATIC HORIZON', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4', 'https://images.unsplash.com/photo-1682687220063-4742bd7fd538?auto=format&fit=crop&w=800&q=80')">
+                            <div class="relative h-64 rounded-2xl overflow-hidden mb-3">
+                                <img src="https://images.unsplash.com/photo-1682687220063-4742bd7fd538?auto=format&fit=crop&w=800&q=80" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="Nature Ocean">
+                                <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60"></div>
+                                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-[10px] font-bold text-cyan-400 border border-white/10">8K SPATIAL</span>
+                            </div>
+                            <div class="tilt-card-content space-y-1 px-1">
+                                <h3 class="font-bold text-base text-white group-hover:text-cyan-400 transition-colors">Aquatic Horizon</h3>
+                                <p class="text-xs text-slate-400">Documentary • 1h 32m</p>
+                            </div>
+                        </div>
+
+                        <!-- Movie Card 4 -->
+                        <div class="tilt-card glass-panel-interactive rounded-3xl overflow-hidden cursor-pointer group p-3 relative flex flex-col justify-between"
+                             onclick="openPlayerModal('AURORA DRIFT', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackMinimercial.mp4', 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=800&q=80')">
+                            <div class="relative h-64 rounded-2xl overflow-hidden mb-3">
+                                <img src="https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=800&q=80" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="Aurora Borealis">
+                                <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60"></div>
+                                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-[10px] font-bold text-emerald-400 border border-white/10">VISION OS</span>
+                            </div>
+                            <div class="tilt-card-content space-y-1 px-1">
+                                <h3 class="font-bold text-base text-white group-hover:text-emerald-400 transition-colors">Aurora Drift</h3>
+                                <p class="text-xs text-slate-400">Adventure • 2h 05m</p>
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+
+                <!-- AIRSTREAM LIVE CHANNELS -->
+                <section class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+                                <i class="fa-solid fa-tower-broadcast text-red-500 animate-pulse text-lg"></i> AirStream Live
+                            </h2>
+                            <p class="text-xs text-slate-400">Real-time synchronized streams</p>
+                        </div>
+                    </div>
+
+                    <!-- Channel Cards Row -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                        
+                        <!-- Channel 1 -->
+                        <div class="glass-panel-interactive rounded-2xl p-4 flex gap-4 items-center cursor-pointer group" onclick="switchTab('live')">
+                            <div class="relative w-28 h-20 rounded-xl overflow-hidden shrink-0">
+                                <img src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=400&q=80" class="w-full h-full object-cover group-hover:scale-105 transition-transform" alt="Space Channel">
+                                <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-red-600 text-[9px] font-bold text-white">LIVE</span>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="text-[11px] text-blue-400 font-semibold tracking-wide uppercase">Apple News Live</div>
+                                <h4 class="font-bold text-sm text-white truncate group-hover:text-blue-300">Global Tech Keynote 2026</h4>
+                                <p class="text-xs text-slate-400 mt-1">142K Viewers</p>
+                            </div>
+                        </div>
+
+                        <!-- Channel 2 -->
+                        <div class="glass-panel-interactive rounded-2xl p-4 flex gap-4 items-center cursor-pointer group" onclick="switchTab('live')">
+                            <div class="relative w-28 h-20 rounded-xl overflow-hidden shrink-0">
+                                <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=400&q=80" class="w-full h-full object-cover group-hover:scale-105 transition-transform" alt="Music Stage">
+                                <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-red-600 text-[9px] font-bold text-white">LIVE</span>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="text-[11px] text-pink-400 font-semibold tracking-wide uppercase">Apple Music 1</div>
+                                <h4 class="font-bold text-sm text-white truncate group-hover:text-pink-300">Spatial Sessions Live</h4>
+                                <p class="text-xs text-slate-400 mt-1">89K Viewers</p>
+                            </div>
+                        </div>
+
+                        <!-- Channel 3 -->
+                        <div class="glass-panel-interactive rounded-2xl p-4 flex gap-4 items-center cursor-pointer group" onclick="switchTab('live')">
+                            <div class="relative w-28 h-20 rounded-xl overflow-hidden shrink-0">
+                                <img src="https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=400&q=80" class="w-full h-full object-cover group-hover:scale-105 transition-transform" alt="Gaming">
+                                <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-red-600 text-[9px] font-bold text-white">LIVE</span>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="text-[11px] text-emerald-400 font-semibold tracking-wide uppercase">Arcade Stream</div>
+                                <h4 class="font-bold text-sm text-white truncate group-hover:text-emerald-300">Vision Championship</h4>
+                                <p class="text-xs text-slate-400 mt-1">54K Viewers</p>
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- TAB 2: AIRSTREAM LIVE TV VIEW -->
+            <div id="view-live" class="view-content hidden space-y-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-3xl font-bold tracking-tight">AirStream Live Channels</h2>
+                        <p class="text-slate-400 text-sm">Ultra-low latency spatial streams</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 glass-panel rounded-3xl overflow-hidden p-4 space-y-4">
+                        <div class="relative aspect-video rounded-2xl overflow-hidden bg-black flex items-center justify-center">
+                            <video id="liveStreamVideo" autoplay loop muted class="w-full h-full object-cover">
+                                <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4" type="video/mp4">
+                            </video>
+                            <span class="absolute top-4 left-4 px-3 py-1 rounded-full bg-red-600 text-xs font-bold tracking-wider">LIVE STREAM</span>
+                        </div>
+                        <div class="flex items-center justify-between px-2">
+                            <div>
+                                <h3 class="text-xl font-bold">Apple Earth Spatial Feed</h3>
+                                <p class="text-xs text-slate-400">Live 8K Feed from International Space Station</p>
+                            </div>
+                            <button onclick="toggleVideoMute()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold">
+                                <i id="muteIcon" class="fa-solid fa-volume-xmark mr-2"></i> Unmute
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel rounded-3xl p-5 space-y-4">
+                        <h3 class="font-bold text-lg border-b border-white/10 pb-3">Guide / Upcoming</h3>
+                        <div class="space-y-3">
+                            <div class="p-3 rounded-2xl bg-white/10 border border-white/10">
+                                <div class="text-xs text-blue-400 font-semibold">10:00 AM - NOW</div>
+                                <div class="font-bold text-sm">ISS Orbit Pass</div>
+                            </div>
+                            <div class="p-3 rounded-2xl bg-white/5 border border-white/5 hover:bg-white/10 transition cursor-pointer">
+                                <div class="text-xs text-slate-400 font-semibold">11:30 AM</div>
+                                <div class="font-bold text-sm">Apple Vision Esports Finals</div>
+                            </div>
+                            <div class="p-3 rounded-2xl bg-white/5 border border-white/5 hover:bg-white/10 transition cursor-pointer">
+                                <div class="text-xs text-slate-400 font-semibold">01:00 PM</div>
+                                <div class="font-bold text-sm">Ambient Concert: Solar Winds</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: SPATIAL 3D CINEMA VIEW -->
+            <div id="view-cinema" class="view-content hidden space-y-6">
+                <div>
+                    <h2 class="text-3xl font-bold tracking-tight">Spatial 3D Library</h2>
+                    <p class="text-slate-400 text-sm">Immersive environments and stereoscopic titles</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+                    <div class="glass-panel-interactive rounded-3xl p-4 cursor-pointer" onclick="openPlayerModal('INTERSTELLAR DEPT', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4', 'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=800&q=80')">
+                        <img src="https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=800&q=80" class="h-48 w-full object-cover rounded-2xl mb-3" alt="Space">
+                        <h3 class="font-bold">Interstellar Dept</h3>
+                        <p class="text-xs text-slate-400">Head-tracked 3D Sound & Video</p>
+                    </div>
+                    <div class="glass-panel-interactive rounded-3xl p-4 cursor-pointer" onclick="openPlayerModal('DESERT ECHOES', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WhatCarCanYouGetForAGrand.mp4', 'https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=800&q=80')">
+                        <img src="https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=800&q=80" class="h-48 w-full object-cover rounded-2xl mb-3" alt="Desert">
+                        <h3 class="font-bold">Desert Echoes</h3>
+                        <p class="text-xs text-slate-400">Wide Field Spatial Render</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: APPLE MUSIC SPATIAL VIEW -->
+            <div id="view-music" class="view-content hidden space-y-6">
+                <div>
+                    <h2 class="text-3xl font-bold tracking-tight">Spatial Audio Music</h2>
+                    <p class="text-slate-400 text-sm">Dolby Atmos Lossless Audio</p>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-6">
+                    <div class="glass-panel-interactive rounded-3xl p-4 text-center cursor-pointer group" onclick="playMusicTrack('Midnight Synths', 'The Weeknd', 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=500&q=80')">
+                        <img src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=500&q=80" class="w-full aspect-square object-cover rounded-2xl mb-3 shadow-lg group-hover:scale-105 transition" alt="Album Cover">
+                        <div class="font-bold text-sm truncate">Midnight Synths</div>
+                        <div class="text-xs text-slate-400">The Weeknd</div>
+                    </div>
+                    <div class="glass-panel-interactive rounded-3xl p-4 text-center cursor-pointer group" onclick="playMusicTrack('Solar Flare', 'Hans Zimmer', 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=500&q=80')">
+                        <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=500&q=80" class="w-full aspect-square object-cover rounded-2xl mb-3 shadow-lg group-hover:scale-105 transition" alt="Album Cover">
+                        <div class="font-bold text-sm truncate">Solar Flare</div>
+                        <div class="text-xs text-slate-400">Hans Zimmer</div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- BOTTOM MUSIC / MEDIA PLAYER BAR -->
+        <div id="musicBar" class="fixed bottom-4 left-4 right-4 max-w-4xl mx-auto glass-nav rounded-2xl p-3 z-30 shadow-2xl flex items-center justify-between border border-white/15">
+            <div class="flex items-center gap-3">
+                <img id="musicBarArt" src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=200&q=80" class="w-12 h-12 rounded-xl object-cover shadow-md" alt="Current Music">
+                <div>
+                    <div id="musicBarTitle" class="font-bold text-sm text-white">Midnight Synths</div>
+                    <div id="musicBarArtist" class="text-xs text-slate-400">The Weeknd • Spatial Atmos</div>
+                </div>
+            </div>
+
+            <!-- Canvas Audio Spectrum Visualizer -->
+            <canvas id="audioVisualizer" class="hidden sm:block w-32 h-8 rounded-md bg-black/20"></canvas>
+
+            <div class="flex items-center gap-4">
+                <button onclick="togglePlayMusic()" class="w-10 h-10 rounded-full bg-white text-slate-900 flex items-center justify-center font-bold hover:scale-105 transition">
+                    <i id="musicPlayIcon" class="fa-solid fa-play text-sm"></i>
+                </button>
+                <button onclick="openAirPlayModal()" class="text-slate-300 hover:text-white transition">
+                    <i class="fa-solid fa-airplay text-lg"></i>
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- MODAL 1: SPATIAL VIDEO PLAYER MODAL -->
+    <div id="playerModal" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-3xl hidden flex flex-col justify-between p-4 sm:p-8 transition-opacity duration-300">
+        
+        <!-- Ambient Background Glow Mirror -->
+        <canvas id="ambientCanvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-40 blur-3xl z-0"></canvas>
+
+        <!-- Top Control Overlay -->
+        <div class="relative z-10 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <button onclick="closePlayerModal()" class="w-10 h-10 rounded-full glass-panel flex items-center justify-center text-white hover:bg-white/20 transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+                <div>
+                    <h2 id="modalMovieTitle" class="font-bold text-lg text-white">Movie Title</h2>
+                    <span class="text-xs text-blue-400 font-semibold"><i class="fa-solid fa-cube mr-1"></i> VisionOS Spatial Cinema</span>
+                </div>
+            </div>
+
+            <!-- Spatial Mode & Environment Selector -->
+            <div class="flex items-center gap-3">
+                <select id="environmentSelect" onchange="changeEnvironment(this.value)" class="bg-black/50 border border-white/20 text-xs text-white rounded-full px-3 py-2 outline-none cursor-pointer backdrop-blur-md">
+                    <option value="hood">Mt. Hood Ambient</option>
+                    <option value="moon">Moon Cinema Surface</option>
+                    <option value="dark">Cinema Dark Mode</option>
+                </select>
+
+                <button onclick="toggleHeadTracking()" id="headTrackBtn" class="px-3 py-2 rounded-full glass-panel text-xs text-slate-200 border border-white/15 hover:bg-white/20 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-arrows-spin text-blue-400"></i> Head Tracking: ON
+                </button>
+            </div>
+        </div>
+
+        <!-- Video Player Display Container -->
+        <div class="relative z-10 my-auto flex items-center justify-center max-w-5xl mx-auto w-full rounded-3xl overflow-hidden shadow-2xl border border-white/15 group">
+            <video id="spatialVideo" class="w-full max-h-[70vh] object-contain bg-black">
+                <source id="spatialVideoSrc" src="" type="video/mp4">
+            </video>
+
+            <!-- Play Overlay Button -->
+            <button onclick="toggleVideoPlay()" id="centerPlayBtn" class="absolute w-20 h-20 rounded-full bg-white/20 backdrop-blur-md border border-white/30 text-white flex items-center justify-center text-2xl group-hover:scale-110 transition opacity-80 group-hover:opacity-100">
+                <i id="centerPlayIcon" class="fa-solid fa-play ml-1"></i>
+            </button>
+        </div>
+
+        <!-- Bottom Scrubber & Controls -->
+        <div class="relative z-10 max-w-4xl mx-auto w-full glass-panel rounded-2xl p-4 space-y-2 border border-white/15">
+            <!-- Time Slider -->
+            <input id="videoScrubber" type="range" min="0" max="100" value="0" oninput="seekVideo(this.value)" class="w-full h-1.5 bg-white/20 rounded-lg appearance-none cursor-pointer accent-blue-500">
+
+            <div class="flex items-center justify-between text-xs text-slate-300">
+                <div class="flex items-center gap-4">
+                    <button onclick="toggleVideoPlay()" class="hover:text-white transition">
+                        <i id="videoPlayIcon" class="fa-solid fa-play text-base"></i>
+                    </button>
+                    <span id="videoTime">00:00 / 00:00</span>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <i class="fa-solid fa-volume-high text-xs"></i>
+                    <input type="range" min="0" max="1" step="0.1" value="1" oninput="setVideoVolume(this.value)" class="w-20 h-1 bg-white/20 rounded-lg appearance-none cursor-pointer accent-blue-500">
+                    <button onclick="openAirPlayModal()" class="hover:text-blue-400 transition">
+                        <i class="fa-solid fa-airplay text-sm"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- MODAL 2: AIRPLAY DEVICE CONTROLLER -->
+    <div id="airplayModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-xl hidden flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-6 space-y-6 border border-white/20 shadow-2xl relative">
+            <button onclick="closeAirPlayModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-blue-500/20 text-blue-400 border border-blue-500/30 flex items-center justify-center">
+                    <i class="fa-solid fa-airplay text-xl"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg">AirPlay & Spatial Cast</h3>
+                    <p class="text-xs text-slate-400">Stream audio and spatial video</p>
+                </div>
+            </div>
+
+            <!-- Device List -->
+            <div class="space-y-3">
+                <div class="p-3.5 rounded-2xl bg-blue-500/20 border border-blue-500/40 flex items-center justify-between cursor-pointer">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-tv text-blue-400"></i>
+                        <div>
+                            <div class="font-bold text-sm">Living Room Apple Air TV</div>
+                            <div class="text-[10px] text-blue-300">Connected • 8K Spatial</div>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-circle-check text-blue-400"></i>
+                </div>
+
+                <div class="p-3.5 rounded-2xl glass-panel-interactive flex items-center justify-between cursor-pointer" onclick="selectAirPlayDevice(this, 'Apple Vision Pro')">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-vr-cardboard text-slate-300"></i>
+                        <div>
+                            <div class="font-bold text-sm">Apple Vision Pro</div>
+                            <div class="text-[10px] text-slate-400">Spatial Mirroring Ready</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl glass-panel-interactive flex items-center justify-between cursor-pointer" onclick="selectAirPlayDevice(this, 'Studio HomePod Stereo')">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-radio text-slate-300"></i>
+                        <div>
+                            <div class="font-bold text-sm">Studio HomePod Pair</div>
+                            <div class="text-[10px] text-slate-400">Dolby Atmos Audio</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- INTERACTIVE SCRIPT LOGIC -->
+    <script>
+        // Hero Slides Data
+        const heroSlides = [
+            {
+                title: 'NEBULA ODYSSEY',
+                desc: 'Journey into the unmapped depths of interstellar gravity. Engineered natively for Apple Air Spatial Display with real-time head tracking and immersive 3D spatial field depth.',
+                img: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1920&q=80',
+                video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4'
+            },
+            {
+                title: 'CHRONO PROTOCOL',
+                desc: 'Time is a malleable vector. Experience the high-octane thriller remastered in stereoscopic 8K Vision Audio.',
+                img: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1920&q=80',
+                video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4'
+            },
+            {
+                title: 'DEEP ABYSS 3D',
+                desc: 'Explore oceanic trenches with ultra-realistic water depth caustics and surround spatial echo fields.',
+                img: 'https://images.unsplash.com/photo-1682687220063-4742bd7fd538?auto=format&fit=crop&w=1920&q=80',
+                video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+            }
+        ];
+
+        let isMusicPlaying = false;
+        let headTrackingOn = true;
+
+        // Initialize Application Events
+        window.addEventListener('DOMContentLoaded', () => {
+            updateClock();
+            setInterval(updateClock, 1000);
+            init3DTilt();
+            initVisualizerCanvas();
+            setupVideoListeners();
+        });
+
+        // Time Clock
+        function updateClock() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('currentTime').innerText = timeStr;
+        }
+
+        // Spatial Tab Switcher
+        function switchTab(tabId) {
+            document.querySelectorAll('.view-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.nav-tab').forEach(el => {
+                el.classList.remove('bg-white/20', 'text-white', 'shadow-md');
+                el.classList.add('text-slate-300');
+            });
+
+            document.getElementById('view-' + tabId).classList.remove('hidden');
+            const activeNav = document.getElementById('tab-' + tabId);
+            if (activeNav) {
+                activeNav.classList.add('bg-white/20', 'text-white', 'shadow-md');
+                activeNav.classList.remove('text-slate-300');
+            }
+        }
+
+        // Hero Slide Switcher
+        function changeHeroSlide(index) {
+            const slide = heroSlides[index];
+            document.getElementById('heroTitle').innerText = slide.title;
+            document.getElementById('heroDesc').innerText = slide.desc;
+            document.getElementById('heroBgImage').src = slide.img;
+
+            const dots = document.querySelectorAll('.hero-dot');
+            dots.forEach((dot, i) => {
+                if (i === index) {
+                    dot.className = 'hero-dot w-8 h-2 rounded-full bg-white transition-all';
+                } else {
+                    dot.className = 'hero-dot w-2 h-2 rounded-full bg-white/30 hover:bg-white/60 transition-all';
+                }
+            });
+        }
+
+        // 3D Parallax Tilt Effect Engine for Cards
+        function init3DTilt() {
+            const cards = document.querySelectorAll('.tilt-card');
+            cards.forEach(card => {
+                card.addEventListener('mousemove', (e) => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    const centerX = rect.width / 2;
+                    const centerY = rect.height / 2;
+
+                    const rotateX = ((y - centerY) / centerY) * -12;
+                    const rotateY = ((x - centerX) / centerX) * 12;
+
+                    card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.04, 1.04, 1.04)`;
+                });
+
+                card.addEventListener('mouseleave', () => {
+                    card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
+                });
+            });
+        }
+
+        // Spatial Player Modal Functions
+        function openPlayerModal(title, videoSrc, posterImg) {
+            const modal = document.getElementById('playerModal');
+            const video = document.getElementById('spatialVideo');
+            const src = document.getElementById('spatialVideoSrc');
+            
+            document.getElementById('modalMovieTitle').innerText = title;
+            src.src = videoSrc;
+            video.load();
+            video.play();
+            document.getElementById('centerPlayIcon').className = 'fa-solid fa-pause';
+            document.getElementById('videoPlayIcon').className = 'fa-solid fa-pause text-base';
+
+            modal.classList.remove('hidden');
+        }
+
+        function closePlayerModal() {
+            const modal = document.getElementById('playerModal');
+            const video = document.getElementById('spatialVideo');
+            video.pause();
+            modal.classList.add('hidden');
+        }
+
+        function toggleVideoPlay() {
+            const video = document.getElementById('spatialVideo');
+            const centerIcon = document.getElementById('centerPlayIcon');
+            const bottomIcon = document.getElementById('videoPlayIcon');
+
+            if (video.paused) {
+                video.play();
+                centerIcon.className = 'fa-solid fa-pause';
+                bottomIcon.className = 'fa-solid fa-pause text-base';
+            } else {
+                video.pause();
+                centerIcon.className = 'fa-solid fa-play ml-1';
+                bottomIcon.className = 'fa-solid fa-play text-base';
+            }
+        }
+
+        function setupVideoListeners() {
+            const video = document.getElementById('spatialVideo');
+            const scrubber = document.getElementById('videoScrubber');
+            const timeDisplay = document.getElementById('videoTime');
+
+            video.addEventListener('timeupdate', () => {
+                if (video.duration) {
+                    const pct = (video.currentTime / video.duration) * 100;
+                    scrubber.value = pct;
+
+                    const curMins = Math.floor(video.currentTime / 60);
+                    const curSecs = Math.floor(video.currentTime % 60).toString().padStart(2, '0');
+                    const durMins = Math.floor(video.duration / 60);
+                    const durSecs = Math.floor(video.duration % 60).toString().padStart(2, '0');
+                    timeDisplay.innerText = `${curMins}:${curSecs} / ${durMins}:${durSecs}`;
+                }
+            });
+        }
+
+        function seekVideo(val) {
+            const video = document.getElementById('spatialVideo');
+            if (video.duration) {
+                video.currentTime = (val / 100) * video.duration;
+            }
+        }
+
+        function setVideoVolume(val) {
+            const video = document.getElementById('spatialVideo');
+            video.volume = val;
+        }
+
+        function changeEnvironment(env) {
+            const ambient = document.getElementById('ambientCanvas');
+            if (env === 'moon') {
+                ambient.style.background = 'radial-gradient(circle, rgba(100,110,140,0.5) 0%, rgba(0,0,0,0.9) 100%)';
+            } else if (env === 'dark') {
+                ambient.style.background = 'rgba(0,0,0,0.95)';
+            } else {
+                ambient.style.background = 'radial-gradient(circle, rgba(41,151,255,0.3) 0%, rgba(175,82,222,0.2) 50%, rgba(0,0,0,0.9) 100%)';
+            }
+        }
+
+        function toggleHeadTracking() {
+            headTrackingOn = !headTrackingOn;
+            const btn = document.getElementById('headTrackBtn');
+            btn.innerHTML = headTrackingOn ? 
+                '<i class="fa-solid fa-arrows-spin text-blue-400"></i> Head Tracking: ON' : 
+                '<i class="fa-solid fa-ban text-slate-500"></i> Head Tracking: OFF';
+        }
+
+        // AirPlay Modal Toggle
+        function openAirPlayModal() {
+            document.getElementById('airplayModal').classList.remove('hidden');
+        }
+
+        function closeAirPlayModal() {
+            document.getElementById('airplayModal').classList.add('hidden');
+        }
+
+        function selectAirPlayDevice(el, name) {
+            alert(`AirPlay streaming redirected to: ${name}`);
+            closeAirPlayModal();
+        }
+
+        // Audio Visualizer Bar Simulation
+        function initVisualizerCanvas() {
+            const canvas = document.getElementById('audioVisualizer');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            function drawBars() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                const bars = 12;
+                const barWidth = 4;
+                const gap = 4;
+
+                for (let i = 0; i < bars; i++) {
+                    const height = isMusicPlaying ? Math.random() * canvas.height * 0.8 + 4 : 4;
+                    ctx.fillStyle = '#2997ff';
+                    ctx.fillRect(i * (barWidth + gap) + 10, canvas.height - height, barWidth, height);
+                }
+                requestAnimationFrame(drawBars);
+            }
+            drawBars();
+        }
+
+        function togglePlayMusic() {
+            isMusicPlaying = !isMusicPlaying;
+            const icon = document.getElementById('musicPlayIcon');
+            icon.className = isMusicPlaying ? 'fa-solid fa-pause text-sm' : 'fa-solid fa-play text-sm';
+        }
+
+        function playMusicTrack(title, artist, cover) {
+            document.getElementById('musicBarTitle').innerText = title;
+            document.getElementById('musicBarArtist').innerText = artist + ' • Spatial Atmos';
+            document.getElementById('musicBarArt').src = cover;
+            isMusicPlaying = true;
+            document.getElementById('musicPlayIcon').className = 'fa-solid fa-pause text-sm';
+        }
+
+        function toggleVideoMute() {
+            const vid = document.getElementById('liveStreamVideo');
+            const icon = document.getElementById('muteIcon');
+            vid.muted = !vid.muted;
+            icon.className = vid.muted ? 'fa-solid fa-volume-xmark mr-2' : 'fa-solid fa-volume-high mr-2';
+        }
+
+        function toggleSpatialAudioQuick() {
+            const el = document.getElementById('spatialAudioStatus');
+            if (el.innerText === 'Spatial Audio') {
+                el.innerText = 'Head Tracked';
+            } else {
+                el.innerText = 'Spatial Audio';
+            }
+        }
+
+        function addToQueue(title) {
+            const badge = document.createElement('div');
+            badge.className = 'fixed bottom-20 right-8 z-50 glass-panel px-4 py-2 rounded-xl text-xs font-semibold text-white border border-blue-400/40 shadow-glow animate-bounce';
+            badge.innerText = `Added "${title}" to Spatial Queue`;
+            document.body.appendChild(badge);
+            setTimeout(() => badge.remove(), 2500);
+        }
+
+        function openTrailerModal() {
+            openPlayerModal('NEBULA ODYSSEY (Official Trailer)', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4', '');
+        }
+    </script>
+</body>
+</html>

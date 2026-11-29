@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apple Air Watch - Interactive Prototype Showcase</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        apple: {
+                            blue: '#2997ff',
+                            dark: '#000000',
+                            card: '#161617',
+                            cardHover: '#1d1d1f',
+                            lightBg: '#f5f5f7',
+                            border: '#333336',
+                            gold: '#e3c8ad',
+                            starlight: '#f0e9df',
+                            titanium: '#8e8e93'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', 'sans-serif']
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                        'spin-slow': 'spin 12s linear infinite'
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        glow: {
+                            '0%': { filter: 'drop-shadow(0 0 5px rgba(41, 151, 255, 0.4))' },
+                            '100%': { filter: 'drop-shadow(0 0 20px rgba(41, 151, 255, 0.9))' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.263.1/lucide.min.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
+            background-color: #000;
+            color: #f5f5f7;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+        .glass {
+            background: rgba(22, 22, 23, 0.65);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .glass-light {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+        }
+        .glow-text {
+            text-shadow: 0 0 20px rgba(41, 151, 255, 0.6);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #fff 0%, #a1a1a6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .gradient-text-blue {
+            background: linear-gradient(135deg, #2997ff 0%, #00d2ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .gradient-text-gold {
+            background: linear-gradient(135deg, #ffe5be 0%, #c89d62 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        /* Hide scrollbar for clean UI */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #000;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        .holo-beam {
+            background: linear-gradient(180deg, rgba(41,151,255,0.3) 0%, rgba(41,151,255,0) 100%);
+            clip-path: polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%);
+        }
+    </style>
+</head>
+<body class="bg-black text-slate-100 transition-colors duration-500">
+
+    <header id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 glass border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="scrollToTop()">
+                <svg class="w-7 h-7 fill-current text-white" viewBox="0 0 170 170">
+                    <path d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.33.13-9.14-1.92-14.43-6.15-3.12-2.58-7.05-7.23-11.8-13.94-5.69-8.08-10.23-17.4-13.62-27.96-3.39-10.56-5.08-20.83-5.08-30.81 0-15.12 3.86-27.42 11.58-36.9 7.72-9.48 17.52-14.32 29.41-14.52 4.39 0 9.49 1.15 15.3 3.45 5.81 2.3 9.77 3.46 11.87 3.46 1.83 0 5.86-1.16 12.09-3.46 6.23-2.3 11.2-3.34 14.92-3.12 10.3.54 18.84 4.38 25.62 11.53-9.3 5.61-13.84 13.43-13.62 23.46.22 7.73 3.19 14.32 8.91 19.78 5.72 5.46 12.73 8.52 21.03 9.18-1.94 5.92-4.22 11.75-6.84 17.49zM119.22 31.86c0-7.22 2.65-14.28 7.95-21.18 5.3-6.9 12.11-10.68 20.43-10.68.22 1.08.33 2.05.33 2.91 0 7.33-2.65 14.43-7.96 21.3-5.31 6.87-12.13 10.56-20.46 10.07-.09-.86-.29-1.67-.29-2.42z"/>
+                </svg>
+                <span class="font-semibold text-lg tracking-tight">Air Watch</span>
+            </div>
+
+            <nav class="hidden md:flex space-x-8 text-sm font-medium text-gray-300">
+                <a href="#simulator" class="hover:text-white transition">3D Simulator</a>
+                <a href="#hologram" class="hover:text-white transition">Air Hologram</a>
+                <a href="#features" class="hover:text-white transition">Innovation</a>
+                <a href="#specs" class="hover:text-white transition">Tech Specs</a>
+                <a href="#customizer" class="hover:text-white transition">Customizer</a>
+            </nav>
+
+            <div class="flex items-center space-x-4">
+                <button id="soundToggleBtn" onclick="toggleAudio()" class="p-2 rounded-full glass hover:bg-white/10 transition text-gray-300 hover:text-white" title="Toggle Haptic Audio Feedback">
+                    <i data-lucide="volume-2" class="w-4 h-4"></i>
+                </button>
+                <button id="themeToggleBtn" onclick="toggleTheme()" class="p-2 rounded-full glass hover:bg-white/10 transition text-gray-300 hover:text-white" title="Toggle Light/Dark Theme">
+                    <i data-lucide="moon" class="w-4 h-4" id="themeIcon"></i>
+                </button>
+                <a href="#customizer" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-4 py-2 rounded-full transition shadow-lg shadow-blue-500/30">
+                    Pre-Order
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <section class="relative min-h-screen pt-24 pb-16 flex flex-col justify-center items-center text-center px-4 overflow-hidden">
+        <!-- Background Ambient Blur -->
+        <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-blue-600/20 rounded-full blur-[120px] -z-10 pointer-events-none"></div>
+        <div class="absolute top-1/3 left-1/3 w-[300px] h-[300px] bg-cyan-500/15 rounded-full blur-[100px] -z-10 pointer-events-none"></div>
+
+        <span class="inline-block text-blue-400 font-semibold text-sm uppercase tracking-widest mb-3 px-3 py-1 rounded-full border border-blue-500/30 bg-blue-500/10">
+            Next-Gen Wearable Intelligence
+        </span>
+        <h1 class="text-5xl sm:text-7xl md:text-8xl font-bold tracking-tight gradient-text mb-4 max-w-5xl">
+            Apple Air Watch
+        </h1>
+        <p class="text-xl sm:text-2xl text-gray-400 font-light max-w-2xl mb-8">
+            Light as thought. Powered by Atmospheric Kinetic Energy. Projecting full 3D Holographic Spatial Computing on your wrist.
+        </p>
+
+        <div class="flex flex-col sm:flex-row gap-4 mb-12">
+            <a href="#simulator" class="bg-white text-black hover:bg-gray-200 font-medium px-8 py-3.5 rounded-full transition text-sm flex items-center justify-center space-x-2 shadow-xl">
+                <span>Explore 3D Model</span>
+                <i data-lucide="arrow-down" class="w-4 h-4"></i>
+            </a>
+            <a href="#hologram" class="glass hover:bg-white/10 font-medium px-8 py-3.5 rounded-full transition text-sm flex items-center justify-center space-x-2">
+                <i data-lucide="sparkles" class="w-4 h-4 text-blue-400"></i>
+                <span>Try Air Gestures</span>
+            </a>
+        </div>
+
+        <!-- Quick Stats Strip -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-4xl w-full glass rounded-2xl p-6 border border-white/10 mt-6">
+            <div>
+                <p class="text-3xl font-bold text-white gradient-text-blue">14g</p>
+                <p class="text-xs text-gray-400 mt-1">Zero-G Titanium Frame</p>
+            </div>
+            <div>
+                <p class="text-3xl font-bold text-white gradient-text-blue">4K</p>
+                <p class="text-xs text-gray-400 mt-1">Air Micro-Holographic Array</p>
+            </div>
+            <div>
+                <p class="text-3xl font-bold text-white gradient-text-blue">Infinite</p>
+                <p class="text-xs text-gray-400 mt-1">Atmospheric Battery Life</p>
+            </div>
+            <div>
+                <p class="text-3xl font-bold text-white gradient-text-blue">visionOS 3</p>
+                <p class="text-xs text-gray-400 mt-1">Spatial Wrist Interface</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="simulator" class="py-20 px-4 max-w-7xl mx-auto relative">
+        <div class="text-center mb-12">
+            <h2 class="text-3xl sm:text-5xl font-bold text-white mb-4">Interactive 3D Device Simulator</h2>
+            <p class="text-gray-400 max-w-xl mx-auto">
+                Drag to rotate 360°. Customize materials, watch faces, and watch holographic optical projections react live.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8 items-center">
+            <!-- 3D Canvas Viewport -->
+            <div class="lg:col-span-3 relative h-[500px] sm:h-[600px] glass rounded-3xl overflow-hidden border border-white/10 shadow-2xl flex items-center justify-center">
+                <!-- Canvas Element for Three.js -->
+                <canvas id="watchCanvas" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+
+                <!-- Floating Canvas Overlay Controls -->
+                <div class="absolute top-4 left-4 glass px-3 py-1.5 rounded-full text-xs text-gray-300 flex items-center space-x-2">
+                    <i data-lucide="move-3d" class="w-4 h-4 text-blue-400"></i>
+                    <span>Click & Drag to Rotate | Scroll to Zoom</span>
+                </div>
+
+                <div class="absolute top-4 right-4 flex space-x-2">
+                    <button onclick="resetCamera()" class="p-2 rounded-full glass hover:bg-white/20 transition text-xs text-gray-300" title="Reset View">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="toggleAutoRotate()" id="rotateToggleBtn" class="p-2 rounded-full glass hover:bg-white/20 transition text-xs text-gray-300" title="Toggle Auto Rotation">
+                        <i data-lucide="play" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Hologram Beam Glow Overlay Effect -->
+                <div id="holoOverlayBeam" class="absolute inset-x-0 bottom-0 top-1/2 holo-beam pointer-events-none opacity-40 transition-opacity duration-500"></div>
+            </div>
+
+            <!-- Simulator Control Sidebar -->
+            <div class="space-y-6 glass p-6 rounded-3xl border border-white/10">
+                <h3 class="text-lg font-semibold text-white flex items-center space-x-2">
+                    <i data-lucide="sliders" class="w-5 h-5 text-blue-400"></i>
+                    <span>Simulator Controls</span>
+                </h3>
+
+                <!-- Finish Option -->
+                <div>
+                    <label class="block text-xs text-gray-400 font-medium mb-2 uppercase tracking-wider">Casing Finish</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="updateFinish('titanium')" class="finish-btn p-2 rounded-xl text-xs font-medium border border-blue-500/50 bg-blue-500/10 text-white text-left flex items-center space-x-2">
+                            <span class="w-3 h-3 rounded-full bg-slate-400"></span>
+                            <span>Natural Titanium</span>
+                        </button>
+                        <button onclick="updateFinish('black')" class="finish-btn p-2 rounded-xl text-xs font-medium border border-white/10 bg-white/5 text-gray-300 hover:text-white text-left flex items-center space-x-2">
+                            <span class="w-3 h-3 rounded-full bg-zinc-900 border border-zinc-700"></span>
+                            <span>Space Black</span>
+                        </button>
+                        <button onclick="updateFinish('starlight')" class="finish-btn p-2 rounded-xl text-xs font-medium border border-white/10 bg-white/5 text-gray-300 hover:text-white text-left flex items-center space-x-2">
+                            <span class="w-3 h-3 rounded-full bg-amber-100"></span>
+                            <span>Starlight Frost</span>
+                        </button>
+                        <button onclick="updateFinish('gold')" class="finish-btn p-2 rounded-xl text-xs font-medium border border-white/10 bg-white/5 text-gray-300 hover:text-white text-left flex items-center space-x-2">
+                            <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+                            <span>Cyber Gold</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Band Selection -->
+                <div>
+                    <label class="block text-xs text-gray-400 font-medium mb-2 uppercase tracking-wider">Bands & Straps</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="updateBand('alpine')" class="band-btn p-2 rounded-xl text-xs font-medium border border-blue-500/50 bg-blue-500/10 text-white text-left">Alpine Loop</button>
+                        <button onclick="updateBand('mesh')" class="band-btn p-2 rounded-xl text-xs font-medium border border-white/10 bg-white/5 text-gray-300 hover:text-white text-left">Air Titanium Mesh</button>
+                        <button onclick="updateBand('leather')" class="band-btn p-2 rounded-xl text-xs font-medium border border-white/10 bg-white/5 text-gray-300 hover:text-white text-left">Cyber Leather</button>
+                        <button onclick="updateBand('silicon')" class="band-btn p-2 rounded-xl text-xs font-medium border border-white/10 bg-white/5 text-gray-300 hover:text-white text-left">Liquid Silicon</button>
+                    </div>
+                </div>
+
+                <!-- Watch Face Selector -->
+                <div>
+                    <label class="block text-xs text-gray-400 font-medium mb-2 uppercase tracking-wider">Active Air Watch Face</label>
+                    <select id="watchFaceSelect" onchange="changeWatchFace(this.value)" class="w-full glass text-white text-xs rounded-xl p-3 border border-white/10 focus:outline-none focus:border-blue-500">
+                        <option value="dynamic">Dynamic Hologram Air</option>
+                        <option value="chrono">Ultra Chrono 3D</option>
+                        <option value="health">Bio-Health Telemetry Matrix</option>
+                        <option value="solar">Minimalist Atmospheric Solar</option>
+                    </select>
+                </div>
+
+                <!-- Holographic Projection Toggle -->
+                <div class="pt-2 border-t border-white/10 flex items-center justify-between">
+                    <span class="text-xs text-gray-300">Air Hologram Beam</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="holoBeamToggle" checked onchange="toggleHoloBeam(this.checked)" class="sr-only peer">
+                        <div class="w-9 h-5 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                    </label>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="hologram" class="py-20 px-4 bg-zinc-950/80 border-y border-white/10 relative overflow-hidden">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-12">
+                <span class="text-blue-400 text-xs font-semibold uppercase tracking-widest">Touchless Spatial Control</span>
+                <h2 class="text-3xl sm:text-5xl font-bold text-white mt-2 mb-4">Interactive Air Hologram & Gestures</h2>
+                <p class="text-gray-400 max-w-2xl mx-auto">
+                    Test the futuristic wrist-projected visionOS interface. Perform gestures to navigate spatial widgets in real-time.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+                <!-- Gesture Trigger Controls -->
+                <div class="glass p-6 rounded-3xl border border-white/10 space-y-4">
+                    <h3 class="text-lg font-bold text-white mb-2 flex items-center space-x-2">
+                        <i data-lucide="hand" class="w-5 h-5 text-blue-400"></i>
+                        <span>Simulate Air Gestures</span>
+                    </h3>
+                    <p class="text-xs text-gray-400">Click a gesture below to trigger real-time spatial interface reactions:</p>
+
+                    <button onclick="triggerGesture('pinch')" class="w-full glass p-4 rounded-2xl hover:bg-white/10 transition text-left flex items-center space-x-4 border border-white/5">
+                        <div class="p-2 bg-blue-500/20 text-blue-400 rounded-xl">
+                            <i data-lucide="minimize-2" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-white">Pinch Gesture</p>
+                            <p class="text-xs text-gray-400">Expand / Collapse 3D Hologram Widget</p>
+                        </div>
+                    </button>
+
+                    <button onclick="triggerGesture('swipe')" class="w-full glass p-4 rounded-2xl hover:bg-white/10 transition text-left flex items-center space-x-4 border border-white/5">
+                        <div class="p-2 bg-cyan-500/20 text-cyan-400 rounded-xl">
+                            <i data-lucide="arrow-right-left" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-white">Air Swipe</p>
+                            <p class="text-xs text-gray-400">Cycle through spatial widget cards</p>
+                        </div>
+                    </button>
+
+                    <button onclick="triggerGesture('double-tap')" class="w-full glass p-4 rounded-2xl hover:bg-white/10 transition text-left flex items-center space-x-4 border border-white/5">
+                        <div class="p-2 bg-purple-500/20 text-purple-400 rounded-xl">
+                            <i data-lucide="sparkles" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-white">Double Pinch</p>
+                            <p class="text-xs text-gray-400">Invoke Siri Spatial Intelligence AI</p>
+                        </div>
+                    </button>
+
+                    <button onclick="triggerGesture('wrist-tilt')" class="w-full glass p-4 rounded-2xl hover:bg-white/10 transition text-left flex items-center space-x-4 border border-white/5">
+                        <div class="p-2 bg-emerald-500/20 text-emerald-400 rounded-xl">
+                            <i data-lucide="orbit" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-white">Wrist Tilt Parallax</p>
+                            <p class="text-xs text-gray-400">Shift spatial layer perspective</p>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- Live Floating Hologram Projection Screen -->
+                <div class="lg:col-span-2 relative min-h-[480px] glass rounded-3xl border border-blue-500/30 p-6 flex flex-col justify-between overflow-hidden shadow-2xl shadow-blue-500/10">
+                    <!-- Dynamic Hologram Projection Ambient Glow -->
+                    <div id="holoGlow" class="absolute inset-0 bg-gradient-to-t from-blue-600/20 via-cyan-500/10 to-transparent pointer-events-none transition-all duration-500"></div>
+
+                    <!-- Top Bar HUD -->
+                    <div class="relative z-10 flex justify-between items-center text-xs text-blue-300/80 font-mono">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span>AIR-HOLO OS v3.2 ACTIVE</span>
+                        </div>
+                        <div id="gestureFeedback" class="bg-blue-500/20 px-3 py-1 rounded-full border border-blue-500/40 text-blue-300 font-semibold transition-all duration-300">
+                            Gesture: Ready
+                        </div>
+                    </div>
+
+                    <!-- Holographic Display Content Card Stack -->
+                    <div id="holoCardContainer" class="relative z-10 my-8 transition-all duration-500 transform">
+                        <!-- Widget 1: Bio Health Telemetry -->
+                        <div id="widget1" class="holo-widget block space-y-4 transition-all duration-500">
+                            <div class="flex justify-between items-end border-b border-white/10 pb-3">
+                                <div>
+                                    <span class="text-xs text-gray-400 uppercase tracking-widest">Atmospheric Health Scan</span>
+                                    <h4 class="text-2xl font-bold text-white flex items-center space-x-2">
+                                        <span>72 BPM</span>
+                                        <i data-lucide="heart" class="w-5 h-5 text-red-500 fill-current animate-bounce"></i>
+                                    </h4>
+                                </div>
+                                <span class="text-xs text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-md border border-emerald-500/30">Zero-G ECG Scan</span>
+                            </div>
+
+                            <!-- Live Heart Rate Canvas Chart -->
+                            <div class="h-32 w-full relative">
+                                <canvas id="ecgCanvas" class="w-full h-full"></canvas>
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-3 text-center">
+                                <div class="bg-white/5 p-3 rounded-2xl border border-white/5">
+                                    <p class="text-xs text-gray-400">Blood Oxygen</p>
+                                    <p class="text-lg font-bold text-cyan-400">99.8%</p>
+                                </div>
+                                <div class="bg-white/5 p-3 rounded-2xl border border-white/5">
+                                    <p class="text-xs text-gray-400">Atm. Stress</p>
+                                    <p class="text-lg font-bold text-blue-400">Optimal</p>
+                                </div>
+                                <div class="bg-white/5 p-3 rounded-2xl border border-white/5">
+                                    <p class="text-xs text-gray-400">Hydration</p>
+                                    <p class="text-lg font-bold text-indigo-400">94%</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Widget 2: Siri AI Air Assistant (Hidden by default, shown via gestures) -->
+                        <div id="widget2" class="holo-widget hidden space-y-4 transition-all duration-500">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-10 h-10 rounded-full bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 animate-spin-slow p-0.5">
+                                    <div class="w-full h-full bg-black rounded-full flex items-center justify-center">
+                                        <i data-lucide="sparkles" class="w-5 h-5 text-blue-400"></i>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h4 class="text-lg font-bold text-white">Siri Spatial AI</h4>
+                                    <p class="text-xs text-gray-400">Analyzing atmospheric conditions & schedule...</p>
+                                </div>
+                            </div>
+                            <div class="p-4 bg-white/5 rounded-2xl border border-white/10 text-sm text-gray-200 italic">
+                                "Good afternoon. Kinetic battery is at 100%. Atmospheric pressure is 1013 hPa. You have a spatial video call in 15 minutes."
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Spatial Navigation Indicators -->
+                    <div class="relative z-10 flex justify-center space-x-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-blue-500 transition-all cursor-pointer" id="dot0" onclick="switchWidget(0)"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-gray-600 transition-all cursor-pointer" id="dot1" onclick="switchWidget(1)"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="features" class="py-24 px-4 max-w-7xl mx-auto">
+        <div class="text-center mb-16">
+            <span class="text-blue-400 text-xs font-semibold uppercase tracking-widest">Engineering Breakthroughs</span>
+            <h2 class="text-4xl sm:text-6xl font-bold text-white mt-2 mb-4">Pure Magic on Your Wrist.</h2>
+            <p class="text-gray-400 max-w-2xl mx-auto">
+                Discover the revolutionary technologies that make Apple Air Watch the light year leap forward.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <!-- Card 1 -->
+            <div class="glass p-8 rounded-3xl border border-white/10 hover:border-blue-500/40 transition group">
+                <div class="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400 mb-6 group-hover:scale-110 transition-transform">
+                    <i data-lucide="box" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white mb-3">Micro-Holographic Array</h3>
+                <p class="text-sm text-gray-400 leading-relaxed">
+                    Over 10 million micro-lasers project crisp 4K 3D interactive interfaces directly into ambient space with zero glass obstruction.
+                </p>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="glass p-8 rounded-3xl border border-white/10 hover:border-blue-500/40 transition group">
+                <div class="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 mb-6 group-hover:scale-110 transition-transform">
+                    <i data-lucide="zap" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white mb-3">Atmospheric Kinetic Battery</h3>
+                <p class="text-sm text-gray-400 leading-relaxed">
+                    Harvests ambient micro-vibrations, indoor light, and atmospheric air ions to provide continuous perpetual power without ever plugging in.
+                </p>
+            </div>
+
+            <!-- Card 3 -->
+            <div class="glass p-8 rounded-3xl border border-white/10 hover:border-blue-500/40 transition group">
+                <div class="w-12 h-12 rounded-2xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400 mb-6 group-hover:scale-110 transition-transform">
+                    <i data-lucide="shield" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white mb-3">Zero-G Titanium Shell</h3>
+                <p class="text-sm text-gray-400 leading-relaxed">
+                    Forged from aerospace titanium alloy infused with cellular foam glass structures, weighing a mere 14 grams for weightless comfort.
+                </p>
+            </div>
+
+            <!-- Card 4 -->
+            <div class="glass p-8 rounded-3xl border border-white/10 hover:border-blue-500/40 transition group">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-6 group-hover:scale-110 transition-transform">
+                    <i data-lucide="activity" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white mb-3">Air Micro-Haptics</h3>
+                <p class="text-sm text-gray-400 leading-relaxed">
+                    Focused ultrasonic air wave pulses give physical tactile feedback in mid-air when interacting with holographic buttons.
+                </p>
+            </div>
+
+            <!-- Card 5 -->
+            <div class="glass p-8 rounded-3xl border border-white/10 hover:border-blue-500/40 transition group">
+                <div class="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-6 group-hover:scale-110 transition-transform">
+                    <i data-lucide="eye" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white mb-3">VisionOS Air Sync</h3>
+                <p class="text-sm text-gray-400 leading-relaxed">
+                    Instantly syncs spatial computing cards with Apple Vision Pro and Mac, projecting seamless multi-screen workspaces around you.
+                </p>
+            </div>
+
+            <!-- Card 6 -->
+            <div class="glass p-8 rounded-3xl border border-white/10 hover:border-blue-500/40 transition group">
+                <div class="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400 mb-6 group-hover:scale-110 transition-transform">
+                    <i data-lucide="heart-pulse" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white mb-3">Sub-Dermal Health Scan</h3>
+                <p class="text-sm text-gray-400 leading-relaxed">
+                    Non-invasive optical spectrography measures continuous blood glucose, hydration, ECG, and stress resonance in real time.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <section id="specs" class="py-20 px-4 bg-zinc-950 border-t border-white/10">
+        <div class="max-w-5xl mx-auto">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-12">
+                <div>
+                    <span class="text-blue-400 text-xs font-semibold uppercase tracking-widest">Detailed Specifications</span>
+                    <h2 class="text-3xl sm:text-4xl font-bold text-white mt-1">Technical Specifications</h2>
+                </div>
+                <button onclick="toggleSpecsModal()" class="mt-4 md:mt-0 glass hover:bg-white/10 px-5 py-2.5 rounded-full text-xs font-semibold text-white transition flex items-center space-x-2">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-blue-400"></i>
+                    <span>Compare with Apple Watch Ultra</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 text-sm">
+                <div class="space-y-4">
+                    <div class="border-b border-white/10 pb-3">
+                        <span class="text-gray-400 block text-xs">Display & Holograms</span>
+                        <span class="font-semibold text-white text-base">4K Micro-Laser Projection (4000 nits, Spatial 3D Display)</span>
+                    </div>
+                    <div class="border-b border-white/10 pb-3">
+                        <span class="text-gray-400 block text-xs">Dimensions & Weight</span>
+                        <span class="font-semibold text-white text-base">45mm & 49mm Ultra | 14.2g (Lightest Apple Watch Ever)</span>
+                    </div>
+                    <div class="border-b border-white/10 pb-3">
+                        <span class="text-gray-400 block text-xs">Chip & Processor</span>
+                        <span class="font-semibold text-white text-base">Apple A2 Spatial Neural Engine (32-core)</span>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="border-b border-white/10 pb-3">
+                        <span class="text-gray-400 block text-xs">Sensors</span>
+                        <span class="font-semibold text-white text-base">Non-invasive Glucose Sensor, Zero-G ECG, Atmospheric Barometer</span>
+                    </div>
+                    <div class="border-b border-white/10 pb-3">
+                        <span class="text-gray-400 block text-xs">Battery & Charging</span>
+                        <span class="font-semibold text-white text-base">Atmospheric Kinetic Infinite Charge + MagSafe Air Charger</span>
+                    </div>
+                    <div class="border-b border-white/10 pb-3">
+                        <span class="text-gray-400 block text-xs">Water Resistance</span>
+                        <span class="font-semibold text-white text-base">100m Water Resistant + Sub-Atmospheric Diving certified</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="customizer" class="py-24 px-4 max-w-7xl mx-auto">
+        <div class="text-center mb-16">
+            <span class="text-blue-400 text-xs font-semibold uppercase tracking-widest">Apple Watch Studio</span>
+            <h2 class="text-4xl sm:text-6xl font-bold text-white mt-2 mb-4">Design Your Air Watch.</h2>
+            <p class="text-gray-400 max-w-xl mx-auto">
+                Customize casing size, finishes, bands, and custom laser engraving in real-time.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <!-- Customizer Live Preview Box -->
+            <div class="glass p-8 rounded-3xl border border-white/10 relative flex flex-col items-center justify-center min-h-[420px] shadow-2xl">
+                <div class="absolute top-4 left-4 text-xs font-mono text-gray-400">
+                    CONFIGURED MODEL: <span id="summaryTitle" class="text-blue-400 font-bold">49mm Natural Titanium</span>
+                </div>
+
+                <!-- Graphic Model Display Visualizer -->
+                <div class="my-8 relative flex items-center justify-center">
+                    <!-- Band Dynamic Visual -->
+                    <div id="cfgBandVisual" class="w-24 h-80 rounded-3xl bg-orange-600 transition-all duration-300 shadow-xl"></div>
+                    <!-- Case Dynamic Visual Overlay -->
+                    <div id="cfgCaseVisual" class="absolute w-44 h-52 rounded-[40px] border-4 border-slate-300 bg-zinc-900 shadow-2xl flex flex-col items-center justify-center transition-all duration-300 p-2">
+                        <!-- Screen Canvas Glow -->
+                        <div class="w-full h-full bg-slate-950 rounded-[32px] flex flex-col items-center justify-center border border-white/10 relative overflow-hidden">
+                            <span class="text-xs text-blue-400 font-mono animate-pulse">AIR-HOLO</span>
+                            <span id="engravingPreview" class="text-[10px] text-gray-400 mt-2 font-mono uppercase tracking-widest">YOUR NAME</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center">
+                    <p id="cfgPrice" class="text-3xl font-bold text-white">$799</p>
+                    <p class="text-xs text-gray-400 mt-1">Includes perpetual kinetic charging & visionOS Air Sync</p>
+                </div>
+            </div>
+
+            <!-- Customizer Options Controls -->
+            <div class="space-y-6">
+                <!-- Size Selector -->
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">1. Select Case Size</label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <button onclick="setCfgSize('45mm', 699)" id="sizeBtn45" class="p-4 rounded-2xl glass border border-blue-500 bg-blue-500/10 text-white font-medium text-left">
+                            <span class="block text-base">45mm Air</span>
+                            <span class="text-xs text-gray-400">$699</span>
+                        </button>
+                        <button onclick="setCfgSize('49mm Ultra', 799)" id="sizeBtn49" class="p-4 rounded-2xl glass border border-white/10 text-gray-300 hover:text-white font-medium text-left">
+                            <span class="block text-base">49mm Ultra Air</span>
+                            <span class="text-xs text-gray-400">$799</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Finish Selector -->
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">2. Case Finish</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="setCfgFinish('Natural Titanium', '#8e8e93')" class="p-3 rounded-xl glass border border-white/10 text-xs font-medium text-left flex items-center space-x-2">
+                            <span class="w-4 h-4 rounded-full bg-slate-400"></span>
+                            <span>Natural Titanium</span>
+                        </button>
+                        <button onclick="setCfgFinish('Space Black', '#1c1c1e')" class="p-3 rounded-xl glass border border-white/10 text-xs font-medium text-left flex items-center space-x-2">
+                            <span class="w-4 h-4 rounded-full bg-zinc-900 border border-zinc-700"></span>
+                            <span>Space Black</span>
+                        </button>
+                        <button onclick="setCfgFinish('Starlight Frost', '#f0e9df')" class="p-3 rounded-xl glass border border-white/10 text-xs font-medium text-left flex items-center space-x-2">
+                            <span class="w-4 h-4 rounded-full bg-amber-100"></span>
+                            <span>Starlight Frost</span>
+                        </button>
+                        <button onclick="setCfgFinish('Cyber Gold', '#e3c8ad')" class="p-3 rounded-xl glass border border-white/10 text-xs font-medium text-left flex items-center space-x-2">
+                            <span class="w-4 h-4 rounded-full bg-amber-400"></span>
+                            <span>Cyber Gold</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Band Selector -->
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">3. Choose Strap & Color</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="setCfgBand('Alpine Loop Orange', '#ea580c')" class="p-3 rounded-xl glass border border-white/10 text-xs font-medium text-left flex items-center space-x-2">
+                            <span class="w-4 h-4 rounded-full bg-orange-600"></span>
+                            <span>Alpine Loop</span>
+                        </button>
+                        <button onclick="setCfgBand('Titanium Mesh', '#64748b')" class="p-3 rounded-xl glass border border-white/10 text-xs font-medium text-left flex items-center space-x-2">
+                            <span class="w-4 h-4 rounded-full bg-slate-500"></span>
+                            <span>Titanium Mesh</span>
+                        </button>
+                        <button onclick="setCfgBand('Cyber Leather Blue', '#2563eb')" class="p-3 rounded-xl glass border border-white/10 text-xs font-medium text-left flex items-center space-x-2">
+                            <span class="w-4 h-4 rounded-full bg-blue-600"></span>
+                            <span>Cyber Leather</span>
+                        </button>
+                        <button onclick="setCfgBand('Liquid Silicon Green', '#10b981')" class="p-3 rounded-xl glass border border-white/10 text-xs font-medium text-left flex items-center space-x-2">
+                            <span class="w-4 h-4 rounded-full bg-emerald-500"></span>
+                            <span>Liquid Silicon</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Custom Laser Engraving -->
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">4. Free Laser Engraving</label>
+                    <input type="text" maxlength="15" id="engravingInput" oninput="updateEngraving(this.value)" placeholder="Enter name or initials (e.g. APPLE AIR)" class="w-full glass border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500">
+                </div>
+
+                <!-- Reserve Button -->
+                <button onclick="openCheckoutModal()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-2xl shadow-xl shadow-blue-500/25 transition flex items-center justify-center space-x-2">
+                    <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+                    <span>Pre-Order with Apple Pay</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <div id="checkoutModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md hidden transition-all duration-300">
+        <div class="glass border border-white/20 rounded-3xl p-8 max-w-md w-full mx-4 relative space-y-6">
+            <button onclick="closeCheckoutModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white p-2">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <div class="text-center">
+                <div class="w-12 h-12 bg-white text-black rounded-2xl flex items-center justify-center mx-auto mb-3">
+                    <svg class="w-7 h-7 fill-current" viewBox="0 0 170 170">
+                        <path d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.33.13-9.14-1.92-14.43-6.15-3.12-2.58-7.05-7.23-11.8-13.94-5.69-8.08-10.23-17.4-13.62-27.96-3.39-10.56-5.08-20.83-5.08-30.81 0-15.12 3.86-27.42 11.58-36.9 7.72-9.48 17.52-14.32 29.41-14.52 4.39 0 9.49 1.15 15.3 3.45 5.81 2.3 9.77 3.46 11.87 3.46 1.83 0 5.86-1.16 12.09-3.46 6.23-2.3 11.2-3.34 14.92-3.12 10.3.54 18.84 4.38 25.62 11.53-9.3 5.61-13.84 13.43-13.62 23.46.22 7.73 3.19 14.32 8.91 19.78 5.72 5.46 12.73 8.52 21.03 9.18-1.94 5.92-4.22 11.75-6.84 17.49zM119.22 31.86c0-7.22 2.65-14.28 7.95-21.18 5.3-6.9 12.11-10.68 20.43-10.68.22 1.08.33 2.05.33 2.91 0 7.33-2.65 14.43-7.96 21.3-5.31 6.87-12.13 10.56-20.46 10.07-.09-.86-.29-1.67-.29-2.42z"/>
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold text-white">Apple Pay Reservation</h3>
+                <p class="text-xs text-gray-400 mt-1">Prototype Pre-Order Request</p>
+            </div>
+
+            <div class="bg-white/5 p-4 rounded-2xl border border-white/10 space-y-2 text-xs">
+                <div class="flex justify-between">
+                    <span class="text-gray-400">Selected Item:</span>
+                    <span id="modalItem" class="font-bold text-white">Apple Air Watch 49mm</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-400">Finish:</span>
+                    <span id="modalFinish" class="text-white">Natural Titanium</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-400">Band:</span>
+                    <span id="modalBand" class="text-white">Alpine Loop</span>
+                </div>
+                <div class="flex justify-between border-t border-white/10 pt-2 text-sm font-bold">
+                    <span class="text-white">Total Due:</span>
+                    <span id="modalTotal" class="text-blue-400">$799.00</span>
+                </div>
+            </div>
+
+            <button onclick="processApplePay()" id="payBtn" class="w-full bg-white hover:bg-gray-100 text-black font-bold py-3.5 rounded-2xl transition flex items-center justify-center space-x-2">
+                <span>Double Click Side Button to Pay</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="specsModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md hidden transition-all duration-300">
+        <div class="glass border border-white/20 rounded-3xl p-8 max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto relative space-y-6">
+            <button onclick="toggleSpecsModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white p-2">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <h3 class="text-2xl font-bold text-white">Spec Comparison</h3>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-white/10 text-gray-400">
+                            <th class="py-3">Feature</th>
+                            <th class="py-3 text-blue-400">Apple Air Watch</th>
+                            <th class="py-3">Apple Watch Ultra 2</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/5 text-gray-300">
+                        <tr>
+                            <td class="py-3 font-semibold text-white">Display</td>
+                            <td class="py-3 text-blue-400">3D Holographic Micro-Laser</td>
+                            <td class="py-3">OLED Retina Display</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 font-semibold text-white">Weight</td>
+                            <td class="py-3 text-blue-400">14.2 grams</td>
+                            <td class="py-3">61.4 grams</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 font-semibold text-white">Battery Life</td>
+                            <td class="py-3 text-blue-400">Perpetual Atmospheric Kinetic</td>
+                            <td class="py-3">Up to 36 hours</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 font-semibold text-white">Controls</td>
+                            <td class="py-3 text-blue-400">Touchless Spatial Air Gestures</td>
+                            <td class="py-3">Digital Crown & Double Tap</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <footer class="py-12 border-t border-white/10 text-center text-xs text-gray-500">
+        <div class="max-w-7xl mx-auto px-4 space-y-4">
+            <p>Designed for Apple Air Watch Concept Demo & Interactive Showcase Prototype.</p>
+            <p>Copyright © 2026 Apple Inc. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+            init3DWatch();
+            initECGChart();
+        });
+
+        // Global State Variables
+        let audioEnabled = true;
+        let isDark = true;
+        let scene, camera, renderer, watchGroup, hologramMesh, holoLight;
+        let autoRotate = false;
+        let activeWatchFace = 'dynamic';
+
+        // Configurator state
+        let cfgSize = '49mm Ultra';
+        let cfgPrice = 799;
+        let cfgFinishName = 'Natural Titanium';
+        let cfgFinishHex = '#8e8e93';
+        let cfgBandName = 'Alpine Loop Orange';
+        let cfgBandHex = '#ea580c';
+
+        // Web Audio API for synthetic haptic audio clicks
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playHapticSound(freq = 600, duration = 0.04) {
+            if (!audioEnabled) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch(e) {}
+        }
+
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            const btn = document.getElementById('soundToggleBtn');
+            btn.classList.toggle('text-blue-400', audioEnabled);
+            playHapticSound(800, 0.05);
+        }
+
+        function toggleTheme() {
+            isDark = !isDark;
+            document.documentElement.classList.toggle('dark', isDark);
+            const icon = document.getElementById('themeIcon');
+            if (isDark) {
+                document.body.style.backgroundColor = '#000';
+                document.body.style.color = '#f5f5f7';
+            } else {
+                document.body.style.backgroundColor = '#f5f5f7';
+                document.body.style.color = '#1d1d1f';
+            }
+        }
+
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function init3DWatch() {
+            const canvas = document.getElementById('watchCanvas');
+            const container = canvas.parentElement;
+
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.set(0, 0, 12);
+
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            // Lighting setup
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
+            dirLight.position.set(5, 10, 7);
+            scene.add(dirLight);
+
+            holoLight = new THREE.PointLight(0x2997ff, 2, 10);
+            holoLight.position.set(0, 0, 2);
+            scene.add(holoLight);
+
+            // Construct 3D Watch Group
+            watchGroup = new THREE.Group();
+
+            // Watch Case Frame (Rounded Cylinder / Box)
+            const caseGeo = new THREE.CylinderGeometry(2.2, 2.2, 0.6, 64);
+            const caseMat = new THREE.MeshStandardMaterial({
+                color: 0x8e8e93,
+                metalness: 0.9,
+                roughness: 0.2
+            });
+            const watchCase = new THREE.Mesh(caseGeo, caseMat);
+            watchCase.rotation.x = Math.PI / 2;
+            watchCase.name = "watchCase";
+            watchGroup.add(watchCase);
+
+            // Watch Screen Glass
+            const screenGeo = new THREE.CylinderGeometry(2.0, 2.0, 0.62, 64);
+            const screenMat = new THREE.MeshStandardMaterial({
+                color: 0x050508,
+                metalness: 0.5,
+                roughness: 0.1,
+                emissive: 0x0a192f,
+                emissiveIntensity: 0.5
+            });
+            const watchScreen = new THREE.Mesh(screenGeo, screenMat);
+            watchScreen.rotation.x = Math.PI / 2;
+            watchGroup.add(watchScreen);
+
+            // Hologram Ring Projection Object above screen
+            const holoGeo = new THREE.TorusGeometry(1.5, 0.05, 16, 100);
+            const holoMat = new THREE.MeshBasicMaterial({
+                color: 0x2997ff,
+                transparent: true,
+                opacity: 0.8,
+                wireframe: true
+            });
+            hologramMesh = new THREE.Mesh(holoGeo, holoMat);
+            hologramMesh.position.z = 0.8;
+            watchGroup.add(hologramMesh);
+
+            // Straps Top & Bottom
+            const strapGeo = new THREE.BoxGeometry(2.4, 4, 0.2);
+            const strapMat = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.7 });
+
+            const topStrap = new THREE.Mesh(strapGeo, strapMat);
+            topStrap.position.set(0, 3.5, 0);
+            topStrap.name = "strapTop";
+            watchGroup.add(topStrap);
+
+            const bottomStrap = new THREE.Mesh(strapGeo, strapMat);
+            bottomStrap.position.set(0, -3.5, 0);
+            bottomStrap.name = "strapBottom";
+            watchGroup.add(bottomStrap);
+
+            scene.add(watchGroup);
+
+            // Mouse Drag Control Variables
+            let isDragging = false;
+            let prevMouseX = 0;
+            let prevMouseY = 0;
+
+            canvas.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                prevMouseX = e.clientX;
+                prevMouseY = e.clientY;
+                playHapticSound(400, 0.02);
+            });
+
+            window.addEventListener('mouseup', () => isDragging = false);
+
+            canvas.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                const deltaX = e.clientX - prevMouseX;
+                const deltaY = e.clientY - prevMouseY;
+
+                watchGroup.rotation.y += deltaX * 0.01;
+                watchGroup.rotation.x += deltaY * 0.01;
+
+                prevMouseX = e.clientX;
+                prevMouseY = e.clientY;
+            });
+
+            // Touch events for mobile compatibility
+            canvas.addEventListener('touchstart', (e) => {
+                if(e.touches.length === 1) {
+                    isDragging = true;
+                    prevMouseX = e.touches[0].clientX;
+                    prevMouseY = e.touches[0].clientY;
+                }
+            });
+
+            canvas.addEventListener('touchmove', (e) => {
+                if (!isDragging || e.touches.length !== 1) return;
+                const deltaX = e.touches[0].clientX - prevMouseX;
+                const deltaY = e.touches[0].clientY - prevMouseY;
+
+                watchGroup.rotation.y += deltaX * 0.01;
+                watchGroup.rotation.x += deltaY * 0.01;
+
+                prevMouseX = e.touches[0].clientX;
+                prevMouseY = e.touches[0].clientY;
+            });
+
+            canvas.addEventListener('touchend', () => isDragging = false);
+
+            // Handle Window Resize
+            window.addEventListener('resize', () => {
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            });
+
+            // Start 3D Animation Loop
+            function animate() {
+                requestAnimationFrame(animate);
+
+                if (autoRotate && !isDragging) {
+                    watchGroup.rotation.y += 0.01;
+                }
+
+                if (hologramMesh) {
+                    hologramMesh.rotation.z += 0.02;
+                    hologramMesh.scale.x = 1 + Math.sin(Date.now() * 0.003) * 0.1;
+                    hologramMesh.scale.y = 1 + Math.sin(Date.now() * 0.003) * 0.1;
+                }
+
+                renderer.render(scene, camera);
+            }
+            animate();
+        }
+
+        function resetCamera() {
+            watchGroup.rotation.set(0, 0, 0);
+            camera.position.set(0, 0, 12);
+            playHapticSound(500, 0.03);
+        }
+
+        function toggleAutoRotate() {
+            autoRotate = !autoRotate;
+            const btn = document.getElementById('rotateToggleBtn');
+            btn.classList.toggle('text-blue-400', autoRotate);
+            playHapticSound(700, 0.03);
+        }
+
+        function updateFinish(type) {
+            playHapticSound(600, 0.03);
+            let hex = 0x8e8e93;
+            if (type === 'black') hex = 0x1c1c1e;
+            if (type === 'starlight') hex = 0xf0e9df;
+            if (type === 'gold') hex = 0xe3c8ad;
+
+            watchGroup.traverse((child) => {
+                if (child.name === 'watchCase') {
+                    child.material.color.setHex(hex);
+                }
+            });
+        }
+
+        function updateBand(type) {
+            playHapticSound(650, 0.03);
+            let hex = 0xea580c;
+            if (type === 'mesh') hex = 0x64748b;
+            if (type === 'leather') hex = 0x2563eb;
+            if (type === 'silicon') hex = 0x10b981;
+
+            watchGroup.traverse((child) => {
+                if (child.name === 'strapTop' || child.name === 'strapBottom') {
+                    child.material.color.setHex(hex);
+                }
+            });
+        }
+
+        function changeWatchFace(val) {
+            activeWatchFace = val;
+            playHapticSound(750, 0.03);
+            let holoHex = 0x2997ff;
+            if (val === 'health') holoHex = 0xef4444;
+            if (val === 'solar') holoHex = 0xf59e0b;
+            if (val === 'chrono') holoHex = 0x10b981;
+
+            if (hologramMesh) {
+                hologramMesh.material.color.setHex(holoHex);
+            }
+            if (holoLight) {
+                holoLight.color.setHex(holoHex);
+            }
+        }
+
+        function toggleHoloBeam(visible) {
+            playHapticSound(500, 0.02);
+            const beam = document.getElementById('holoOverlayBeam');
+            beam.style.opacity = visible ? '0.4' : '0';
+            if (hologramMesh) hologramMesh.visible = visible;
+        }
+
+        function initECGChart() {
+            const canvas = document.getElementById('ecgCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            function resizeECG() {
+                canvas.width = canvas.parentElement.clientWidth;
+                canvas.height = canvas.parentElement.clientHeight;
+            }
+            resizeECG();
+            window.addEventListener('resize', resizeECG);
+
+            let points = [];
+            let x = 0;
+
+            function drawECG() {
+                requestAnimationFrame(drawECG);
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.strokeStyle = '#00d2ff';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+
+                let y = canvas.height / 2;
+                // Periodic Heartbeat spike calculation
+                if (x % 80 > 30 && x % 80 < 40) {
+                    y += (Math.random() - 0.5) * canvas.height * 0.8;
+                } else {
+                    y += (Math.random() - 0.5) * 4;
+                }
+
+                points.push({ x: x, y: y });
+                if (points.length > canvas.width / 2) {
+                    points.shift();
+                }
+
+                for (let i = 0; i < points.length - 1; i++) {
+                    ctx.moveTo(points[i].x % canvas.width, points[i].y);
+                    ctx.lineTo(points[i+1].x % canvas.width, points[i+1].y);
+                }
+                ctx.stroke();
+
+                x += 2;
+            }
+            drawECG();
+        }
+
+        let currentWidget = 0;
+        function triggerGesture(type) {
+            playHapticSound(900, 0.05);
+            const feedback = document.getElementById('gestureFeedback');
+            const container = document.getElementById('holoCardContainer');
+
+            if (type === 'pinch') {
+                feedback.innerText = "Gesture: Pinch (Zoom)";
+                container.style.transform = "scale(0.9)";
+                setTimeout(() => container.style.transform = "scale(1)", 400);
+            } else if (type === 'swipe') {
+                feedback.innerText = "Gesture: Air Swipe";
+                switchWidget((currentWidget + 1) % 2);
+            } else if (type === 'double-tap') {
+                feedback.innerText = "Gesture: Double Pinch (Siri)";
+                switchWidget(1);
+            } else if (type === 'wrist-tilt') {
+                feedback.innerText = "Gesture: Wrist Tilt";
+                container.style.transform = "perspective(500px) rotateY(15deg)";
+                setTimeout(() => container.style.transform = "perspective(500px) rotateY(0deg)", 600);
+            }
+        }
+
+        function switchWidget(idx) {
+            currentWidget = idx;
+            document.getElementById('widget1').classList.toggle('hidden', idx !== 0);
+            document.getElementById('widget2').classList.toggle('hidden', idx !== 1);
+            document.getElementById('dot0').className = idx === 0 ? "w-2.5 h-2.5 rounded-full bg-blue-500 transition-all cursor-pointer" : "w-2.5 h-2.5 rounded-full bg-gray-600 transition-all cursor-pointer";
+            document.getElementById('dot1').className = idx === 1 ? "w-2.5 h-2.5 rounded-full bg-blue-500 transition-all cursor-pointer" : "w-2.5 h-2.5 rounded-full bg-gray-600 transition-all cursor-pointer";
+        }
+
+        function setCfgSize(size, price) {
+            cfgSize = size;
+            cfgPrice = price;
+            updateCfgUI();
+            playHapticSound(500, 0.02);
+
+            document.getElementById('sizeBtn45').className = size === '45mm' ? "p-4 rounded-2xl glass border border-blue-500 bg-blue-500/10 text-white font-medium text-left" : "p-4 rounded-2xl glass border border-white/10 text-gray-300 hover:text-white font-medium text-left";
+            document.getElementById('sizeBtn49').className = size === '49mm Ultra' ? "p-4 rounded-2xl glass border border-blue-500 bg-blue-500/10 text-white font-medium text-left" : "p-4 rounded-2xl glass border border-white/10 text-gray-300 hover:text-white font-medium text-left";
+        }
+
+        function setCfgFinish(name, hex) {
+            cfgFinishName = name;
+            cfgFinishHex = hex;
+            updateCfgUI();
+            playHapticSound(550, 0.02);
+            document.getElementById('cfgCaseVisual').style.borderColor = hex;
+        }
+
+        function setCfgBand(name, hex) {
+            cfgBandName = name;
+            cfgBandHex = hex;
+            updateCfgUI();
+            playHapticSound(600, 0.02);
+            document.getElementById('cfgBandVisual').style.backgroundColor = hex;
+        }
+
+        function updateEngraving(text) {
+            document.getElementById('engravingPreview').innerText = text.toUpperCase() || 'YOUR NAME';
+        }
+
+        function updateCfgUI() {
+            document.getElementById('summaryTitle').innerText = `${cfgSize} ${cfgFinishName}`;
+            document.getElementById('cfgPrice').innerText = `$${cfgPrice}`;
+        }
+
+        function openCheckoutModal() {
+            playHapticSound(800, 0.04);
+            document.getElementById('modalItem').innerText = `Apple Air Watch (${cfgSize})`;
+            document.getElementById('modalFinish').innerText = cfgFinishName;
+            document.getElementById('modalBand').innerText = cfgBandName;
+            document.getElementById('modalTotal').innerText = `$${cfgPrice}.00`;
+            document.getElementById('checkoutModal').classList.remove('hidden');
+        }
+
+        function closeCheckoutModal() {
+            playHapticSound(400, 0.02);
+            document.getElementById('checkoutModal').classList.add('hidden');
+        }
+
+        function toggleSpecsModal() {
+            playHapticSound(500, 0.02);
+            document.getElementById('specsModal').classList.toggle('hidden');
+        }
+
+        function processApplePay() {
+            const btn = document.getElementById('payBtn');
+            playHapticSound(1200, 0.1);
+            btn.innerText = "Processing Apple Pay...";
+            btn.classList.add('bg-emerald-500', 'text-white');
+
+            setTimeout(() => {
+                btn.innerText = "✓ Prototype Reserved!";
+                setTimeout(() => {
+                    closeCheckoutModal();
+                    btn.innerText = "Double Click Side Button to Pay";
+                    btn.classList.remove('bg-emerald-500', 'text-white');
+                }, 1500);
+            }, 1200);
+        }
+    </script>
+</body>
+</html>

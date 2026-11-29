@@ -642,6 +642,15 @@ def bitkey_page():
     return _bundle_page("bitkey.html", "Bitkey")
 
 
+def prototypes_page():
+    """Apple Air Prototypes — index page for Taylor's seven
+    interactive Apple Air prototype HTML files, published
+    2026-11-29 at Taylor's direction ("Publish prototypes").
+    The prototype files themselves are served byte-identical
+    by the /prototypes/<slug> routes in routes.py."""
+    return _bundle_page("prototypes.html", "Apple Air Prototypes")
+
+
 def bodypalace_shell():
     """Body Palace Tracker — the app shell for Taylor's recovered
     Replit project (pulled and deleted from Replit 2026-11-26 at

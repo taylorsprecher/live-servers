@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iPad Air Showcase & Interactive Prototype</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=SF+Pro+Display:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+            background: #0d0f12;
+            color: #f3f4f6;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+        }
+
+        /* 3D Scene Perspective Container */
+        .viewport-3d {
+            perspective: 1200px;
+            perspective-origin: 50% 50%;
+        }
+
+        /* iPad Device Chassis Styling with Realistic Metal Gradients */
+        .ipad-chassis {
+            transform-style: preserve-3d;
+            transition: transform 0.15s ease-out, width 0.4s ease, height 0.4s ease;
+            box-shadow: 
+                0 25px 50px -12px rgba(0, 0, 0, 0.7),
+                0 0 40px rgba(0, 0, 0, 0.4),
+                inset 0 0 2px rgba(255, 255, 255, 0.4);
+            border-radius: 36px;
+            position: relative;
+        }
+
+        /* Color Finishes */
+        .color-space-gray {
+            background: linear-gradient(135deg, #4b4d52 0%, #2b2d31 50%, #1c1d20 100%);
+            border: 2px solid #5a5d64;
+        }
+        .color-starlight {
+            background: linear-gradient(135deg, #e3dfd7 0%, #c8c3b9 50%, #ada79c 100%);
+            border: 2px solid #ece8e1;
+        }
+        .color-purple {
+            background: linear-gradient(135deg, #a49fc2 0%, #7d77a0 50%, #5d577e 100%);
+            border: 2px solid #b5b0d3;
+        }
+        .color-blue {
+            background: linear-gradient(135deg, #718a9c 0%, #4a6375 50%, #304758 100%);
+            border: 2px solid #829cb0;
+        }
+
+        /* Realistic Bezel & Screen Reflection */
+        .ipad-screen-frame {
+            border-radius: 28px;
+            background: #000;
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 0 0 8px rgba(0,0,0,0.8);
+        }
+
+        .screen-glare {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(115deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.03) 30%, rgba(0,0,0,0) 60%);
+            pointer-events: none;
+            z-index: 40;
+        }
+
+        /* Dynamic Liquid Retina Wallpapers */
+        .wallpaper-1 {
+            background: radial-gradient(circle at 20% 20%, #4a00e0, #8e2de2, #000000);
+        }
+        .wallpaper-2 {
+            background: linear-gradient(45deg, #ff9a9e 0%, #fecfef 99%, #feada6 100%);
+        }
+        .wallpaper-3 {
+            background: radial-gradient(circle at 70% 30%, #00c6ff, #0072ff);
+        }
+        .wallpaper-4 {
+            background: linear-gradient(135deg, #232526 0%, #414345 100%);
+        }
+
+        /* Glassmorphism UI Panels */
+        .glass-panel {
+            background: rgba(22, 25, 31, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* Dock Icon Hover Effect */
+        .app-icon {
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
+        }
+        .app-icon:hover {
+            transform: scale(1.12) translateY(-4px);
+        }
+
+        /* Pulsing Audio Visualizer Bars */
+        .v-bar {
+            transition: height 0.1s ease;
+        }
+
+        /* Smooth iOS App Transitions */
+        .app-window {
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+        }
+        .app-window.hidden-app {
+            transform: scale(0.85);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Drawing Canvas Controls */
+        .color-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+        .color-dot:hover {
+            transform: scale(1.2);
+        }
+        .color-dot.active {
+            ring: 2px solid #3b82f6;
+            transform: scale(1.15);
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col md:flex-row bg-slate-950">
+
+    
+    <!-- Left Sidebar / Control Dashboard -->
+    <aside class="w-full md:w-80 lg:w-96 glass-panel flex flex-col justify-between p-5 z-20 border-b md:border-b-0 md:border-r border-slate-800 shrink-0 max-h-screen overflow-y-auto">
+        <div>
+            <!-- Header Brand -->
+            <div class="flex items-center justify-between pb-4 border-b border-slate-800/80 mb-5">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-lg shadow-blue-500/20">
+                        <i class="fa-solid font-bold text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-base font-bold text-white tracking-wide">iPad Air Prototype</h1>
+                        <p class="text-xs text-slate-400">M2 Chip • Liquid Retina</p>
+                    </div>
+                </div>
+                <span class="px-2.5 py-1 text-[10px] font-semibold tracking-wider text-blue-400 bg-blue-500/10 border border-blue-500/20 rounded-full uppercase">Interactive</span>
+            </div>
+
+            <!-- Color Switcher Section -->
+            <div class="mb-6">
+                <label class="text-xs font-semibold uppercase text-slate-400 tracking-wider mb-3 block">Chassis Finish</label>
+                <div class="grid grid-cols-4 gap-2.5">
+                    <button onclick="setChassisColor('space-gray')" class="flex flex-col items-center gap-1.5 p-2 rounded-xl bg-slate-900/60 hover:bg-slate-800 border border-slate-800 transition text-center group">
+                        <span class="w-7 h-7 rounded-full bg-slate-600 border border-slate-400 shadow-md group-hover:scale-105 transition"></span>
+                        <span class="text-[11px] text-slate-300 font-medium">Space Gray</span>
+                    </button>
+                    <button onclick="setChassisColor('starlight')" class="flex flex-col items-center gap-1.5 p-2 rounded-xl bg-slate-900/60 hover:bg-slate-800 border border-slate-800 transition text-center group">
+                        <span class="w-7 h-7 rounded-full bg-[#e3dfd7] border border-amber-100 shadow-md group-hover:scale-105 transition"></span>
+                        <span class="text-[11px] text-slate-300 font-medium">Starlight</span>
+                    </button>
+                    <button onclick="setChassisColor('purple')" class="flex flex-col items-center gap-1.5 p-2 rounded-xl bg-slate-900/60 hover:bg-slate-800 border border-slate-800 transition text-center group">
+                        <span class="w-7 h-7 rounded-full bg-[#827c9e] border border-purple-300 shadow-md group-hover:scale-105 transition"></span>
+                        <span class="text-[11px] text-slate-300 font-medium">Purple</span>
+                    </button>
+                    <button onclick="setChassisColor('blue')" class="flex flex-col items-center gap-1.5 p-2 rounded-xl bg-slate-900/60 hover:bg-slate-800 border border-slate-800 transition text-center group">
+                        <span class="w-7 h-7 rounded-full bg-[#526a7a] border border-sky-300 shadow-md group-hover:scale-105 transition"></span>
+                        <span class="text-[11px] text-slate-300 font-medium">Blue</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Device Orientation & Viewport Controls -->
+            <div class="mb-6 space-y-4">
+                <label class="text-xs font-semibold uppercase text-slate-400 tracking-wider block">3D & View Controls</label>
+
+                <!-- Orientation Toggle -->
+                <div class="flex bg-slate-900/80 p-1 rounded-xl border border-slate-800">
+                    <button id="btn-landscape" onclick="setOrientation('landscape')" class="flex-1 py-1.5 rounded-lg text-xs font-medium text-white bg-blue-600 shadow transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-arrows-rotate rotate-90"></i> Landscape
+                    </button>
+                    <button id="btn-portrait" onclick="setOrientation('portrait')" class="flex-1 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-mobile-screen"></i> Portrait
+                    </button>
+                </div>
+
+                <!-- 3D Perspective Angles -->
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="setPresetAngle(0, 0)" class="py-2 px-3 rounded-lg bg-slate-900/60 hover:bg-slate-800 border border-slate-800 text-xs text-slate-300 font-medium transition flex flex-col items-center gap-1">
+                        <i class="fa-solid fa-square-full text-[10px]"></i> Front
+                    </button>
+                    <button onclick="setPresetAngle(25, -25)" class="py-2 px-3 rounded-lg bg-slate-900/60 hover:bg-slate-800 border border-slate-800 text-xs text-slate-300 font-medium transition flex flex-col items-center gap-1">
+                        <i class="fa-solid fa-cube text-[10px]"></i> Iso 3D
+                    </button>
+                    <button onclick="setPresetAngle(15, 45)" class="py-2 px-3 rounded-lg bg-slate-900/60 hover:bg-slate-800 border border-slate-800 text-xs text-slate-300 font-medium transition flex flex-col items-center gap-1">
+                        <i class="fa-solid fa-layer-group text-[10px]"></i> Tilt Side
+                    </button>
+                </div>
+
+                <!-- Interactive Rotation Sliders -->
+                <div class="space-y-3 bg-slate-900/40 p-3 rounded-xl border border-slate-800/80">
+                    <div>
+                        <div class="flex justify-between text-xs text-slate-400 mb-1">
+                            <span>Tilt X Angle</span>
+                            <span id="val-rotX" class="text-blue-400 font-mono">15°</span>
+                        </div>
+                        <input id="slider-rotX" type="range" min="-60" max="60" value="15" oninput="updateRotationFromSlider()" class="w-full accent-blue-500 bg-slate-800 rounded-lg h-1.5 cursor-pointer">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs text-slate-400 mb-1">
+                            <span>Rotate Y Angle</span>
+                            <span id="val-rotY" class="text-blue-400 font-mono">-20°</span>
+                        </div>
+                        <input id="slider-rotY" type="range" min="-70" max="70" value="-20" oninput="updateRotationFromSlider()" class="w-full accent-blue-500 bg-slate-800 rounded-lg h-1.5 cursor-pointer">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs text-slate-400 mb-1">
+                            <span>Scale Zoom</span>
+                            <span id="val-zoom" class="text-blue-400 font-mono">100%</span>
+                        </div>
+                        <input id="slider-zoom" type="range" min="60" max="130" value="100" oninput="updateRotationFromSlider()" class="w-full accent-blue-500 bg-slate-800 rounded-lg h-1.5 cursor-pointer">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hardware Controls Mocking -->
+            <div class="mb-6">
+                <label class="text-xs font-semibold uppercase text-slate-400 tracking-wider mb-2.5 block">Hardware Actions</label>
+                <div class="flex items-center gap-2">
+                    <button onclick="togglePower()" id="power-btn" class="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-200 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-power-off text-emerald-400" id="power-icon"></i> <span id="power-text">Sleep Display</span>
+                    </button>
+                    <button onclick="triggerTouchID()" class="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-200 transition flex items-center justify-center gap-2" title="Simulate Touch ID">
+                        <i class="fa-solid fa-fingerprint text-purple-400"></i> Touch ID
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Specs Inspector Card -->
+        <div class="p-3.5 bg-slate-900/80 rounded-2xl border border-slate-800/80 text-xs text-slate-400 space-y-2">
+            <div class="flex justify-between border-b border-slate-800 pb-1.5">
+                <span class="text-slate-500">Display</span>
+                <span class="text-slate-200 font-medium">10.9" Liquid Retina</span>
+            </div>
+            <div class="flex justify-between border-b border-slate-800 pb-1.5">
+                <span class="text-slate-500">Chipset</span>
+                <span class="text-slate-200 font-medium">Apple M2 Neural Engine</span>
+            </div>
+            <div class="flex justify-between border-b border-slate-800 pb-1.5">
+                <span class="text-slate-500">Camera</span>
+                <span class="text-slate-200 font-medium">12MP Wide • 4K Video</span>
+            </div>
+            <div class="flex justify-between">
+                <span class="text-slate-500">Biometrics</span>
+                <span class="text-slate-200 font-medium">Touch ID in Top Button</span>
+            </div>
+        </div>
+    </aside>
+
+    
+    <!-- Main Interactive 3D Viewport -->
+    <main class="flex-1 relative flex items-center justify-center overflow-hidden p-4 md:p-8 viewport-3d bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-black cursor-grab active:cursor-grabbing" id="viewport-container">
+        
+        <!-- Background Ambient Glow behind device -->
+        <div id="ambient-glow" class="absolute w-[500px] h-[500px] bg-blue-600/15 rounded-full blur-[120px] pointer-events-none transition-all duration-700"></div>
+
+        <!-- 3D Rotatable iPad Device Body -->
+        <div id="ipad-body" class="ipad-chassis color-space-gray relative flex items-center justify-center p-3.5 md:p-4 select-none" style="width: 720px; height: 495px; transform: rotateX(15deg) rotateY(-20deg) scale(1);">
+            
+            <!-- Touch ID / Top Button Detail -->
+            <div class="absolute -top-[3px] right-16 w-14 h-[4px] bg-slate-700/80 rounded-t-sm shadow border-t border-slate-400/40 flex items-center justify-center cursor-pointer hover:bg-blue-500 transition" onclick="triggerTouchID()" title="Top Button / Touch ID Sensor"></div>
+            
+            <!-- Volume Rockers (Side Buttons) -->
+            <div class="absolute -right-[3px] top-12 w-[4px] h-12 bg-slate-700/80 rounded-r-sm border-r border-slate-400/30 flex flex-col justify-between py-1">
+                <div class="w-full h-5 bg-slate-600/50 hover:bg-blue-400 rounded-r-sm cursor-pointer" onclick="adjustVolume(10)" title="Volume Up"></div>
+                <div class="w-full h-5 bg-slate-600/50 hover:bg-blue-400 rounded-r-sm cursor-pointer" onclick="adjustVolume(-10)" title="Volume Down"></div>
+            </div>
+
+            <!-- Front Bezel Camera Dot -->
+            <div class="absolute left-3 top-1/2 -translate-y-1/2 w-2.5 h-2.5 bg-black rounded-full border border-slate-800 flex items-center justify-center z-50 pointer-events-none">
+                <div class="w-1 h-1 bg-indigo-900/80 rounded-full"></div>
+            </div>
+
+            <!-- SCREEN DISPLAY FRAME (iPad OS) -->
+            <div id="ipad-screen" class="ipad-screen-frame w-full h-full wallpaper-1 flex flex-col justify-between p-3 relative overflow-hidden transition-all duration-300">
+                
+                <!-- Dynamic Screen Surface Glare / Reflection Layer -->
+                <div class="screen-glare"></div>
+
+                <!-- Display Power Off Screen Overlay -->
+                <div id="screen-off-overlay" class="absolute inset-0 bg-black z-50 opacity-0 pointer-events-none transition-opacity duration-300 flex flex-col items-center justify-center">
+                    <div id="lock-badge" class="text-slate-600 text-xs flex items-center gap-2 opacity-0 transition-opacity duration-300">
+                        <i class="fa-solid fa-lock text-sm"></i> Press Touch ID or Click Display to Wake
+                    </div>
+                </div>
+
+                <!-- iPad Status Bar -->
+                <header class="w-full flex justify-between items-center text-white/90 text-xs px-3 pt-1 z-30 font-medium tracking-wide">
+                    <span id="ipad-clock">09:41 AM</span>
+                    <div class="flex items-center gap-2.5 text-[11px]">
+                        <span id="vol-indicator" class="hidden text-white/80"><i class="fa-solid fa-volume-high"></i></span>
+                        <i class="fa-solid fa-wifi"></i>
+                        <span class="text-[10px] font-semibold">5G</span>
+                        <div class="flex items-center gap-1">
+                            <span class="text-[10px]">98%</span>
+                            <i class="fa-solid fa-battery-full text-xs"></i>
+                        </div>
+                    </div>
+                </header>
+
+
+                <!-- HOMESCREEN CONTENT (Visible when apps closed) -->
+                <div id="homescreen" class="flex-1 py-4 px-6 grid grid-cols-6 gap-6 items-start z-30 transition-all duration-300">
+                    
+                    <!-- App Icon: Notes -->
+                    <div onclick="openApp('notes')" class="flex flex-col items-center gap-1.5 cursor-pointer group">
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-amber-100 to-yellow-300 flex items-center justify-center text-amber-800 text-2xl shadow-lg app-icon border border-white/20">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </div>
+                        <span class="text-[11px] font-medium text-white drop-shadow-md">Notes</span>
+                    </div>
+
+                    <!-- App Icon: Music -->
+                    <div onclick="openApp('music')" class="flex flex-col items-center gap-1.5 cursor-pointer group">
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-rose-500 to-red-600 flex items-center justify-center text-white text-2xl shadow-lg app-icon border border-white/20">
+                            <i class="fa-solid fa-music"></i>
+                        </div>
+                        <span class="text-[11px] font-medium text-white drop-shadow-md">Music</span>
+                    </div>
+
+                    <!-- App Icon: Photos -->
+                    <div onclick="openApp('photos')" class="flex flex-col items-center gap-1.5 cursor-pointer group">
+                        <div class="w-14 h-14 rounded-2xl bg-white flex items-center justify-center text-2xl shadow-lg app-icon border border-white/20 overflow-hidden relative">
+                            <div class="grid grid-cols-2 gap-0.5 w-full h-full p-2">
+                                <div class="bg-blue-400 rounded-sm"></div>
+                                <div class="bg-yellow-400 rounded-sm"></div>
+                                <div class="bg-emerald-400 rounded-sm"></div>
+                                <div class="bg-rose-400 rounded-sm"></div>
+                            </div>
+                        </div>
+                        <span class="text-[11px] font-medium text-white drop-shadow-md">Photos</span>
+                    </div>
+
+                    <!-- App Icon: Safari -->
+                    <div onclick="openApp('safari')" class="flex flex-col items-center gap-1.5 cursor-pointer group">
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-400 to-blue-600 flex items-center justify-center text-white text-2xl shadow-lg app-icon border border-white/20">
+                            <i class="fa-solid fa-compass"></i>
+                        </div>
+                        <span class="text-[11px] font-medium text-white drop-shadow-md">Safari</span>
+                    </div>
+
+                    <!-- App Icon: Settings -->
+                    <div onclick="openApp('settings')" class="flex flex-col items-center gap-1.5 cursor-pointer group">
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-slate-400 to-slate-600 flex items-center justify-center text-white text-2xl shadow-lg app-icon border border-white/20">
+                            <i class="fa-solid fa-gear"></i>
+                        </div>
+                        <span class="text-[11px] font-medium text-white drop-shadow-md">Settings</span>
+                    </div>
+
+                    <!-- App Icon: Camera -->
+                    <div onclick="openApp('camera')" class="flex flex-col items-center gap-1.5 cursor-pointer group">
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-slate-200 to-slate-400 flex items-center justify-center text-slate-800 text-2xl shadow-lg app-icon border border-white/20">
+                            <i class="fa-solid fa-camera"></i>
+                        </div>
+                        <span class="text-[11px] font-medium text-white drop-shadow-md">Camera</span>
+                    </div>
+                </div>
+
+
+                <!-- APP WINDOW: NOTES -->
+                <div id="app-notes" class="app-window hidden-app absolute inset-3 top-8 bg-slate-900/95 text-slate-100 rounded-2xl z-40 flex flex-col border border-white/10 shadow-2xl backdrop-blur-xl">
+                    <!-- App Title Bar -->
+                    <div class="flex items-center justify-between px-4 py-2.5 border-b border-slate-800 bg-slate-950/50 rounded-t-2xl">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-pen-to-square text-amber-400"></i>
+                            <span class="font-semibold text-xs text-white">Apple Pencil Sketch Notes</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <button onclick="clearCanvas()" class="text-xs text-slate-400 hover:text-white"><i class="fa-solid fa-rotate-left"></i> Clear</button>
+                            <button onclick="closeApp('notes')" class="w-6 h-6 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-xs text-slate-300">✕</button>
+                        </div>
+                    </div>
+                    <!-- Drawing Tools Toolbar -->
+                    <div class="p-2 bg-slate-900 border-b border-slate-800 flex items-center gap-4 px-4 text-xs">
+                        <span class="text-slate-400">Color:</span>
+                        <div class="flex items-center gap-2">
+                            <span onclick="setPenColor('#ffffff')" class="color-dot bg-white active"></span>
+                            <span onclick="setPenColor('#3b82f6')" class="color-dot bg-blue-500"></span>
+                            <span onclick="setPenColor('#ef4444')" class="color-dot bg-red-500"></span>
+                            <span onclick="setPenColor('#10b981')" class="color-dot bg-emerald-500"></span>
+                            <span onclick="setPenColor('#f59e0b')" class="color-dot bg-amber-500"></span>
+                        </div>
+                        <div class="h-4 w-[1px] bg-slate-800"></div>
+                        <span class="text-slate-400">Stroke:</span>
+                        <input type="range" id="pen-size" min="1" max="12" value="3" class="w-20 accent-amber-400 h-1 bg-slate-700 rounded-lg">
+                    </div>
+                    <!-- Interactive Canvas Area -->
+                    <div class="flex-1 relative bg-slate-950 overflow-hidden cursor-crosshair">
+                        <canvas id="notes-canvas" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+
+                <!-- APP WINDOW: MUSIC PLAYER -->
+                <div id="app-music" class="app-window hidden-app absolute inset-3 top-8 bg-gradient-to-br from-rose-950 via-slate-900 to-black text-white rounded-2xl z-40 flex flex-col border border-white/10 shadow-2xl p-6 justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-rose-400 uppercase tracking-widest"><i class="fa-solid fa-music"></i> Apple Music</span>
+                        <button onclick="closeApp('music')" class="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-xs text-slate-300">✕</button>
+                    </div>
+
+                    <div class="flex items-center gap-6 my-auto">
+                        <!-- Album Art -->
+                        <div class="w-32 h-32 md:w-40 md:h-40 rounded-xl bg-gradient-to-tr from-purple-600 to-rose-500 shadow-2xl flex items-center justify-center text-4xl shrink-0 relative overflow-hidden border border-white/10">
+                            <i class="fa-solid fa-compact-disc text-6xl text-white/40 animate-spin" style="animation-duration: 10s;"></i>
+                        </div>
+                        <!-- Track Info & Visualizer -->
+                        <div class="flex-1 space-y-3">
+                            <div>
+                                <h3 class="text-lg font-bold text-white">Midnight Skyline (M2 Mix)</h3>
+                                <p class="text-xs text-rose-300/80 font-medium">Synthwave Experience • Liquid Audio</p>
+                            </div>
+                            
+                            <!-- Audio Equalizer Visualizer Bars -->
+                            <div class="flex items-end gap-1.5 h-12 bg-black/30 p-2 rounded-lg border border-white/5" id="visualizer">
+                                <div class="v-bar flex-1 bg-rose-500 rounded-t-sm h-4"></div>
+                                <div class="v-bar flex-1 bg-rose-500 rounded-t-sm h-8"></div>
+                                <div class="v-bar flex-1 bg-rose-400 rounded-t-sm h-3"></div>
+                                <div class="v-bar flex-1 bg-rose-500 rounded-t-sm h-10"></div>
+                                <div class="v-bar flex-1 bg-rose-400 rounded-t-sm h-6"></div>
+                                <div class="v-bar flex-1 bg-rose-500 rounded-t-sm h-2"></div>
+                                <div class="v-bar flex-1 bg-rose-300 rounded-t-sm h-9"></div>
+                                <div class="v-bar flex-1 bg-rose-500 rounded-t-sm h-5"></div>
+                            </div>
+
+                            <!-- Player Controls -->
+                            <div class="flex items-center gap-4 pt-2">
+                                <button class="text-slate-400 hover:text-white text-base"><i class="fa-solid fa-backward-step"></i></button>
+                                <button onclick="toggleMusicPlay()" id="play-btn" class="w-10 h-10 rounded-full bg-rose-500 hover:bg-rose-400 text-white flex items-center justify-center text-base shadow-lg shadow-rose-500/30">
+                                    <i class="fa-solid fa-pause" id="play-icon"></i>
+                                </button>
+                                <button class="text-slate-400 hover:text-white text-base"><i class="fa-solid fa-forward-step"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- APP WINDOW: PHOTOS GALLERY -->
+                <div id="app-photos" class="app-window hidden-app absolute inset-3 top-8 bg-slate-900 text-white rounded-2xl z-40 flex flex-col border border-white/10 shadow-2xl">
+                    <div class="flex items-center justify-between px-4 py-2.5 border-b border-slate-800 bg-slate-950/60 rounded-t-2xl">
+                        <span class="font-semibold text-xs text-white"><i class="fa-solid fa-image text-blue-400"></i> Photos Library</span>
+                        <button onclick="closeApp('photos')" class="w-6 h-6 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-xs text-slate-300">✕</button>
+                    </div>
+                    <div class="flex-1 p-3 grid grid-cols-3 gap-2.5 overflow-y-auto">
+                        <div class="rounded-xl bg-gradient-to-br from-indigo-500 to-purple-700 h-28 flex flex-col justify-end p-2.5 shadow-md relative group overflow-hidden cursor-pointer">
+                            <span class="text-[11px] font-semibold text-white z-10">Neon Nebula</span>
+                            <span class="text-[9px] text-white/70 z-10">4K Ultra HD</span>
+                        </div>
+                        <div class="rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 h-28 flex flex-col justify-end p-2.5 shadow-md relative group overflow-hidden cursor-pointer">
+                            <span class="text-[11px] font-semibold text-white z-10">Golden Horizon</span>
+                            <span class="text-[9px] text-white/70 z-10">Portrait Mode</span>
+                        </div>
+                        <div class="rounded-xl bg-gradient-to-br from-emerald-500 to-teal-800 h-28 flex flex-col justify-end p-2.5 shadow-md relative group overflow-hidden cursor-pointer">
+                            <span class="text-[11px] font-semibold text-white z-10">Emerald Peaks</span>
+                            <span class="text-[9px] text-white/70 z-10">Raw Capture</span>
+                        </div>
+                        <div class="rounded-xl bg-gradient-to-br from-pink-500 to-rose-700 h-28 flex flex-col justify-end p-2.5 shadow-md relative group overflow-hidden cursor-pointer">
+                            <span class="text-[11px] font-semibold text-white z-10">Cyber Pulse</span>
+                            <span class="text-[9px] text-white/70 z-10">Live Photo</span>
+                        </div>
+                        <div class="rounded-xl bg-gradient-to-br from-cyan-500 to-blue-700 h-28 flex flex-col justify-end p-2.5 shadow-md relative group overflow-hidden cursor-pointer">
+                            <span class="text-[11px] font-semibold text-white z-10">Glacier Bay</span>
+                            <span class="text-[9px] text-white/70 z-10">HDR Shot</span>
+                        </div>
+                        <div class="rounded-xl bg-gradient-to-br from-slate-600 to-slate-900 h-28 flex flex-col justify-end p-2.5 shadow-md relative group overflow-hidden cursor-pointer">
+                            <span class="text-[11px] font-semibold text-white z-10">Monochrome</span>
+                            <span class="text-[9px] text-white/70 z-10">Studio Light</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- APP WINDOW: SETTINGS -->
+                <div id="app-settings" class="app-window hidden-app absolute inset-3 top-8 bg-slate-900 text-white rounded-2xl z-40 flex flex-col border border-white/10 shadow-2xl">
+                    <div class="flex items-center justify-between px-4 py-2.5 border-b border-slate-800 bg-slate-950/60 rounded-t-2xl">
+                        <span class="font-semibold text-xs text-white"><i class="fa-solid fa-gear text-slate-400"></i> iPadOS Settings</span>
+                        <button onclick="closeApp('settings')" class="w-6 h-6 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-xs text-slate-300">✕</button>
+                    </div>
+                    <div class="flex-1 p-4 space-y-4 overflow-y-auto">
+                        <div>
+                            <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Display Wallpaper</h4>
+                            <div class="grid grid-cols-4 gap-2">
+                                <button onclick="setWallpaper('wallpaper-1')" class="h-12 rounded-lg wallpaper-1 border-2 border-white/40 hover:scale-105 transition"></button>
+                                <button onclick="setWallpaper('wallpaper-2')" class="h-12 rounded-lg wallpaper-2 border-2 border-white/40 hover:scale-105 transition"></button>
+                                <button onclick="setWallpaper('wallpaper-3')" class="h-12 rounded-lg wallpaper-3 border-2 border-white/40 hover:scale-105 transition"></button>
+                                <button onclick="setWallpaper('wallpaper-4')" class="h-12 rounded-lg wallpaper-4 border-2 border-white/40 hover:scale-105 transition"></button>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-950/60 rounded-xl p-3 border border-slate-800 space-y-3 text-xs">
+                            <div class="flex items-center justify-between">
+                                <span>True Tone Display</span>
+                                <input type="checkbox" checked class="accent-blue-500 rounded cursor-pointer">
+                            </div>
+                            <div class="flex items-center justify-between border-t border-slate-800 pt-2">
+                                <span>Stage Manager</span>
+                                <input type="checkbox" checked class="accent-blue-500 rounded cursor-pointer">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- APP WINDOW: SAFARI BROWSER -->
+                <div id="app-safari" class="app-window hidden-app absolute inset-3 top-8 bg-slate-900 text-white rounded-2xl z-40 flex flex-col border border-white/10 shadow-2xl">
+                    <div class="flex items-center justify-between px-3 py-2 border-b border-slate-800 bg-slate-950/80 rounded-t-2xl gap-2">
+                        <div class="flex items-center gap-1.5 text-xs text-slate-400">
+                            <i class="fa-solid fa-chevron-left cursor-pointer"></i>
+                            <i class="fa-solid fa-chevron-right cursor-pointer"></i>
+                        </div>
+                        <div class="flex-1 bg-slate-800/80 rounded-lg px-3 py-1 text-[11px] text-slate-300 flex items-center justify-between border border-slate-700/50">
+                            <span class="flex items-center gap-1.5"><i class="fa-solid fa-lock text-[9px] text-emerald-400"></i> apple.com/ipad-air</span>
+                            <i class="fa-solid fa-rotate-right text-[10px] text-slate-400"></i>
+                        </div>
+                        <button onclick="closeApp('safari')" class="w-6 h-6 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-xs text-slate-300">✕</button>
+                    </div>
+                    <div class="flex-1 bg-slate-950 p-6 flex flex-col items-center justify-center text-center space-y-3">
+                        <div class="w-12 h-12 rounded-2xl bg-blue-600/20 text-blue-400 flex items-center justify-center text-2xl">
+                            <i class="fa-solid fa-wind"></i>
+                        </div>
+                        <h2 class="text-xl font-bold text-white">iPad Air</h2>
+                        <p class="text-xs text-slate-400 max-w-sm">Fresh Air. Supercharged by the Apple M2 chip. Fresh design with vibrant Liquid Retina display.</p>
+                        <button class="px-4 py-1.5 rounded-full bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white shadow-lg shadow-blue-600/30">Learn More</button>
+                    </div>
+                </div>
+
+                
+                <!-- IPAD OS BOTTOM DOCK -->
+                <div class="w-full flex justify-center z-30 pb-1">
+                    <div class="bg-white/15 backdrop-blur-xl border border-white/20 px-3 py-1.5 rounded-2xl flex items-center gap-3 shadow-2xl">
+                        <!-- Dock Items -->
+                        <div onclick="openApp('notes')" class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-100 to-yellow-300 flex items-center justify-center text-amber-800 text-lg app-icon cursor-pointer">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </div>
+                        <div onclick="openApp('music')" class="w-10 h-10 rounded-xl bg-gradient-to-tr from-rose-500 to-red-600 flex items-center justify-center text-white text-lg app-icon cursor-pointer">
+                            <i class="fa-solid fa-music"></i>
+                        </div>
+                        <div onclick="openApp('safari')" class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-400 to-blue-600 flex items-center justify-center text-white text-lg app-icon cursor-pointer">
+                            <i class="fa-solid fa-compass"></i>
+                        </div>
+                        <div class="w-[1px] h-6 bg-white/20 mx-0.5"></div>
+                        <div onclick="closeAllApps()" class="w-10 h-10 rounded-xl bg-slate-800/80 hover:bg-slate-700 flex items-center justify-center text-white text-base app-icon cursor-pointer" title="Home Screen">
+                            <i class="fa-solid fa-house"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- iPad Home Indicator Bar -->
+                <div onclick="closeAllApps()" class="w-32 h-1 bg-white/60 hover:bg-white rounded-full mx-auto my-0.5 cursor-pointer z-50 transition" title="Swipe to Home"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        /* State Variables */
+        let rotX = 15;
+        let rotY = -20;
+        let zoom = 100;
+        let isPowerOn = true;
+        let isMusicPlaying = false;
+        let visualizerInterval = null;
+        let isDragging = false;
+        let startX, startY;
+
+        /* DOM Elements */
+        const ipadBody = document.getElementById('ipad-body');
+        const viewportContainer = document.getElementById('viewport-container');
+        const sliderRotX = document.getElementById('slider-rotX');
+        const sliderRotY = document.getElementById('slider-rotY');
+        const sliderZoom = document.getElementById('slider-zoom');
+        const valRotX = document.getElementById('val-rotX');
+        const valRotY = document.getElementById('val-rotY');
+        const valZoom = document.getElementById('val-zoom');
+        const screenOffOverlay = document.getElementById('screen-off-overlay');
+        const lockBadge = document.getElementById('lock-badge');
+
+        /* Initialize Clock */
+        function updateClock() {
+            const now = new Date();
+            let hours = now.getHours();
+            let minutes = now.getMinutes();
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12;
+            hours = hours ? hours : 12;
+            minutes = minutes < 10 ? '0' + minutes : minutes;
+            document.getElementById('ipad-clock').innerText = hours + ':' + minutes + ' ' + ampm;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        /* Update 3D Transform Matrix */
+        function updateTransform() {
+            ipadBody.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg) scale(${zoom / 100})`;
+            valRotX.innerText = rotX + '°';
+            valRotY.innerText = rotY + '°';
+            valZoom.innerText = zoom + '%';
+            sliderRotX.value = rotX;
+            sliderRotY.value = rotY;
+            sliderZoom.value = zoom;
+        }
+
+        function updateRotationFromSlider() {
+            rotX = parseInt(sliderRotX.value);
+            rotY = parseInt(sliderRotY.value);
+            zoom = parseInt(sliderZoom.value);
+            updateTransform();
+        }
+
+        function setPresetAngle(x, y) {
+            rotX = x;
+            rotY = y;
+            updateTransform();
+        }
+
+        /* Mouse Drag 3D Rotation */
+        viewportContainer.addEventListener('mousedown', (e) => {
+            if (e.target.closest('#ipad-screen')) return; // Ignore drag if interacting with screen
+            isDragging = true;
+            startX = e.clientX;
+            startY = e.clientY;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            const deltaX = e.clientX - startX;
+            const deltaY = e.clientY - startY;
+
+            rotY += deltaX * 0.25;
+            rotX -= deltaY * 0.25;
+
+            // Clamp vertical rotation
+            rotX = Math.max(-75, Math.min(75, rotX));
+
+            startX = e.clientX;
+            startY = e.clientY;
+            updateTransform();
+        });
+
+        window.addEventListener('mouseup', () => { isDragging = false; });
+
+        /* Hardware Finishes Switcher */
+        function setChassisColor(color) {
+            ipadBody.className = `ipad-chassis color-${color} relative flex items-center justify-center p-3.5 md:p-4 select-none`;
+            
+            // Adjust ambient backdrop glow to match device finish
+            const glow = document.getElementById('ambient-glow');
+            if (color === 'space-gray') glow.style.background = 'rgba(59, 130, 246, 0.15)';
+            if (color === 'starlight') glow.style.background = 'rgba(245, 158, 11, 0.15)';
+            if (color === 'purple') glow.style.background = 'rgba(168, 85, 247, 0.2)';
+            if (color === 'blue') glow.style.background = 'rgba(14, 165, 233, 0.2)';
+        }
+
+        /* Orientation Switching (Landscape vs Portrait) */
+        function setOrientation(mode) {
+            const btnLand = document.getElementById('btn-landscape');
+            const btnPort = document.getElementById('btn-portrait');
+
+            if (mode === 'landscape') {
+                ipadBody.style.width = '720px';
+                ipadBody.style.height = '495px';
+                btnLand.className = "flex-1 py-1.5 rounded-lg text-xs font-medium text-white bg-blue-600 shadow transition flex items-center justify-center gap-2";
+                btnPort.className = "flex-1 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition flex items-center justify-center gap-2";
+            } else {
+                ipadBody.style.width = '495px';
+                ipadBody.style.height = '720px';
+                btnPort.className = "flex-1 py-1.5 rounded-lg text-xs font-medium text-white bg-blue-600 shadow transition flex items-center justify-center gap-2";
+                btnLand.className = "flex-1 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition flex items-center justify-center gap-2";
+            }
+        }
+
+        /* Power Display Toggle */
+        function togglePower() {
+            isPowerOn = !isPowerOn;
+            const pBtnText = document.getElementById('power-text');
+            const pIcon = document.getElementById('power-icon');
+
+            if (isPowerOn) {
+                screenOffOverlay.style.opacity = '0';
+                screenOffOverlay.style.pointerEvents = 'none';
+                pBtnText.innerText = 'Sleep Display';
+                pIcon.className = 'fa-solid fa-power-off text-emerald-400';
+            } else {
+                screenOffOverlay.style.opacity = '1';
+                screenOffOverlay.style.pointerEvents = 'auto';
+                pBtnText.innerText = 'Wake Display';
+                pIcon.className = 'fa-solid fa-power-off text-rose-400';
+            }
+        }
+
+        function triggerTouchID() {
+            if (!isPowerOn) togglePower();
+            lockBadge.style.opacity = '1';
+            setTimeout(() => { lockBadge.style.opacity = '0'; }, 2000);
+        }
+
+        /* App Window Switcher */
+        function openApp(appId) {
+            if (!isPowerOn) return;
+            closeAllApps();
+            const appWin = document.getElementById(`app-${appId}`);
+            if (appWin) {
+                appWin.classList.remove('hidden-app');
+                if (appId === 'notes') initNotesCanvas();
+                if (appId === 'music') startVisualizer();
+            }
+        }
+
+        function closeApp(appId) {
+            const appWin = document.getElementById(`app-${appId}`);
+            if (appWin) {
+                appWin.classList.add('hidden-app');
+            }
+        }
+
+        function closeAllApps() {
+            document.querySelectorAll('.app-window').forEach(win => {
+                win.classList.add('hidden-app');
+            });
+            stopVisualizer();
+        }
+
+        /* Settings Wallpaper Switcher */
+        function setWallpaper(wpClass) {
+            const screen = document.getElementById('ipad-screen');
+            screen.className = `ipad-screen-frame w-full h-full ${wpClass} flex flex-col justify-between p-3 relative overflow-hidden transition-all duration-300`;
+        }
+
+        /* Audio Volume Indicator Simulation */
+        function adjustVolume(change) {
+            const volInd = document.getElementById('vol-indicator');
+            volInd.classList.remove('hidden');
+            setTimeout(() => { volInd.classList.add('hidden'); }, 1500);
+        }
+
+        /* Music Visualizer Animation */
+        function startVisualizer() {
+            if (visualizerInterval) clearInterval(visualizerInterval);
+            const bars = document.querySelectorAll('#visualizer .v-bar');
+            visualizerInterval = setInterval(() => {
+                bars.forEach(bar => {
+                    const h = Math.floor(Math.random() * 38) + 6;
+                    bar.style.height = `${h}px`;
+                });
+            }, 120);
+        }
+
+        function stopVisualizer() {
+            if (visualizerInterval) clearInterval(visualizerInterval);
+        }
+
+        function toggleMusicPlay() {
+            isMusicPlaying = !isMusicPlaying;
+            const playIcon = document.getElementById('play-icon');
+            if (isMusicPlaying) {
+                playIcon.className = 'fa-solid fa-pause';
+                startVisualizer();
+            } else {
+                playIcon.className = 'fa-solid fa-play';
+                stopVisualizer();
+            }
+        }
+
+        /* Interactive Drawing Canvas (Notes App) */
+        let canvas, ctx;
+        let drawing = false;
+        let penColor = '#ffffff';
+
+        function initNotesCanvas() {
+            canvas = document.getElementById('notes-canvas');
+            if (!canvas) return;
+            ctx = canvas.getContext('2d');
+
+            // Responsive Canvas sizing
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+
+            ctx.lineWidth = document.getElementById('pen-size').value;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = penColor;
+
+            canvas.onmousedown = startDrawing;
+            canvas.onmousemove = draw;
+            canvas.onmouseup = stopDrawing;
+            canvas.mouseleave = stopDrawing;
+
+            // Touch support
+            canvas.ontouchstart = (e) => {
+                const touch = e.touches[0];
+                startDrawing(touch);
+            };
+            canvas.ontouchmove = (e) => {
+                const touch = e.touches[0];
+                draw(touch);
+            };
+            canvas.ontouchend = stopDrawing;
+        }
+
+        function setPenColor(color) {
+            penColor = color;
+            if (ctx) ctx.strokeStyle = color;
+        }
+
+        function startDrawing(e) {
+            drawing = true;
+            const rect = canvas.getBoundingClientRect();
+            ctx.beginPath();
+            ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+        }
+
+        function draw(e) {
+            if (!drawing) return;
+            const rect = canvas.getBoundingClientRect();
+            ctx.lineWidth = document.getElementById('pen-size').value;
+            ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+            ctx.stroke();
+        }
+
+        function stopDrawing() {
+            drawing = false;
+        }
+
+        function clearCanvas() {
+            if (ctx && canvas) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        window.onload = function() {
+            updateTransform();
+        };
+    </script>
+</body>
+</html>

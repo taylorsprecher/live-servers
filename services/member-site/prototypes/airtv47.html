@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apple Air TV 47" - Spatial Display & Hardware Prototype</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        apple: {
+                            glass: 'rgba(255, 255, 255, 0.08)',
+                            glassHover: 'rgba(255, 255, 255, 0.16)',
+                            border: 'rgba(255, 255, 255, 0.15)',
+                            accent: '#2997ff',
+                            purple: '#af52de',
+                            pink: '#ff2d55',
+                            dark: '#030305'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'spatial': '0 30px 60px -12px rgba(0, 0, 0, 0.85), inset 0 1px 1px rgba(255, 255, 255, 0.25)',
+                        'glow': '0 0 35px -5px rgba(41, 151, 255, 0.5)',
+                        'tvBezel': '0 0 0 2px #22222a, 0 0 0 4px #0f0f13, 0 25px 50px -12px rgba(0,0,0,0.9)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #030305;
+            color: #f5f5f7;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Glassmorphism Styles */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.07);
+            backdrop-filter: blur(32px) saturate(210%);
+            -webkit-backdrop-filter: blur(32px) saturate(210%);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+
+        .glass-panel-interactive {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(28px) saturate(190%);
+            -webkit-backdrop-filter: blur(28px) saturate(190%);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .glass-panel-interactive:hover {
+            background: rgba(255, 255, 255, 0.16);
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6), 0 0 20px rgba(255,255,255,0.08);
+        }
+
+        .glass-nav {
+            background: rgba(12, 12, 18, 0.7);
+            backdrop-filter: blur(40px) saturate(220%);
+            -webkit-backdrop-filter: blur(40px) saturate(220%);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        /* TV Hardware Frame & Aluminum Bezel */
+        .tv-frame {
+            border-radius: 28px;
+            background: linear-gradient(135deg, #2b2c34 0%, #111218 50%, #1c1d24 100%);
+            padding: 10px;
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2), 0 30px 80px rgba(0, 0, 0, 0.9);
+            position: relative;
+            transition: all 0.5s ease;
+        }
+
+        /* Dynamic Ambilight LED Backlight Glow */
+        .ambilight-glow {
+            position: absolute;
+            inset: -25px;
+            border-radius: 45px;
+            background: radial-gradient(circle at 50% 50%, rgba(41, 151, 255, 0.4), rgba(175, 82, 222, 0.35), rgba(0,0,0,0));
+            filter: blur(50px);
+            opacity: 0.85;
+            z-index: -1;
+            transition: background 1s ease, opacity 0.5s ease;
+        }
+
+        /* 3D Tilt Cards */
+        .tilt-card {
+            transform-style: preserve-3d;
+            transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+            will-change: transform;
+        }
+
+        /* Dimension Blueprint Overlay Lines */
+        .spec-line {
+            position: absolute;
+            background-color: #2997ff;
+            opacity: 0.75;
+        }
+
+        .spec-badge {
+            background: rgba(41, 151, 255, 0.2);
+            border: 1px solid rgba(41, 151, 255, 0.5);
+            color: #60a5fa;
+            backdrop-filter: blur(12px);
+        }
+
+        /* Audio Driver Visualization Pulse */
+        @keyframes driverPulse {
+            0%, 100% { transform: scale(1); opacity: 0.6; }
+            50% { transform: scale(1.15); opacity: 0.95; }
+        }
+        .animate-driver {
+            animation: driverPulse 2s infinite ease-in-out;
+        }
+
+        /* Scrollbar Hide */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="min-h-screen text-slate-100 relative overflow-x-hidden bg-[#030305]">
+
+    <!-- TOP GLOBAL TOOLBAR & ENVIRONMENT CONTROLLER -->
+    <header class="sticky top-0 z-50 px-4 py-3 bg-[#030305]/80 backdrop-blur-md border-b border-white/10">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+            
+            <!-- Logo & Model Spec -->
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-500 to-purple-600 flex items-center justify-center shadow-md">
+                    <i class="fa-brands fa-apple text-white text-lg mb-0.5"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-base tracking-tight text-white">Apple Air TV</span>
+                        <span class="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 text-[11px] font-extrabold border border-blue-500/30">47-INCH DISPLAY</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400">Spatial Retina 4K • Titanium Edge • Spatial Audio Drivers</p>
+                </div>
+            </div>
+
+            <!-- Interactive Mode Toggles -->
+            <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+                <!-- Dimension Blueprint Overlay Toggle -->
+                <button id="toggleBlueprintBtn" onclick="toggleBlueprintMode()" class="px-3.5 py-1.5 rounded-full glass-panel text-xs font-semibold text-slate-200 hover:text-white hover:bg-white/15 transition flex items-center gap-2 border border-white/15">
+                    <i class="fa-solid fa-ruler-combined text-blue-400"></i>
+                    <span id="blueprintBtnText">Show 47" Specs Overlay</span>
+                </button>
+
+                <!-- Audio Driver Visualization Toggle -->
+                <button id="toggleAudioDriversBtn" onclick="toggleAudioDriverVis()" class="px-3.5 py-1.5 rounded-full glass-panel text-xs font-semibold text-slate-200 hover:text-white hover:bg-white/15 transition flex items-center gap-2 border border-white/15">
+                    <i class="fa-solid fa-compact-disc text-purple-400"></i>
+                    <span>Audio Drivers</span>
+                </button>
+
+                <!-- Spatial Environment Background Selector -->
+                <div class="flex items-center gap-1.5 bg-white/5 p-1 rounded-full border border-white/10">
+                    <span class="text-[11px] text-slate-400 px-2 font-medium">Environment:</span>
+                    <button onclick="changeEnvironmentBg('yosemite')" class="env-btn active-env px-2.5 py-1 rounded-full text-xs font-medium bg-white/20 text-white">Yosemite</button>
+                    <button onclick="changeEnvironmentBg('haleakala')" class="env-btn px-2.5 py-1 rounded-full text-xs font-medium text-slate-300 hover:text-white">Haleakalā</button>
+                    <button onclick="changeEnvironmentBg('joshua')" class="env-btn px-2.5 py-1 rounded-full text-xs font-medium text-slate-300 hover:text-white">Joshua Tree</button>
+                    <button onclick="changeEnvironmentBg('moon')" class="env-btn px-2.5 py-1 rounded-full text-xs font-medium text-slate-300 hover:text-white">Moon</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN INTERACTIVE CONTAINER -->
+    <main class="max-w-7xl mx-auto px-4 py-8 space-y-12">
+
+        <!-- 47-INCH TV HARDWARE ENCLOSURE WRAPPER -->
+        <section class="relative mx-auto max-w-5xl transition-all duration-500">
+            
+            <!-- Dynamic Ambilight Background Glow -->
+            <div id="ambilightEffect" class="ambilight-glow"></div>
+
+            <!-- TV FRAME (47" Physical Hardware Representation) -->
+            <div class="tv-frame relative overflow-hidden transition-all duration-500" id="tvEnclosure">
+                
+                <!-- ALUMINUM BEZEL LIGHT REFLECTION STRIP -->
+                <div class="absolute inset-0 rounded-[22px] border border-white/20 pointer-events-none z-30"></div>
+                
+                <!-- TOP CENTER CAMERA / SPATIAL SENSOR ARRAY -->
+                <div class="absolute top-2 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/10">
+                    <div class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></div>
+                    <div class="w-1.5 h-1.5 rounded-full bg-slate-600"></div>
+                    <span class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">TrueDepth 3D</span>
+                </div>
+
+                <!-- SPATIAL AUDIO DRIVER OVERLAY (Hidden by default, toggled via Toolbar) -->
+                <div id="audioDriversOverlay" class="hidden absolute inset-0 z-30 pointer-events-none p-6 flex flex-col justify-between">
+                    <!-- Top Left & Right Speakers -->
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center gap-2 bg-purple-900/80 backdrop-blur-md p-2 rounded-2xl border border-purple-400/40 animate-driver">
+                            <i class="fa-solid fa-bullhorn text-purple-300 text-xs"></i>
+                            <span class="text-[10px] font-bold text-purple-200">Top Left Spatial Tweeter</span>
+                        </div>
+                        <div class="flex items-center gap-2 bg-purple-900/80 backdrop-blur-md p-2 rounded-2xl border border-purple-400/40 animate-driver">
+                            <span class="text-[10px] font-bold text-purple-200">Top Right Spatial Tweeter</span>
+                            <i class="fa-solid fa-bullhorn text-purple-300 text-xs"></i>
+                        </div>
+                    </div>
+                    <!-- Bottom Center Subwoofers & Side Force-Cancelling Drivers -->
+                    <div class="flex justify-between items-end">
+                        <div class="bg-purple-900/80 backdrop-blur-md p-2 rounded-2xl border border-purple-400/40 animate-driver">
+                            <span class="text-[10px] font-bold text-purple-200">Left Bass Woofer</span>
+                        </div>
+                        <div class="bg-blue-900/80 backdrop-blur-md p-2 rounded-2xl border border-blue-400/40 text-center">
+                            <div class="text-[10px] font-extrabold text-blue-200">Beamforming Acoustic Array</div>
+                            <div class="text-[9px] text-slate-300">Dolby Atmos • Head Tracking</div>
+                        </div>
+                        <div class="bg-purple-900/80 backdrop-blur-md p-2 rounded-2xl border border-purple-400/40 animate-driver">
+                            <span class="text-[10px] font-bold text-purple-200">Right Bass Woofer</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HARDWARE BLUEPRINT / SPECIFICATIONS OVERLAY (Toggled ON/OFF) -->
+                <div id="blueprintOverlay" class="hidden absolute inset-0 z-30 bg-black/80 backdrop-blur-xl p-8 flex flex-col justify-between text-blue-400 transition-opacity">
+                    <!-- Dimension Indicators -->
+                    <div class="flex justify-between items-start">
+                        <div class="space-y-1">
+                            <div class="spec-badge px-3 py-1 rounded-lg text-xs font-bold inline-block">Apple Air TV 47" Specs</div>
+                            <h3 class="text-xl font-extrabold text-white">47-Inch Physical Form Factor</h3>
+                        </div>
+                        <div class="text-right text-xs text-slate-300 space-y-1">
+                            <div><strong class="text-blue-400">Diagonal:</strong> 47.0 Inches (119.38 cm)</div>
+                            <div><strong class="text-blue-400">Aspect Ratio:</strong> 16:9 Cinema Widescreen</div>
+                        </div>
+                    </div>
+
+                    <!-- Dimension Graphic Blueprint Lines -->
+                    <div class="relative my-auto py-12 border-2 border-dashed border-blue-500/40 rounded-2xl flex flex-col items-center justify-center bg-blue-950/20">
+                        <!-- Horizontal Width Indicator -->
+                        <div class="absolute top-2 inset-x-8 flex items-center justify-between">
+                            <div class="h-2 w-2 rounded-full bg-blue-400"></div>
+                            <div class="h-[1px] bg-blue-400/60 flex-1 mx-2"></div>
+                            <span class="text-xs font-mono font-bold text-blue-300 bg-slate-900 px-2 py-0.5 rounded border border-blue-500/30">WIDTH: ~40.9" (103.9 cm)</span>
+                            <div class="h-[1px] bg-blue-400/60 flex-1 mx-2"></div>
+                            <div class="h-2 w-2 rounded-full bg-blue-400"></div>
+                        </div>
+
+                        <!-- Diagonal Screen Size Indicator -->
+                        <div class="text-center space-y-2 py-6">
+                            <div class="text-3xl font-black text-white tracking-widest">47" RETINA 4K</div>
+                            <div class="text-xs text-slate-300 max-w-md mx-auto">Ultra-thin 0.3" (7.6mm) depth with micro-machined anodized aluminum edge enclosure and multi-layer anti-reflective glass.</div>
+                        </div>
+
+                        <!-- Vertical Height Indicator -->
+                        <div class="absolute left-2 inset-y-8 flex flex-col items-center justify-between">
+                            <div class="h-2 w-2 rounded-full bg-blue-400"></div>
+                            <div class="w-[1px] bg-blue-400/60 flex-1 my-2"></div>
+                            <span class="text-[10px] font-mono font-bold text-blue-300 bg-slate-900 px-1 py-1 rounded border border-blue-500/30 -rotate-90">HEIGHT: ~23.0"</span>
+                            <div class="w-[1px] bg-blue-400/60 flex-1 my-2"></div>
+                            <div class="h-2 w-2 rounded-full bg-blue-400"></div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Hardware Depth Callout -->
+                    <div class="grid grid-cols-3 gap-4 text-center text-xs">
+                        <div class="p-2 rounded-xl bg-white/5 border border-white/10">
+                            <span class="text-slate-400 block text-[10px]">THICKNESS DEPTH</span>
+                            <strong class="text-white">0.3" (7.6 mm)</strong>
+                        </div>
+                        <div class="p-2 rounded-xl bg-white/5 border border-white/10">
+                            <span class="text-slate-400 block text-[10px]">BEZEL WIDTH</span>
+                            <strong class="text-white">2.8 mm Ultra-Narrow</strong>
+                        </div>
+                        <div class="p-2 rounded-xl bg-white/5 border border-white/10">
+                            <span class="text-slate-400 block text-[10px]">CHIP ARCHITECTURE</span>
+                            <strong class="text-white">Apple M3 Pro / R2 Spatial</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DISPLAY SCREEN CONTENT (The 16:9 47" Active Screen Surface) -->
+                <div id="screenDisplay" class="relative aspect-video w-full rounded-[20px] overflow-hidden bg-cover bg-center transition-all duration-700 shadow-inner" style="background-image: url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80');">
+                    
+                    <!-- Ambient Image Darkness Overlay for UI Legibility -->
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/40"></div>
+
+                    <!-- SCREEN HEADER / VISIONOS NAVIGATION BAR -->
+                    <div class="relative z-20 p-6 flex items-center justify-between">
+                        <!-- Navigation Tabs -->
+                        <div class="glass-nav rounded-full p-1.5 flex items-center gap-1 border border-white/15 shadow-2xl">
+                            <button onclick="switchTab('home')" id="tab-home" class="screen-tab active-tab px-5 py-2 rounded-full text-xs font-semibold bg-white/20 text-white shadow">
+                                <i class="fa-solid fa-house mr-2"></i>Home
+                            </button>
+                            <button onclick="switchTab('spatial')" id="tab-spatial" class="screen-tab px-5 py-2 rounded-full text-xs font-semibold text-slate-300 hover:text-white">
+                                <i class="fa-solid fa-cubes mr-2"></i>Spatial Cinema
+                            </button>
+                            <button onclick="switchTab('live')" id="tab-live" class="screen-tab px-5 py-2 rounded-full text-xs font-semibold text-slate-300 hover:text-white">
+                                <i class="fa-solid fa-tv mr-2"></i>AirStream
+                            </button>
+                            <button onclick="switchTab('music')" id="tab-music" class="screen-tab px-5 py-2 rounded-full text-xs font-semibold text-slate-300 hover:text-white">
+                                <i class="fa-solid fa-music mr-2"></i>Apple Music
+                            </button>
+                        </div>
+
+                        <!-- System Quick Badges -->
+                        <div class="flex items-center gap-3">
+                            <div class="px-3 py-1.5 rounded-full bg-black/40 backdrop-blur-md border border-white/15 text-[11px] font-medium text-slate-200 flex items-center gap-2">
+                                <i class="fa-solid fa-wifi text-blue-400"></i> AirNet 6E
+                            </div>
+                            <div class="px-3 py-1.5 rounded-full bg-black/40 backdrop-blur-md border border-white/15 text-[11px] font-medium text-slate-200 flex items-center gap-2" onclick="openAirPlayModal()">
+                                <i class="fa-solid fa-airplay text-blue-400"></i> AirPlay Active
+                            </div>
+                            <div id="screenTime" class="px-3 py-1.5 rounded-full bg-black/40 backdrop-blur-md border border-white/15 text-[11px] font-bold text-white">
+                                10:42 AM
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SCREEN VIEW CONTENT 1: HOME PAGE -->
+                    <div id="view-home" class="screen-view relative z-20 px-8 py-4 space-y-6">
+                        <!-- Hero Banner -->
+                        <div class="relative rounded-3xl overflow-hidden p-8 glass-panel border border-white/15 min-h-[220px] flex flex-col justify-end">
+                            <div class="space-y-2 max-w-xl">
+                                <span class="px-3 py-1 rounded-full bg-blue-500/30 text-blue-300 text-[10px] font-extrabold tracking-widest uppercase border border-blue-400/30">
+                                    47" Native 3D Cinema
+                                </span>
+                                <h1 class="text-3xl font-extrabold text-white tracking-tight">FOUNDATION: SPATIAL ERA</h1>
+                                <p class="text-xs text-slate-300 line-clamp-2">Mastered in stereoscopic 4K for the 47-inch Apple Air TV. Features dynamic audio beamforming synchronized with head position.</p>
+                                <div class="flex items-center gap-3 pt-2">
+                                    <button onclick="openCinemaPlayer('FOUNDATION: SPATIAL ERA', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4')" class="px-6 py-2.5 rounded-xl bg-white text-slate-900 font-bold text-xs hover:bg-slate-200 transition flex items-center gap-2 shadow-glow">
+                                        <i class="fa-solid fa-play"></i> Watch Spatial
+                                    </button>
+                                    <button onclick="triggerAmbilightGlow('#2997ff')" class="px-5 py-2.5 rounded-xl glass-panel text-xs font-semibold hover:bg-white/20 transition">
+                                        Test Ambilight Pulse
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Spatial Movie Cards Row -->
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center">
+                                <h3 class="text-base font-bold text-white">Spatial 4K Releases for 47" Display</h3>
+                                <span class="text-xs text-blue-400 font-medium">Browse All</span>
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-4">
+                                <div class="tilt-card glass-panel-interactive rounded-2xl p-2.5 cursor-pointer" onclick="openCinemaPlayer('NEBULA DRIFT', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4')">
+                                    <img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80" class="h-32 w-full object-cover rounded-xl mb-2" alt="Movie">
+                                    <div class="font-bold text-xs truncate">Nebula Drift</div>
+                                    <div class="text-[10px] text-slate-400">Sci-Fi • Spatial Dolby Atmos</div>
+                                </div>
+
+                                <div class="tilt-card glass-panel-interactive rounded-2xl p-2.5 cursor-pointer" onclick="openCinemaPlayer('PACIFIC DEPTHS', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4')">
+                                    <img src="https://images.unsplash.com/photo-1682687220063-4742bd7fd538?auto=format&fit=crop&w=600&q=80" class="h-32 w-full object-cover rounded-xl mb-2" alt="Ocean">
+                                    <div class="font-bold text-xs truncate">Pacific Depths</div>
+                                    <div class="text-[10px] text-slate-400">Documentary • 4K HDR</div>
+                                </div>
+
+                                <div class="tilt-card glass-panel-interactive rounded-2xl p-2.5 cursor-pointer" onclick="openCinemaPlayer('SOLARIS 2099', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4')">
+                                    <img src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=600&q=80" class="h-32 w-full object-cover rounded-xl mb-2" alt="Space">
+                                    <div class="font-bold text-xs truncate">Solaris 2099</div>
+                                    <div class="text-[10px] text-slate-400">Action • Head Tracked</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SCREEN VIEW CONTENT 2: SPATIAL CINEMA VIEW -->
+                    <div id="view-spatial" class="screen-view hidden relative z-20 px-8 py-4 space-y-4">
+                        <h2 class="text-2xl font-bold">Spatial 3D Cinema Library</h2>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="glass-panel-interactive p-4 rounded-2xl flex items-center gap-4 cursor-pointer" onclick="openCinemaPlayer('AVATAR: OCEAN EXPEDITION', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4')">
+                                <img src="https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=300&q=80" class="w-24 h-24 object-cover rounded-xl" alt="Movie">
+                                <div>
+                                    <h4 class="font-bold text-sm">Avatar: Ocean Expedition</h4>
+                                    <p class="text-xs text-slate-400 mt-1">Natively formatted for 47" stereoscopic depth profile.</p>
+                                    <span class="inline-block mt-2 px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 text-[10px] font-bold">3D VISION OS</span>
+                                </div>
+                            </div>
+                            <div class="glass-panel-interactive p-4 rounded-2xl flex items-center gap-4 cursor-pointer" onclick="openCinemaPlayer('AURORA: BEYOND EARTH', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackMinimercial.mp4')">
+                                <img src="https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=300&q=80" class="w-24 h-24 object-cover rounded-xl" alt="Aurora">
+                                <div>
+                                    <h4 class="font-bold text-sm">Aurora: Beyond Earth</h4>
+                                    <p class="text-xs text-slate-400 mt-1">Full ambient lighting integration enabled.</p>
+                                    <span class="inline-block mt-2 px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] font-bold">DOLBY ATMOS</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SCREEN VIEW CONTENT 3: AIRSTREAM LIVE TV -->
+                    <div id="view-live" class="screen-view hidden relative z-20 px-8 py-4 space-y-4">
+                        <h2 class="text-2xl font-bold">AirStream Live Feeds</h2>
+                        <div class="glass-panel rounded-2xl p-4 flex gap-4 items-center">
+                            <video autoplay loop muted class="w-48 h-28 object-cover rounded-xl">
+                                <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4" type="video/mp4">
+                            </video>
+                            <div>
+                                <span class="px-2 py-0.5 rounded bg-red-600 text-white font-bold text-[10px]">LIVE BROADCAST</span>
+                                <h3 class="font-bold text-lg mt-1">Apple Earth Keynote Channel</h3>
+                                <p class="text-xs text-slate-300">Synchronized live stream over ultra-low latency AirPlay protocols.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SCREEN VIEW CONTENT 4: APPLE MUSIC -->
+                    <div id="view-music" class="screen-view hidden relative z-20 px-8 py-4 space-y-4">
+                        <h2 class="text-2xl font-bold">Spatial Audio Music</h2>
+                        <div class="grid grid-cols-3 gap-4">
+                            <div class="glass-panel-interactive p-3 rounded-2xl text-center cursor-pointer" onclick="playTrack('HYPERSPACE SOUNDTRACK', 'Hans Zimmer')">
+                                <img src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=300&q=80" class="w-full h-24 object-cover rounded-xl mb-2" alt="Music Album">
+                                <div class="font-bold text-xs truncate">Hyperspace Soundtrack</div>
+                                <div class="text-[10px] text-slate-400">Hans Zimmer</div>
+                            </div>
+                            <div class="glass-panel-interactive p-3 rounded-2xl text-center cursor-pointer" onclick="playTrack('SYNTHWAVE NIGHTS', 'Kavinsky')">
+                                <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=300&q=80" class="w-full h-24 object-cover rounded-xl mb-2" alt="Music Album">
+                                <div class="font-bold text-xs truncate">Synthwave Nights</div>
+                                <div class="text-[10px] text-slate-400">Kavinsky</div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- 47" SPECIFICATIONS & HARDWARE DETAILS SUMMARY -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6">
+            <div class="glass-panel p-6 rounded-3xl space-y-3 border border-white/15">
+                <div class="w-10 h-10 rounded-2xl bg-blue-500/20 text-blue-400 border border-blue-500/30 flex items-center justify-center">
+                    <i class="fa-solid fa-tv text-lg"></i>
+                </div>
+                <h3 class="font-bold text-lg text-white">47-Inch Display Form Factor</h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Precisely designed at <strong>40.9" width x 23.0" height</strong> with a 0.3" thin profile. Ideal desktop or living room spatial cinema scale.
+                </p>
+            </div>
+
+            <div class="glass-panel p-6 rounded-3xl space-y-3 border border-white/15">
+                <div class="w-10 h-10 rounded-2xl bg-purple-500/20 text-purple-400 border border-purple-500/30 flex items-center justify-center">
+                    <i class="fa-solid fa-lightbulb text-lg"></i>
+                </div>
+                <h3 class="font-bold text-lg text-white">Dynamic Ambilight Backlight</h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Rear RGB LED array dynamically samples on-screen pixel color palettes to cast vibrant ambient light onto adjacent walls in real-time.
+                </p>
+            </div>
+
+            <div class="glass-panel p-6 rounded-3xl space-y-3 border border-white/15">
+                <div class="w-10 h-10 rounded-2xl bg-pink-500/20 text-pink-400 border border-pink-500/30 flex items-center justify-center">
+                    <i class="fa-solid fa-wave-square text-lg"></i>
+                </div>
+                <h3 class="font-bold text-lg text-white">Force-Cancelling Spatial Audio</h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Integrated 6-driver acoustic architecture with dual woofers cancelling mechanical vibration, rendering true 3D spatial field audio.
+                </p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- SPATIAL VIDEO PLAYER MODAL -->
+    <div id="cinemaModal" class="fixed inset-0 z-50 bg-black/95 backdrop-blur-2xl hidden flex flex-col justify-between p-6">
+        <div class="flex items-center justify-between z-20">
+            <div class="flex items-center gap-3">
+                <button onclick="closeCinemaPlayer()" class="w-10 h-10 rounded-full glass-panel flex items-center justify-center text-white hover:bg-white/20 transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <div>
+                    <h3 id="modalTitle" class="font-bold text-base text-white">Movie Title</h3>
+                    <span class="text-[11px] text-blue-400 font-semibold">47" Spatial Cinema Mode Active</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="my-auto max-w-4xl mx-auto w-full rounded-3xl overflow-hidden border border-white/20 shadow-2xl relative">
+            <video id="modalVideo" class="w-full aspect-video bg-black" controls>
+                <source id="modalVideoSrc" src="" type="video/mp4">
+            </video>
+        </div>
+    </div>
+
+    <!-- AIRPLAY MODAL -->
+    <div id="airplayModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-xl hidden flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-sm w-full p-6 space-y-5 border border-white/20 shadow-2xl relative">
+            <button onclick="closeAirPlayModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+            <div class="flex items-center gap-3">
+                <i class="fa-solid fa-airplay text-blue-400 text-2xl"></i>
+                <div>
+                    <h3 class="font-bold text-base">AirPlay Routing</h3>
+                    <p class="text-xs text-slate-400">47" Apple Air TV</p>
+                </div>
+            </div>
+            <div class="space-y-2">
+                <div class="p-3 rounded-2xl bg-blue-500/20 border border-blue-500/40 text-xs font-bold text-blue-300 flex justify-between items-center">
+                    <span>47" Air TV Display</span>
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <div class="p-3 rounded-2xl bg-white/5 border border-white/10 text-xs font-semibold text-slate-300 flex justify-between items-center cursor-pointer hover:bg-white/10" onclick="closeAirPlayModal()">
+                    <span>HomePod Studio Pair</span>
+                    <i class="fa-solid fa-plus text-slate-500"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- INTERACTIVE JAVASCRIPT CONTROLLERS -->
+    <script>
+        // Spatial Environment Background Image URLs
+        const environments = {
+            yosemite: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80',
+            haleakala: 'https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=1920&q=80',
+            joshua: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1920&q=80',
+            moon: 'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=1920&q=80'
+        };
+
+        // Ambilight Background Colors corresponding to environments
+        const ambilightColors = {
+            yosemite: 'radial-gradient(circle at 50% 50%, rgba(41, 151, 255, 0.45), rgba(175, 82, 222, 0.35), rgba(0,0,0,0))',
+            haleakala: 'radial-gradient(circle at 50% 50%, rgba(255, 120, 50, 0.45), rgba(220, 50, 100, 0.35), rgba(0,0,0,0))',
+            joshua: 'radial-gradient(circle at 50% 50%, rgba(240, 180, 50, 0.4), rgba(100, 150, 50, 0.3), rgba(0,0,0,0))',
+            moon: 'radial-gradient(circle at 50% 50%, rgba(180, 200, 220, 0.4), rgba(80, 100, 120, 0.3), rgba(0,0,0,0))'
+        };
+
+        let blueprintMode = false;
+        let audioVisMode = false;
+
+        // Switch Spatial Environment
+        function changeEnvironmentBg(envKey) {
+            const screen = document.getElementById('screenDisplay');
+            const ambilight = document.getElementById('ambilightEffect');
+            
+            if (environments[envKey]) {
+                screen.style.backgroundImage = `url('${environments[envKey]}')`;
+                ambilight.style.background = ambilightColors[envKey];
+            }
+
+            // Update Active Env Button Styling
+            document.querySelectorAll('.env-btn').forEach(btn => {
+                btn.classList.remove('active-env', 'bg-white/20', 'text-white');
+                btn.classList.add('text-slate-300');
+            });
+
+            event.target.classList.add('active-env', 'bg-white/20', 'text-white');
+            event.target.classList.remove('text-slate-300');
+        }
+
+        // Toggle 47" Dimension Blueprint Specs
+        function toggleBlueprintMode() {
+            blueprintMode = !blueprintMode;
+            const overlay = document.getElementById('blueprintOverlay');
+            const text = document.getElementById('blueprintBtnText');
+
+            if (blueprintMode) {
+                overlay.classList.remove('hidden');
+                text.innerText = 'Hide Specs Overlay';
+            } else {
+                overlay.classList.add('hidden');
+                text.innerText = 'Show 47" Specs Overlay';
+            }
+        }
+
+        // Toggle Audio Drivers Visualizer
+        function toggleAudioDriverVis() {
+            audioVisMode = !audioVisMode;
+            const overlay = document.getElementById('audioDriversOverlay');
+            if (audioVisMode) {
+                overlay.classList.remove('hidden');
+            } else {
+                overlay.classList.add('hidden');
+            }
+        }
+
+        // Screen Tab Switcher
+        function switchTab(tabId) {
+            document.querySelectorAll('.screen-view').forEach(v => v.classList.add('hidden'));
+            document.querySelectorAll('.screen-tab').forEach(t => {
+                t.classList.remove('bg-white/20', 'text-white', 'shadow');
+                t.classList.add('text-slate-300');
+            });
+
+            document.getElementById('view-' + tabId).classList.remove('hidden');
+            const activeNav = document.getElementById('tab-' + tabId);
+            if (activeNav) {
+                activeNav.classList.add('bg-white/20', 'text-white', 'shadow');
+                activeNav.classList.remove('text-slate-300');
+            }
+        }
+
+        // Trigger Temporary Ambilight Color Pulse
+        function triggerAmbilightGlow(colorHex) {
+            const ambilight = document.getElementById('ambilightEffect');
+            ambilight.style.background = `radial-gradient(circle at 50% 50%, ${colorHex}88, rgba(0,0,0,0))`;
+            setTimeout(() => {
+                ambilight.style.background = ambilightColors['yosemite'];
+            }, 2500);
+        }
+
+        // Cinema Video Player Modal Handlers
+        function openCinemaPlayer(title, videoSrc) {
+            const modal = document.getElementById('cinemaModal');
+            const video = document.getElementById('modalVideo');
+            const src = document.getElementById('modalVideoSrc');
+
+            document.getElementById('modalTitle').innerText = title;
+            src.src = videoSrc;
+            video.load();
+            video.play();
+            modal.classList.remove('hidden');
+        }
+
+        function closeCinemaPlayer() {
+            const modal = document.getElementById('cinemaModal');
+            const video = document.getElementById('modalVideo');
+            video.pause();
+            modal.classList.add('hidden');
+        }
+
+        function openAirPlayModal() {
+            document.getElementById('airplayModal').classList.remove('hidden');
+        }
+
+        function closeAirPlayModal() {
+            document.getElementById('airplayModal').classList.add('hidden');
+        }
+
+        function playTrack(title, artist) {
+            alert(`Now playing in Dolby Atmos: ${title} by ${artist}`);
+        }
+    </script>
+</body>
+</html>

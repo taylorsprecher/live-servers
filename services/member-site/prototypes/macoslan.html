@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>macOS Network Settings - LAN Connection Prototype</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js for Speed Test Visuals -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Font Inter for SF Pro feel -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            user-select: none;
+            background: #1e1e24;
+            color: #f1f5f9;
+        }
+
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Glassmorphism Window */
+        .macos-window {
+            background: rgba(30, 30, 38, 0.82);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 0 1px 1px rgba(255, 255, 255, 0.08);
+        }
+
+        .sidebar-item {
+            transition: all 0.15s ease;
+        }
+        .sidebar-item.active {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Custom macOS Input styling */
+        .mac-input {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #f8fafc;
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 0.875rem;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .mac-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+        }
+
+        .mac-select {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #f8fafc;
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 0.875rem;
+        }
+
+        /* macOS Toggle Switch */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #3b82f6;
+            background-color: #3b82f6;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #3b82f6;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        .status-dot {
+            box-shadow: 0 0 8px currentColor;
+        }
+
+        /* Gauge meter animations */
+        .gauge-body {
+            transition: transform 0.5s ease-out;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex items-center justify-center p-2 sm:p-6 overflow-hidden bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950">
+
+    <!-- Window Container -->
+    <div class="macos-window w-full max-w-6xl h-[92vh] max-h-[850px] rounded-2xl flex flex-col overflow-hidden relative">
+        
+        <!-- Window Titlebar -->
+        <div class="h-11 bg-slate-900/60 border-b border-white/10 flex items-center justify-between px-4 select-none shrink-0">
+            <div class="flex items-center space-x-2 w-32">
+                <div class="w-3 h-3 rounded-full bg-red-500/90 hover:bg-red-600 transition cursor-pointer flex items-center justify-center group">
+                    <i class="fa-solid fa-xmark text-[8px] text-red-950 opacity-0 group-hover:opacity-100"></i>
+                </div>
+                <div class="w-3 h-3 rounded-full bg-yellow-500/90 hover:bg-yellow-600 transition cursor-pointer flex items-center justify-center group">
+                    <i class="fa-solid fa-minus text-[8px] text-yellow-950 opacity-0 group-hover:opacity-100"></i>
+                </div>
+                <div class="w-3 h-3 rounded-full bg-green-500/90 hover:bg-green-600 transition cursor-pointer flex items-center justify-center group">
+                    <i class="fa-solid fa-expand text-[7px] text-green-950 opacity-0 group-hover:opacity-100"></i>
+                </div>
+            </div>
+
+            <!-- Title -->
+            <div class="text-xs font-semibold text-slate-300 flex items-center gap-2">
+                <i class="fa-solid fa-globe text-blue-400"></i>
+                <span>Network Settings — Ethernet (LAN)</span>
+            </div>
+
+            <!-- Status Quick Switch / Utilities -->
+            <div class="flex items-center space-x-3 w-32 justify-end text-xs text-slate-400">
+                <button id="cableToggleBtn" onclick="toggleCable()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 transition flex items-center gap-1.5 text-xs font-medium">
+                    <i id="cableIcon" class="fa-solid fa-plug text-emerald-400"></i>
+                    <span id="cableStatusText">Cable Connected</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Body Grid: Sidebar + Content Area -->
+        <div class="flex-1 flex overflow-hidden">
+
+            <!-- Sidebar -->
+            <div class="w-60 bg-slate-900/40 border-r border-white/10 flex flex-col p-3 gap-1 shrink-0">
+                <div class="px-2 py-1.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Interfaces</div>
+
+                <!-- Ethernet Item -->
+                <button onclick="switchTab('ethernet')" id="nav-ethernet" class="sidebar-item active w-full flex items-center justify-between p-2 rounded-lg text-left text-sm font-medium text-slate-200 hover:bg-white/5 transition">
+                    <div class="flex items-center gap-3">
+                        <div class="w-7 h-7 rounded-md bg-blue-600/20 text-blue-400 flex items-center justify-center border border-blue-500/30">
+                            <i class="fa-solid fa-network-wired text-sm"></i>
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-xs font-semibold">USB Ethernet</span>
+                            <span id="sidebar-eth-status" class="text-[10px] text-emerald-400 font-normal">Connected</span>
+                        </div>
+                    </div>
+                    <div id="dot-ethernet" class="w-2 h-2 rounded-full bg-emerald-400 status-dot"></div>
+                </button>
+
+                <!-- Wi-Fi Item -->
+                <button onclick="switchTab('wifi')" id="nav-wifi" class="sidebar-item w-full flex items-center justify-between p-2 rounded-lg text-left text-sm font-medium text-slate-300 hover:bg-white/5 transition opacity-80">
+                    <div class="flex items-center gap-3">
+                        <div class="w-7 h-7 rounded-md bg-slate-800 text-slate-400 flex items-center justify-center border border-white/10">
+                            <i class="fa-solid fa-wifi text-sm"></i>
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-xs font-semibold">Wi-Fi</span>
+                            <span class="text-[10px] text-slate-500 font-normal">Not Connected</span>
+                        </div>
+                    </div>
+                    <div class="w-2 h-2 rounded-full bg-slate-600"></div>
+                </button>
+
+                <!-- Thunderbolt Bridge -->
+                <button onclick="switchTab('thunderbolt')" id="nav-thunderbolt" class="sidebar-item w-full flex items-center justify-between p-2 rounded-lg text-left text-sm font-medium text-slate-300 hover:bg-white/5 transition opacity-80">
+                    <div class="flex items-center gap-3">
+                        <div class="w-7 h-7 rounded-md bg-slate-800 text-slate-400 flex items-center justify-center border border-white/10">
+                            <i class="fa-solid fa-[#15e0ff] fa-bolt text-sm"></i>
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-xs font-semibold">Thunderbolt Bridge</span>
+                            <span class="text-[10px] text-slate-500 font-normal">Inactive</span>
+                        </div>
+                    </div>
+                    <div class="w-2 h-2 rounded-full bg-slate-600"></div>
+                </button>
+
+                <div class="my-2 border-t border-white/10"></div>
+                <div class="px-2 py-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Diagnostics</div>
+
+                <!-- Terminal / Ping Simulator Tab -->
+                <button onclick="switchTab('ping')" id="nav-ping" class="sidebar-item w-full flex items-center gap-3 p-2 rounded-lg text-left text-xs font-medium text-slate-300 hover:bg-white/5 transition">
+                    <div class="w-7 h-7 rounded-md bg-slate-800 text-emerald-400 flex items-center justify-center border border-white/10">
+                        <i class="fa-solid fa-terminal text-xs"></i>
+                    </div>
+                    <span>Ping / Network Tester</span>
+                </button>
+
+                <!-- Speed Test Simulator Tab -->
+                <button onclick="switchTab('speedtest')" id="nav-speedtest" class="sidebar-item w-full flex items-center gap-3 p-2 rounded-lg text-left text-xs font-medium text-slate-300 hover:bg-white/5 transition">
+                    <div class="w-7 h-7 rounded-md bg-slate-800 text-purple-400 flex items-center justify-center border border-white/10">
+                        <i class="fa-solid fa-gauge-high text-xs"></i>
+                    </div>
+                    <span>LAN Bandwidth Test</span>
+                </button>
+
+                <!-- Hardware info footer -->
+                <div class="mt-auto pt-3 border-t border-white/10 text-[11px] text-slate-400 px-2 space-y-1">
+                    <div class="flex justify-between">
+                        <span>Device:</span>
+                        <span class="text-slate-300 font-medium">MacBook Pro M3 Max</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Adapter:</span>
+                        <span class="text-slate-300 font-medium">USB-C 2.5G LAN</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Content Area -->
+            <div class="flex-1 overflow-y-auto p-6 bg-slate-900/20">
+
+                <!-- TAB 1: ETHERNET CONFIGURATION -->
+                <div id="tab-ethernet" class="space-y-6">
+                    
+                    <!-- Top Status Card -->
+                    <div class="bg-slate-800/50 border border-white/10 rounded-xl p-4 flex items-center justify-between backdrop-blur-md">
+                        <div class="flex items-center gap-4">
+                            <div id="statusBadgeBg" class="w-12 h-12 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+                                <i id="statusBadgeIcon" class="fa-solid fa-network-wired text-xl"></i>
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h2 id="interfaceTitle" class="text-base font-semibold text-white">USB 2.5G Ethernet</h2>
+                                    <span id="badgeStatus" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Connected</span>
+                                </div>
+                                <p id="statusDescription" class="text-xs text-slate-400 mt-0.5">USB Ethernet is connected and has the IP address <span id="summaryIp" class="text-slate-200 font-mono font-medium">192.168.1.105</span>.</p>
+                            </div>
+                        </div>
+
+                        <!-- Main Cable Toggle -->
+                        <div class="flex items-center gap-3 bg-slate-900/60 p-2 rounded-lg border border-white/10">
+                            <span class="text-xs text-slate-300 font-medium">Physical Plug:</span>
+                            <button onclick="toggleCable()" id="btnCableState" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5 shadow-sm">
+                                <i class="fa-solid fa-ethernet"></i>
+                                <span>Plugged In</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Configuration Form Container -->
+                    <div class="bg-slate-800/40 border border-white/10 rounded-xl p-5 space-y-5">
+                        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                            <h3 class="text-sm font-semibold text-slate-200 flex items-center gap-2">
+                                <i class="fa-solid fa-sliders text-blue-400"></i>
+                                TCP/IP IPv4 Configuration
+                            </h3>
+                            <button onclick="resetDefaults()" class="text-xs text-blue-400 hover:text-blue-300 transition">Reset Defaults</button>
+                        </div>
+
+                        <!-- IPv4 Mode Dropdown -->
+                        <div class="grid grid-cols-3 items-center gap-4 text-xs">
+                            <label class="text-slate-300 font-medium text-right">Configure IPv4:</label>
+                            <div class="col-span-2">
+                                <select id="ipv4Mode" onchange="handleModeChange()" class="mac-select w-full">
+                                    <option value="dhcp">Using DHCP</option>
+                                    <option value="dhcp-manual">Using DHCP with manual address</option>
+                                    <option value="manual font-bold">Manually</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- IP Address -->
+                        <div class="grid grid-cols-3 items-center gap-4 text-xs">
+                            <label class="text-slate-300 font-medium text-right">IP Address:</label>
+                            <div class="col-span-2 flex items-center gap-2">
+                                <input type="text" id="ipAddress" class="mac-input w-full font-mono" value="192.168.1.105" placeholder="e.g. 192.168.1.100">
+                                <button onclick="renewDHCP()" id="renewBtn" class="px-2.5 py-1 text-xs bg-slate-700 hover:bg-slate-600 border border-white/10 rounded text-slate-200 shrink-0 transition">Renew DHCP Lease</button>
+                            </div>
+                        </div>
+
+                        <!-- Subnet Mask -->
+                        <div class="grid grid-cols-3 items-center gap-4 text-xs">
+                            <label class="text-slate-300 font-medium text-right">Subnet Mask:</label>
+                            <div class="col-span-2">
+                                <input type="text" id="subnetMask" class="mac-input w-full font-mono" value="255.255.255.0">
+                            </div>
+                        </div>
+
+                        <!-- Router / Gateway -->
+                        <div class="grid grid-cols-3 items-center gap-4 text-xs">
+                            <label class="text-slate-300 font-medium text-right">Router (Gateway):</label>
+                            <div class="col-span-2">
+                                <input type="text" id="routerGateway" class="mac-input w-full font-mono" value="192.168.1.1">
+                            </div>
+                        </div>
+
+                        <div class="border-t border-white/10 my-3"></div>
+
+                        <!-- DNS Servers -->
+                        <div class="grid grid-cols-3 items-start gap-4 text-xs">
+                            <label class="text-slate-300 font-medium text-right pt-2">DNS Servers:</label>
+                            <div class="col-span-2 space-y-2">
+                                <div class="flex items-center gap-2">
+                                    <input type="text" id="dns1" class="mac-input w-full font-mono" value="1.1.1.1" placeholder="Primary DNS">
+                                    <input type="text" id="dns2" class="mac-input w-full font-mono" value="8.8.8.8" placeholder="Secondary DNS">
+                                </div>
+                                <p class="text-[11px] text-slate-400">Specify custom DNS resolvers for domain resolution (e.g. Cloudflare, Google DNS).</p>
+                            </div>
+                        </div>
+
+                        <!-- Search Domains -->
+                        <div class="grid grid-cols-3 items-center gap-4 text-xs">
+                            <label class="text-slate-300 font-medium text-right">Search Domains:</label>
+                            <div class="col-span-2">
+                                <input type="text" id="searchDomains" class="mac-input w-full font-mono" value="local, home.arpa" placeholder="e.g. localdomain">
+                            </div>
+                        </div>
+
+                        <!-- MAC Address Display -->
+                        <div class="grid grid-cols-3 items-center gap-4 text-xs">
+                            <label class="text-slate-400 font-medium text-right">Hardware MAC Address:</label>
+                            <div class="col-span-2">
+                                <span class="font-mono text-slate-400 bg-slate-950/40 px-2.5 py-1 rounded border border-white/5 inline-block">00:E0:4C:68:0A:DE</span>
+                            </div>
+                        </div>
+
+                        <!-- Save/Apply Bar -->
+                        <div class="flex items-center justify-end gap-3 pt-3 border-t border-white/10">
+                            <button onclick="revertChanges()" class="px-4 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-white/10 transition">Discard</button>
+                            <button onclick="applyNetworkSettings()" class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-500 text-white transition shadow-md flex items-center gap-1.5">
+                                <i class="fa-solid fa-check text-xs"></i>
+                                <span>Apply Settings</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: WI-FI PLACEHOLDER -->
+                <div id="tab-wifi" class="hidden space-y-4">
+                    <div class="bg-slate-800/40 border border-white/10 rounded-xl p-8 text-center space-y-3">
+                        <div class="w-12 h-12 bg-slate-700/50 rounded-full flex items-center justify-center mx-auto text-slate-400">
+                            <i class="fa-solid fa-wifi text-xl"></i>
+                        </div>
+                        <h3 class="text-base font-semibold text-slate-200">Wi-Fi Adapter (en0)</h3>
+                        <p class="text-xs text-slate-400 max-w-md mx-auto">Wi-Fi is currently turned off to prioritize high-speed wired USB Ethernet connection.</p>
+                        <button onclick="switchTab('ethernet')" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 rounded-md text-xs font-semibold text-white transition">Return to Ethernet Settings</button>
+                    </div>
+                </div>
+
+                <!-- TAB 3: THUNDERBOLT BRIDGE PLACEHOLDER -->
+                <div id="tab-thunderbolt" class="hidden space-y-4">
+                    <div class="bg-slate-800/40 border border-white/10 rounded-xl p-8 text-center space-y-3">
+                        <div class="w-12 h-12 bg-slate-700/50 rounded-full flex items-center justify-center mx-auto text-slate-400">
+                            <i class="fa-solid fa-bolt text-xl text-yellow-400"></i>
+                        </div>
+                        <h3 class="text-base font-semibold text-slate-200">Thunderbolt Bridge</h3>
+                        <p class="text-xs text-slate-400 max-w-md mx-auto">No peer-to-peer Thunderbolt host device detected on ports 1 through 4.</p>
+                    </div>
+                </div>
+
+                <!-- TAB 4: PING & TERMINAL TESTER -->
+                <div id="tab-ping" class="hidden space-y-5">
+                    <div class="bg-slate-800/40 border border-white/10 rounded-xl p-5 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="text-sm font-semibold text-slate-200">macOS Terminal — Network Utility Ping Tool</h3>
+                                <p class="text-xs text-slate-400">Simulate ICMP ping packets over current Ethernet interface to test connection health.</p>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="quickPingGateway()" class="px-2.5 py-1 text-xs bg-slate-700 hover:bg-slate-600 rounded border border-white/10 text-slate-200 transition">Ping Gateway</button>
+                                <button onclick="quickPingDNS()" class="px-2.5 py-1 text-xs bg-slate-700 hover:bg-slate-600 rounded border border-white/10 text-slate-200 transition">Ping Cloudflare (1.1.1.1)</button>
+                            </div>
+                        </div>
+
+                        <!-- Target Input Controls -->
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs text-slate-300 font-medium">Target Host / IP:</span>
+                            <input type="text" id="pingTargetInput" value="192.168.1.1" class="mac-input font-mono text-xs w-64" placeholder="192.168.1.1 or example.com">
+                            <button id="btnStartPing" onclick="togglePing()" class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-play text-xs"></i>
+                                <span>Start Ping</span>
+                            </button>
+                            <button onclick="clearTerminal()" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-white/10 transition">Clear</button>
+                        </div>
+
+                        <!-- Console Output Window -->
+                        <div class="bg-slate-950 border border-white/10 rounded-xl p-4 font-mono text-xs text-emerald-400 h-64 overflow-y-auto shadow-inner flex flex-col justify-between" id="terminalContainer">
+                            <div id="terminalLog" class="space-y-1">
+                                <div class="text-slate-500">Last login: Fri Sep 25 12:48:00 on ttys001</div>
+                                <div class="text-slate-300">macbook-pro:~ user$ ping test utility ready...</div>
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Ping Statistics Bar -->
+                        <div class="grid grid-cols-4 gap-3 text-center">
+                            <div class="bg-slate-900/60 p-2.5 rounded-lg border border-white/5">
+                                <div class="text-[10px] text-slate-400 uppercase font-medium">Packets Sent</div>
+                                <div id="statSent" class="text-base font-semibold font-mono text-slate-200">0</div>
+                            </div>
+                            <div class="bg-slate-900/60 p-2.5 rounded-lg border border-white/5">
+                                <div class="text-[10px] text-slate-400 uppercase font-medium">Packets Received</div>
+                                <div id="statRecv" class="text-base font-semibold font-mono text-emerald-400">0</div>
+                            </div>
+                            <div class="bg-slate-900/60 p-2.5 rounded-lg border border-white/5">
+                                <div class="text-[10px] text-slate-400 uppercase font-medium">Packet Loss</div>
+                                <div id="statLoss" class="text-base font-semibold font-mono text-slate-200">0%</div>
+                            </div>
+                            <div class="bg-slate-900/60 p-2.5 rounded-lg border border-white/5">
+                                <div class="text-[10px] text-slate-400 uppercase font-medium">Avg Latency</div>
+                                <div id="statAvgTime" class="text-base font-semibold font-mono text-blue-400">0.0 ms</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 5: LAN SPEED TEST SIMULATOR -->
+                <div id="tab-speedtest" class="hidden space-y-5">
+                    <div class="bg-slate-800/40 border border-white/10 rounded-xl p-6 space-y-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="text-base font-semibold text-slate-200">LAN Throughput & Bandwidth Meter</h3>
+                                <p class="text-xs text-slate-400">Simulate local network file transfer speeds over USB-C Ethernet (Cat6a / 2.5 Gbps Link).</p>
+                            </div>
+                            <button id="btnSpeedTest" onclick="startSpeedTest()" class="px-5 py-2 text-xs font-semibold rounded-lg bg-purple-600 hover:bg-purple-500 text-white transition shadow-md flex items-center gap-2">
+                                <i class="fa-solid fa-gauge-simple-high"></i>
+                                <span>Run LAN Bandwidth Test</span>
+                            </button>
+                        </div>
+
+                        <!-- Gauge + Realtime Graph Grid -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+                            
+                            <!-- Gauge Display -->
+                            <div class="bg-slate-950/60 border border-white/10 rounded-xl p-6 flex flex-col items-center justify-center relative overflow-hidden">
+                                <div class="text-xs font-medium text-slate-400 uppercase tracking-wider mb-2">Live Throughput</div>
+                                
+                                <div class="relative w-40 h-40 flex items-center justify-center">
+                                    <!-- Simple SVG Semi Arc -->
+                                    <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                                        <path class="text-slate-800" stroke-width="3" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                        <path id="gaugeArc" class="text-purple-500 stroke-current" stroke-linecap="round" stroke-width="3" stroke-dasharray="0, 100" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                    </svg>
+                                    <div class="absolute flex flex-col items-center">
+                                        <span id="speedValue" class="text-3xl font-extrabold font-mono text-white">0</span>
+                                        <span class="text-[10px] text-purple-300 uppercase font-semibold">Mbps</span>
+                                    </div>
+                                </div>
+
+                                <div class="mt-2 text-center text-xs text-slate-400">
+                                    Target negotiated link: <span class="text-slate-200 font-semibold">2,500 Mbps Full-Duplex</span>
+                                </div>
+                            </div>
+
+                            <!-- Live Throughput Chart -->
+                            <div class="md:col-span-2 bg-slate-950/60 border border-white/10 rounded-xl p-4 h-56 flex flex-col justify-between">
+                                <div class="flex justify-between items-center text-xs text-slate-400">
+                                    <span>Real-Time Bandwidth Stream</span>
+                                    <span id="speedTestStatus" class="text-purple-400 font-medium">Idle</span>
+                                </div>
+                                <div class="flex-1 relative w-full mt-2">
+                                    <canvas id="speedChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Summary Results Card -->
+                        <div class="grid grid-cols-3 gap-4 border-t border-white/10 pt-4 text-center">
+                            <div>
+                                <div class="text-[11px] text-slate-400">Download Rate</div>
+                                <div id="valDownload" class="text-lg font-bold font-mono text-purple-400">--</div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] text-slate-400">Upload Rate</div>
+                                <div id="valUpload" class="text-lg font-bold font-mono text-blue-400">--</div>
+                            </div>
+                            <div>
+                                <div class="text-[11px] text-slate-400">LAN Jitter</div>
+                                <div id="valJitter" class="text-lg font-bold font-mono text-emerald-400">--</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- macOS Bottom Action Strip -->
+        <div class="h-10 bg-slate-900/80 border-t border-white/10 px-5 flex items-center justify-between text-xs text-slate-400 select-none shrink-0">
+            <div class="flex items-center gap-2">
+                <span id="statusIndicatorText">Status: Cable Connected • DHCP Active</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <span>Interface: en5 (USB Ethernet)</span>
+                <button onclick="toast('Network diagnostic report saved to Desktop.')" class="hover:text-slate-200 transition">Diagnostics...</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Overlay -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-800/90 border border-white/15 text-slate-100 text-xs px-4 py-2.5 rounded-xl shadow-2xl backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2">
+        <i class="fa-solid fa-circle-info text-blue-400"></i>
+        <span id="toastMsg">Settings updated successfully.</span>
+    </div>
+
+    <script>
+        // State Management
+        const state = {
+            cableConnected: true,
+            mode: 'dhcp', // 'dhcp', 'dhcp-manual', 'manual'
+            ip: '192.168.1.105',
+            subnet: '255.255.255.0',
+            gateway: '192.168.1.1',
+            dns1: '1.1.1.1',
+            dns2: '8.8.8.8',
+            searchDomain: 'local',
+            pingActive: false,
+            pingTimer: null,
+            pingStats: { sent: 0, recv: 0, times: [] },
+            speedTestRunning: false,
+            speedChart: null
+        };
+
+        // Initialize App
+        window.onload = function() {
+            initSpeedChart();
+            updateUIState();
+        };
+
+        // Navigation Switcher
+        function switchTab(tabName) {
+            ['ethernet', 'wifi', 'thunderbolt', 'ping', 'speedtest'].forEach(t => {
+                const el = document.getElementById(`tab-${t}`);
+                const nav = document.getElementById(`nav-${t}`);
+                if (el) el.classList.add('hidden');
+                if (nav) nav.classList.remove('active', 'bg-white/10');
+            });
+
+            const activeTab = document.getElementById(`tab-${tabName}`);
+            const activeNav = document.getElementById(`nav-${tabName}`);
+            if (activeTab) activeTab.classList.remove('hidden');
+            if (activeNav) activeNav.classList.add('active', 'bg-white/10');
+        }
+
+        // Cable Plug/Unplug Simulator
+        function toggleCable() {
+            state.cableConnected = !state.cableConnected;
+            updateUIState();
+            toast(state.cableConnected ? 'Ethernet Cable Plugged In' : 'Ethernet Cable Unplugged');
+        }
+
+        function updateUIState() {
+            const btnCable = document.getElementById('btnCableState');
+            const cableIcon = document.getElementById('cableIcon');
+            const cableStatusText = document.getElementById('cableStatusText');
+            const badgeStatus = document.getElementById('badgeStatus');
+            const statusBadgeBg = document.getElementById('statusBadgeBg');
+            const statusBadgeIcon = document.getElementById('statusBadgeIcon');
+            const sidebarStatus = document.getElementById('sidebar-eth-status');
+            const dot = document.getElementById('dot-ethernet');
+            const desc = document.getElementById('statusDescription');
+            const bottomStatus = document.getElementById('statusIndicatorText');
+
+            if (state.cableConnected) {
+                // Connected State
+                btnCable.className = "px-3 py-1.5 rounded-md text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5 shadow-sm";
+                btnCable.innerHTML = `<i class="fa-solid fa-ethernet"></i><span>Plugged In</span>`;
+                
+                cableIcon.className = "fa-solid fa-plug text-emerald-400";
+                cableStatusText.innerText = "Cable Connected";
+                
+                badgeStatus.className = "px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+                badgeStatus.innerText = "Connected";
+
+                statusBadgeBg.className = "w-12 h-12 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400";
+                statusBadgeIcon.className = "fa-solid fa-network-wired text-xl";
+
+                sidebarStatus.innerText = "Connected";
+                sidebarStatus.className = "text-[10px] text-emerald-400 font-normal";
+                dot.className = "w-2 h-2 rounded-full bg-emerald-400 status-dot";
+
+                desc.innerHTML = `USB Ethernet is connected and has the IP address <span class="text-slate-200 font-mono font-medium">${state.ip}</span>.`;
+                bottomStatus.innerText = `Status: Connected • ${state.mode.toUpperCase()} Active`;
+            } else {
+                // Disconnected State
+                btnCable.className = "px-3 py-1.5 rounded-md text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition flex items-center gap-1.5 shadow-sm";
+                btnCable.innerHTML = `<i class="fa-solid fa-circle-xmark"></i><span>Unplugged</span>`;
+                
+                cableIcon.className = "fa-solid fa-plug-circle-xmark text-rose-400";
+                cableStatusText.innerText = "Cable Unplugged";
+
+                badgeStatus.className = "px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30";
+                badgeStatus.innerText = "Cable Unplugged";
+
+                statusBadgeBg.className = "w-12 h-12 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400";
+                statusBadgeIcon.className = "fa-solid fa-plug-circle-xmark text-xl";
+
+                sidebarStatus.innerText = "Cable Unplugged";
+                sidebarStatus.className = "text-[10px] text-rose-400 font-normal";
+                dot.className = "w-2 h-2 rounded-full bg-rose-500";
+
+                desc.innerHTML = `Ethernet cable is unplugged. Please check physical link connection.`;
+                bottomStatus.innerText = `Status: Network Cable Unplugged`;
+
+                if (state.pingActive) togglePing();
+            }
+
+            document.getElementById('summaryIp').innerText = state.ip;
+        }
+
+        // Mode change handler (DHCP vs Manual)
+        function handleModeChange() {
+            const mode = document.getElementById('ipv4Mode').value;
+            state.mode = mode;
+            const ipInput = document.getElementById('ipAddress');
+            const subnetInput = document.getElementById('subnetMask');
+            const routerInput = document.getElementById('routerGateway');
+            const renewBtn = document.getElementById('renewBtn');
+
+            if (mode === 'dhcp') {
+                ipInput.readOnly = true;
+                subnetInput.readOnly = true;
+                routerInput.readOnly = true;
+                ipInput.classList.add('opacity-70');
+                subnetInput.classList.add('opacity-70');
+                routerInput.classList.add('opacity-70');
+                renewBtn.style.display = 'inline-block';
+            } else if (mode === 'dhcp-manual') {
+                ipInput.readOnly = false;
+                subnetInput.readOnly = true;
+                routerInput.readOnly = true;
+                ipInput.classList.remove('opacity-70');
+                subnetInput.classList.add('opacity-70');
+                routerInput.classList.add('opacity-70');
+                renewBtn.style.display = 'none';
+            } else { // Manual
+                ipInput.readOnly = false;
+                subnetInput.readOnly = false;
+                routerInput.readOnly = false;
+                ipInput.classList.remove('opacity-70');
+                subnetInput.classList.remove('opacity-70');
+                routerInput.classList.remove('opacity-70');
+                renewBtn.style.display = 'none';
+            }
+        }
+
+        function renewDHCP() {
+            if (!state.cableConnected) {
+                toast('Cannot renew DHCP while cable is unplugged.');
+                return;
+            }
+            toast('Requesting new lease from DHCP Server...');
+            setTimeout(() => {
+                const randNum = Math.floor(Math.random() * 150) + 20;
+                state.ip = `192.168.1.${randNum}`;
+                document.getElementById('ipAddress').value = state.ip;
+                updateUIState();
+                toast(`New IP Allocated: ${state.ip}`);
+            }, 1000);
+        }
+
+        function applyNetworkSettings() {
+            state.ip = document.getElementById('ipAddress').value;
+            state.subnet = document.getElementById('subnetMask').value;
+            state.gateway = document.getElementById('routerGateway').value;
+            state.dns1 = document.getElementById('dns1').value;
+            state.dns2 = document.getElementById('dns2').value;
+            state.searchDomain = document.getElementById('searchDomains').value;
+
+            updateUIState();
+            toast('TCP/IP configuration updated successfully.');
+        }
+
+        function revertChanges() {
+            document.getElementById('ipAddress').value = state.ip;
+            document.getElementById('subnetMask').value = state.subnet;
+            document.getElementById('routerGateway').value = state.gateway;
+            document.getElementById('dns1').value = state.dns1;
+            document.getElementById('dns2').value = state.dns2;
+            document.getElementById('searchDomains').value = state.searchDomain;
+            toast('Reverted changes.');
+        }
+
+        function resetDefaults() {
+            document.getElementById('ipv4Mode').value = 'dhcp';
+            handleModeChange();
+            state.ip = '192.168.1.105';
+            state.subnet = '255.255.255.0';
+            state.gateway = '192.168.1.1';
+            state.dns1 = '1.1.1.1';
+            state.dns2 = '8.8.8.8';
+            revertChanges();
+            toast('Reset to default DHCP settings.');
+        }
+
+        // Ping Simulator Functions
+        function togglePing() {
+            if (!state.cableConnected && !state.pingActive) {
+                logTerminal(`ping: sendto: Network is unreachable (Cable unplugged)`, 'text-red-400');
+                return;
+            }
+
+            const btn = document.getElementById('btnStartPing');
+            const target = document.getElementById('pingTargetInput').value || '192.168.1.1';
+
+            if (state.pingActive) {
+                // Stop Ping
+                clearInterval(state.pingTimer);
+                state.pingActive = false;
+                btn.innerHTML = `<i class="fa-solid fa-play text-xs"></i><span>Start Ping</span>`;
+                btn.className = "px-4 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5";
+                logTerminal(`--- ${target} ping statistics ---`, 'text-slate-400');
+                const loss = Math.round(((state.pingStats.sent - state.pingStats.recv) / (state.pingStats.sent || 1)) * 100);
+                const avg = state.pingStats.times.length ? (state.pingStats.times.reduce((a,b)=>a+b,0)/state.pingStats.times.length).toFixed(2) : '0.00';
+                logTerminal(`${state.pingStats.sent} packets transmitted, ${state.pingStats.recv} packets received, ${loss}% packet loss`, 'text-slate-300');
+                logTerminal(`round-trip min/avg/max = ${(avg*0.8).toFixed(2)}/${avg}/${(avg*1.2).toFixed(2)} ms`, 'text-slate-300');
+            } else {
+                // Start Ping
+                state.pingActive = true;
+                state.pingStats = { sent: 0, recv: 0, times: [] };
+                btn.innerHTML = `<i class="fa-solid fa-square text-xs"></i><span>Stop Ping</span>`;
+                btn.className = "px-4 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 hover:bg-rose-500 text-white transition flex items-center gap-1.5";
+                logTerminal(`PING ${target} (${target}): 56 data bytes`, 'text-blue-400');
+
+                state.pingTimer = setInterval(() => {
+                    if (!state.cableConnected) {
+                        logTerminal(`Request timeout for icmp_seq ${state.pingStats.sent}`, 'text-rose-400');
+                        state.pingStats.sent++;
+                        updatePingStats();
+                        return;
+                    }
+
+                    state.pingStats.sent++;
+                    // Simulate fast low latency LAN
+                    const isLan = target.startsWith('192.168') || target.startsWith('10.');
+                    const baseTime = isLan ? (Math.random() * 0.8 + 0.2) : (Math.random() * 15 + 8);
+                    const time = parseFloat(baseTime.toFixed(2));
+                    
+                    state.pingStats.recv++;
+                    state.pingStats.times.push(time);
+
+                    logTerminal(`64 bytes from ${target}: icmp_seq=${state.pingStats.sent-1} ttl=64 time=${time} ms`, 'text-emerald-400');
+                    updatePingStats();
+                }, 1000);
+            }
+        }
+
+        function logTerminal(msg, colorClass = 'text-emerald-400') {
+            const container = document.getElementById('terminalLog');
+            const div = document.createElement('div');
+            div.className = colorClass;
+            div.innerText = msg;
+            container.appendChild(div);
+
+            const win = document.getElementById('terminalContainer');
+            win.scrollTop = win.scrollHeight;
+        }
+
+        function clearTerminal() {
+            document.getElementById('terminalLog').innerHTML = '';
+        }
+
+        function updatePingStats() {
+            document.getElementById('statSent').innerText = state.pingStats.sent;
+            document.getElementById('statRecv').innerText = state.pingStats.recv;
+            const loss = Math.round(((state.pingStats.sent - state.pingStats.recv) / (state.pingStats.sent || 1)) * 100);
+            document.getElementById('statLoss').innerText = `${loss}%`;
+            const avg = state.pingStats.times.length ? (state.pingStats.times.reduce((a,b)=>a+b,0)/state.pingStats.times.length).toFixed(1) : '0.0';
+            document.getElementById('statAvgTime').innerText = `${avg} ms`;
+        }
+
+        function quickPingGateway() {
+            document.getElementById('pingTargetInput').value = state.gateway;
+            if (state.pingActive) togglePing();
+            togglePing();
+        }
+
+        function quickPingDNS() {
+            document.getElementById('pingTargetInput').value = "1.1.1.1";
+            if (state.pingActive) togglePing();
+            togglePing();
+        }
+
+        // Speed Test Visualizer Logic
+        function initSpeedChart() {
+            const ctx = document.getElementById('speedChart').getContext('2d');
+            state.speedChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Array(20).fill(''),
+                    datasets: [{
+                        label: 'Throughput (Mbps)',
+                        data: Array(20).fill(0),
+                        borderColor: '#a855f7',
+                        borderWidth: 2,
+                        backgroundColor: 'rgba(168, 85, 247, 0.15)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { display: false },
+                        y: { 
+                            min: 0, 
+                            max: 2500,
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#94a3b8', font: { size: 10 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function startSpeedTest() {
+            if (state.speedTestRunning) return;
+            if (!state.cableConnected) {
+                toast('Cannot run bandwidth test without cable connection!');
+                return;
+            }
+
+            state.speedTestRunning = true;
+            const btn = document.getElementById('btnSpeedTest');
+            btn.classList.add('opacity-50', 'pointer-events-none');
+            document.getElementById('speedTestStatus').innerText = 'Testing Download LAN Bandwidth...';
+
+            let step = 0;
+            const totalSteps = 25;
+            const targetSpeed = 2350; // Near 2.5 Gbps capacity
+
+            const testInterval = setInterval(() => {
+                step++;
+                // Add natural variance
+                const currentVal = Math.min(targetSpeed, Math.floor((step / (totalSteps * 0.5)) * targetSpeed) + (Math.random() * 150 - 75));
+                
+                document.getElementById('speedValue').innerText = Math.max(0, currentVal);
+                
+                // Update Gauge arc (percentage of 2500)
+                const percentage = Math.min(100, (currentVal / 2500) * 100);
+                document.getElementById('gaugeArc').style.strokeDasharray = `${percentage}, 100`;
+
+                // Update Chart
+                state.speedChart.data.datasets[0].data.shift();
+                state.speedChart.data.datasets[0].data.push(currentVal);
+                state.speedChart.update('none');
+
+                if (step >= totalSteps) {
+                    clearInterval(testInterval);
+                    state.speedTestRunning = false;
+                    btn.classList.remove('opacity-50', 'pointer-events-none');
+                    document.getElementById('speedTestStatus').innerText = 'Test Complete';
+
+                    // Update metrics
+                    document.getElementById('valDownload').innerText = '2,382 Mbps';
+                    document.getElementById('valUpload').innerText = '2,340 Mbps';
+                    document.getElementById('valJitter').innerText = '0.4 ms';
+
+                    toast('LAN Bandwidth Test Completed: 2.38 Gbps throughput achieved.');
+                }
+            }, 120);
+        }
+
+        // Generic Toast Notification
+        function toast(message) {
+            const el = document.getElementById('toast');
+            document.getElementById('toastMsg').innerText = message;
+            el.classList.remove('opacity-0', 'pointer-events-none');
+            setTimeout(() => {
+                el.classList.add('opacity-0', 'pointer-events-none');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

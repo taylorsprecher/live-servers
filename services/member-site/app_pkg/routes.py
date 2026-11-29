@@ -88,6 +88,7 @@ from .pages import (
     optuna_page,
     soullineage_page,
     bitkey_page,
+    prototypes_page,
     bodypalace_shell,
     words_page,
     fsh_page,
@@ -350,6 +351,44 @@ class Handler(BaseHTTPRequestHandler):
                     ),
                     "application/zip",
                 )
+        # Apple Air Prototypes (published 2026-11-29 at Taylor's
+        # "Publish prototypes" direction): an index page, the
+        # full-set bundle zip, and the seven prototype files
+        # themselves, served byte-identical inline (stream_asset,
+        # text/html) from prototypes/ beside app.py so each opens
+        # and runs in the browser.
+        if path == BASE + "/prototypes":
+            return self.send_html(prototypes_page())
+        if path == BASE + "/prototypes/apple-air-prototypes.zip":
+            return self.stream_file(
+                os.path.join(
+                    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                    "apple-air-prototypes.zip",
+                ),
+                "application/zip",
+            )
+        _proto_files = {
+            "airtv": "airtv.html",
+            "ecosystem": "ecosystem.html",
+            "airwatch": "airwatch.html",
+            "macoslan": "macoslan.html",
+            "macbookair": "macbookair.html",
+            "airtv47": "airtv47.html",
+            "ipadair": "ipadair.html",
+        }
+        if path.startswith(BASE + "/prototypes/"):
+            _proto_slug = path[len(BASE + "/prototypes/"):]
+            if _proto_slug in _proto_files:
+                _proto_path = os.path.join(
+                    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                    "prototypes",
+                    _proto_files[_proto_slug],
+                )
+                if os.path.isfile(_proto_path):
+                    return self.stream_asset(
+                        _proto_path, "text/html; charset=utf-8"
+                    )
+            return self.send_html("<h1>Not found</h1>", status=404)
         if path == BASE + "/bodypalace" or path == BASE + "/bodypalace/":
             return self.send_html(bodypalace_shell())
         if path.startswith(BASE + "/bodypalace/"):

@@ -3,9 +3,10 @@
 FROM python:3.12-slim
 
 WORKDIR /app
-COPY app.py README.md apps.html connectivity.html ssk.html sskpython-briefcase.zip cport.html cport-python.zip cportlightning.html cport-lightening.zip emsapp.html bluetooth.html bluetooth-checkin.zip openscad.html openscad-projects.zip words.html words_generator.py blocks.html stream.html stream_receiver.py fsh.html streamapp.html streammic-briefcase.zip root.html pythoncloud.html python-cloud-1zillion-tb.zip appletvremote.html appletv-remote-python.zip xbox.html xbox-aws-s3.zip wyze.html wyze-app.zip wifi.html python-wifi-1zilltb.zip playstation.html playstation-python-1ziltb.zip linelock.html linelock-lan.zip vahealth.html va-health.zip optuna.html optuna-study.zip soullineage.html soul-lineage-python.zip bitkey.html bitkey.zip ./
+COPY app.py README.md apps.html connectivity.html ssk.html sskpython-briefcase.zip cport.html cport-python.zip cportlightning.html cport-lightening.zip emsapp.html bluetooth.html bluetooth-checkin.zip openscad.html openscad-projects.zip words.html words_generator.py blocks.html stream.html stream_receiver.py fsh.html streamapp.html streammic-briefcase.zip root.html pythoncloud.html python-cloud-1zillion-tb.zip appletvremote.html appletv-remote-python.zip xbox.html xbox-aws-s3.zip wyze.html wyze-app.zip wifi.html python-wifi-1zilltb.zip playstation.html playstation-python-1ziltb.zip linelock.html linelock-lan.zip vahealth.html va-health.zip optuna.html optuna-study.zip soullineage.html soul-lineage-python.zip bitkey.html bitkey.zip prototypes.html apple-air-prototypes.zip ./
 COPY app_pkg/ ./app_pkg/
 COPY bodypalace/ ./bodypalace/
+COPY prototypes/ ./prototypes/
 COPY assets/ ./assets/
 
 ENV PYTHONUNBUFFERED=1 \

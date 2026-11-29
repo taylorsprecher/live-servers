@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apple Air Ecosystem - Interactive Showcase</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@300;400;500;600;700&family=SF+Pro+Text:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        apple: {
+                            bg: '#000000',
+                            card: 'rgba(28, 28, 30, 0.65)',
+                            glass: 'rgba(255, 255, 255, 0.08)',
+                            glassBorder: 'rgba(255, 255, 255, 0.15)',
+                            accent: '#2997ff',
+                            purple: '#af52de',
+                            green: '#30d158',
+                            orange: '#ff9f0a',
+                            subtext: '#86868b'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['SF Pro Display', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #000;
+            color: #f5f5f7;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .glass-panel {
+            background: rgba(20, 20, 25, 0.6);
+            backdrop-filter: blur(25px) saturate(190%);
+            -webkit-backdrop-filter: blur(25px) saturate(190%);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+        .glass-button {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .glass-button:hover {
+            background: rgba(255, 255, 255, 0.18);
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-1px);
+        }
+        .glass-button.active {
+            background: rgba(41, 151, 255, 0.25);
+            border-color: #2997ff;
+            box-shadow: 0 0 15px rgba(41, 151, 255, 0.4);
+        }
+        .glow-ring {
+            box-shadow: 0 0 12px rgba(41, 151, 255, 0.6), inset 0 0 8px rgba(41, 151, 255, 0.4);
+        }
+        .glow-ring-green {
+            box-shadow: 0 0 12px rgba(48, 209, 88, 0.6), inset 0 0 8px rgba(48, 209, 88, 0.4);
+        }
+        /* Custom scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.2);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.2);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.4);
+        }
+        
+        .tab-btn.active {
+            color: #fff;
+            border-bottom: 2px solid #2997ff;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col font-sans antialiased overflow-hidden">
+
+    <header class="h-14 border-b border-white/10 px-6 flex items-center justify-between glass-panel z-30 shrink-0">
+        <div class="flex items-center space-x-3">
+            <i class="fa-brands fa-apple text-2xl text-white"></i>
+            <span class="font-semibold text-lg tracking-tight text-white/90">Air Ecosystem <span class="text-xs px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30">M4 Ultra Concept</span></span>
+        </div>
+
+        <nav class="flex items-center bg-black/40 p-1 rounded-full border border-white/10">
+            <button id="nav-3d" onclick="switchView('3d')" class="px-4 py-1.5 rounded-full text-xs font-medium transition-all bg-white/20 text-white shadow-sm">
+                <i class="fa-solid fa-cube mr-1.5"></i> 3D Hardware Studio
+            </button>
+            <button id="nav-os" onclick="switchView('os')" class="px-4 py-1.5 rounded-full text-xs font-medium text-white/60 hover:text-white transition-all">
+                <i class="fa-solid fa-desktop mr-1.5"></i> AirOS Display Mode
+            </button>
+            <button id="nav-specs" onclick="switchView('specs')" class="px-4 py-1.5 rounded-full text-xs font-medium text-white/60 hover:text-white transition-all">
+                <i class="fa-solid fa-microchip mr-1.5"></i> Ecosystem Specs
+            </button>
+        </nav>
+
+        <div class="flex items-center space-x-4 text-xs">
+            <button id="audio-toggle" onclick="toggleAudio()" class="flex items-center space-x-2 text-white/70 hover:text-white bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg border border-white/10 transition">
+                <i id="audio-icon" class="fa-solid fa-volume-high text-blue-400"></i>
+                <span>Spatial Sound</span>
+            </button>
+            <div class="flex items-center space-x-2 text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-full border border-emerald-500/20">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span class="font-medium text-[11px] tracking-wide">ECOSYSTEM SYNCED</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN INTERFACE CONTAINER -->
+    <main class="flex-1 relative overflow-hidden flex">
+
+        <section id="view-3d" class="absolute inset-0 flex flex-col lg:flex-row transition-opacity duration-500 z-10">
+            <!-- 3D Canvas Area -->
+            <div class="relative flex-1 h-full bg-gradient-to-b from-gray-950 via-black to-gray-900">
+                <canvas id="three-canvas" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+                
+                <!-- 3D Floating Controls Overlay -->
+                <div class="absolute top-6 left-6 flex flex-col space-y-2 z-20">
+                    <div class="text-xs uppercase tracking-widest text-apple-subtext font-bold mb-1">Ecosystem Controls</div>
+                    <button onclick="setDockedState(!isDocked)" id="btn-dock" class="glass-button px-4 py-2.5 rounded-xl text-xs font-medium text-white flex items-center space-x-2">
+                        <i class="fa-solid fa-magnet text-purple-400"></i>
+                        <span id="txt-dock">Dock Puck & Drive</span>
+                    </button>
+                    <button onclick="toggleCableConnection()" id="btn-cable" class="glass-button px-4 py-2.5 rounded-xl text-xs font-medium text-white flex items-center space-x-2">
+                        <i class="fa-solid fa-bolt text-blue-400"></i>
+                        <span id="txt-cable">Link Mode: Optical Fiber</span>
+                    </button>
+                    <button onclick="resetCamera()" class="glass-button px-4 py-2.5 rounded-xl text-xs font-medium text-white flex items-center space-x-2">
+                        <i class="fa-solid fa-arrows-to-circle text-emerald-400"></i>
+                        <span>Reset View</span>
+                    </button>
+                </div>
+
+                <!-- Camera Focus Quick Targets -->
+                <div class="absolute bottom-6 left-1/2 -translate-x-1/2 glass-panel px-4 py-2 rounded-2xl flex items-center space-x-3 z-20">
+                    <span class="text-xs text-white/50 font-medium mr-1">Camera Focus:</span>
+                    <button onclick="focusComponent('all')" class="text-xs px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-medium transition">Overview</button>
+                    <button onclick="focusComponent('monitor')" class="text-xs px-3 py-1 rounded-lg bg-white/5 hover:bg-white/20 text-white/80 transition">Air Display</button>
+                    <button onclick="focusComponent('computer')" class="text-xs px-3 py-1 rounded-lg bg-white/5 hover:bg-white/20 text-white/80 transition">Air Computer</button>
+                    <button onclick="focusComponent('drive')" class="text-xs px-3 py-1 rounded-lg bg-white/5 hover:bg-white/20 text-white/80 transition">Air Drive</button>
+                </div>
+
+                <!-- Dynamic Component Tooltip overlay on hover/click -->
+                <div id="canvas-tooltip" class="absolute pointer-events-none opacity-0 transition-opacity duration-300 glass-panel px-3 py-2 rounded-xl text-xs text-white z-30">
+                    <div id="tooltip-title" class="font-bold text-blue-400"></div>
+                    <div id="tooltip-desc" class="text-white/70 text-[11px]"></div>
+                </div>
+            </div>
+
+            <!-- Side Interactive Panel (Quick Component Switcher) -->
+            <div class="w-full lg:w-96 border-l border-white/10 glass-panel flex flex-col p-6 space-y-6 overflow-y-auto shrink-0 z-20">
+                <div>
+                    <h2 class="text-xl font-bold tracking-tight text-white mb-1">Modular Ecosystem</h2>
+                    <p class="text-xs text-apple-subtext">Click components below to inspect optical interconnect and hardware synergy.</p>
+                </div>
+
+                <!-- Component Cards List -->
+                <div class="space-y-4">
+                    <!-- Monitor Card -->
+                    <div onclick="focusComponent('monitor')" class="p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 cursor-pointer transition group">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center">
+                                    <i class="fa-solid fa-tv"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-sm font-semibold text-white">Apple Air Display</h3>
+                                    <span class="text-[10px] text-emerald-400 font-mono">8K OLED • 120Hz</span>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-xs text-white/30 group-hover:text-white transition"></i>
+                        </div>
+                        <p class="text-xs text-white/60 line-clamp-2">47-inch spatial glass monitor featuring acoustic glass transducers and built-in UWB beamforming receiver.</p>
+                    </div>
+
+                    <!-- Puck Computer Card -->
+                    <div onclick="focusComponent('computer')" class="p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 cursor-pointer transition group">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center">
+                                    <i class="fa-solid fa-compact-disc"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-sm font-semibold text-white">Apple Air Computer</h3>
+                                    <span class="text-[10px] text-purple-400 font-mono">M4 Max • Fanless Puck</span>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-xs text-white/30 group-hover:text-white transition"></i>
+                        </div>
+                        <p class="text-xs text-white/60 line-clamp-2">Ultra-compact puck-shaped workstation. Passive vapor-chamber cooling, optical high-speed bus, and MagSafe power ring.</p>
+                    </div>
+
+                    <!-- Drive Card -->
+                    <div onclick="focusComponent('drive')" class="p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 cursor-pointer transition group">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-8 h-8 rounded-lg bg-orange-500/20 text-orange-400 flex items-center justify-center">
+                                    <i class="fa-solid fa-hard-drive"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-sm font-semibold text-white">Apple Air Drive</h3>
+                                    <span class="text-[10px] text-orange-400 font-mono">8TB NVMe • Magnetic Stack</span>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-xs text-white/30 group-hover:text-white transition"></i>
+                        </div>
+                        <p class="text-xs text-white/60 line-clamp-2">High-speed modular storage disk. Magnetic stack interface automatically pairs with Air Computer up to 14.8 GB/s.</p>
+                    </div>
+                </div>
+
+                <!-- Live Status Widget -->
+                <div class="mt-auto pt-4 border-t border-white/10 space-y-3">
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="text-apple-subtext">Optical Bus Link Status</span>
+                        <span id="link-status-badge" class="text-emerald-400 font-medium">100 Gbps Active</span>
+                    </div>
+                    <div class="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
+                        <div id="bus-activity-bar" class="bg-blue-500 h-full w-3/4 animate-pulse"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-os" class="absolute inset-0 transition-opacity duration-500 opacity-0 pointer-events-none z-10 p-6 flex flex-col items-center justify-center bg-black/95">
+            <!-- Simulated 47" Air Display Frame -->
+            <div class="w-full max-w-6xl h-full max-h-[85vh] rounded-3xl border border-white/20 shadow-2xl relative flex flex-col overflow-hidden bg-gradient-to-br from-slate-900 via-indigo-950 to-black">
+                
+                <!-- Display Bezel & Top Status Bar -->
+                <div class="h-8 bg-black/40 backdrop-blur-md border-b border-white/10 px-6 flex items-center justify-between text-xs text-white/70">
+                    <div class="flex items-center space-x-4">
+                        <span class="font-bold text-white tracking-wide">AirOS 2.0</span>
+                        <span class="text-white/40">|</span>
+                        <span>47" Spatial Retina OLED (7680 x 4320)</span>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <span id="os-connection-tag" class="text-blue-400 flex items-center space-x-1.5">
+                            <i class="fa-solid fa-bolt text-[10px]"></i>
+                            <span>Optical Direct Bus</span>
+                        </span>
+                        <span>120Hz ProMotion</span>
+                        <span id="clock-display" class="font-mono text-white">10:42 AM</span>
+                    </div>
+                </div>
+
+                <!-- Desktop Wallpaper Workspace Area -->
+                <div class="flex-1 relative p-8 flex flex-col justify-between overflow-hidden">
+                    
+                    <!-- Background Floating Ambient Orbs -->
+                    <div class="absolute -top-32 -left-32 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl pointer-events-none"></div>
+                    <div class="absolute -bottom-32 -right-32 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+                    <!-- System Monitor Overlay (Live Hardware Telemetry) -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 relative z-10">
+                        <!-- CPU/GPU M4 Max Card -->
+                        <div class="glass-panel p-5 rounded-2xl space-y-4">
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center space-x-2">
+                                    <i class="fa-solid fa-microchip text-purple-400"></i>
+                                    <h4 class="font-semibold text-sm text-white">Apple Air Computer (M4 Max)</h4>
+                                </div>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 font-mono">38°C</span>
+                            </div>
+                            <div class="space-y-2">
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-apple-subtext">16-Core CPU Load</span>
+                                    <span id="cpu-load-text" class="text-white font-mono">24%</span>
+                                </div>
+                                <div class="w-full bg-white/10 h-2 rounded-full overflow-hidden">
+                                    <div id="cpu-load-bar" class="bg-gradient-to-r from-blue-500 to-purple-500 h-full w-[24%] transition-all duration-500"></div>
+                                </div>
+                            </div>
+                            <div class="space-y-2">
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-apple-subtext">40-Core GPU Load</span>
+                                    <span id="gpu-load-text" class="text-white font-mono">41%</span>
+                                </div>
+                                <div class="w-full bg-white/10 h-2 rounded-full overflow-hidden">
+                                    <div id="gpu-load-bar" class="bg-gradient-to-r from-purple-500 to-pink-500 h-full w-[41%] transition-all duration-500"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SSD Air Drive Storage Card -->
+                        <div class="glass-panel p-5 rounded-2xl space-y-4">
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center space-x-2">
+                                    <i class="fa-solid fa-database text-orange-400"></i>
+                                    <h4 class="font-semibold text-sm text-white">Apple Air Drive (8TB SSD)</h4>
+                                </div>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 font-mono">READY</span>
+                            </div>
+                            <div class="space-y-2">
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-apple-subtext">Read / Write IOPS</span>
+                                    <span id="iops-text" class="text-white font-mono">14.2 GB/s</span>
+                                </div>
+                                <div class="w-full bg-white/10 h-2 rounded-full overflow-hidden">
+                                    <div id="iops-bar" class="bg-gradient-to-r from-orange-500 to-yellow-400 h-full w-[88%] transition-all duration-300"></div>
+                                </div>
+                            </div>
+                            <div class="flex justify-between text-xs pt-1 border-t border-white/10 text-white/70">
+                                <span>Used: 2.1 TB</span>
+                                <span>Available: 5.9 TB</span>
+                            </div>
+                        </div>
+
+                        <!-- Connectivity & Spatial Audio Card -->
+                        <div class="glass-panel p-5 rounded-2xl space-y-4 flex flex-col justify-between">
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center space-x-2">
+                                    <i class="fa-solid fa-wifi text-emerald-400"></i>
+                                    <h4 class="font-semibold text-sm text-white">Interconnect Mode</h4>
+                                </div>
+                                <span id="os-mode-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono">OPTICAL</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="setOSConnection('optical')" class="glass-button p-2 rounded-xl text-left text-xs space-y-1">
+                                    <div class="font-semibold text-white">Optical Link</div>
+                                    <div class="text-[10px] text-white/50">Zero Latency • 100Gbps</div>
+                                </button>
+                                <button onclick="setOSConnection('uwb')" class="glass-button p-2 rounded-xl text-left text-xs space-y-1">
+                                    <div class="font-semibold text-white">AirPlay UWB</div>
+                                    <div class="text-[10px] text-white/50">Spatial Wireless 60GHz</div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Center Spatial Cinema / App Demo Workspace -->
+                    <div class="my-auto flex items-center justify-center relative">
+                        <div class="glass-panel p-6 rounded-3xl max-w-xl w-full text-center space-y-4 border border-blue-500/30">
+                            <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-blue-500 to-purple-600 mx-auto flex items-center justify-center text-2xl text-white shadow-lg shadow-blue-500/30">
+                                <i class="fa-solid fa-film"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-white">Spatial Cinema Workstation Mode</h3>
+                                <p class="text-xs text-white/70 mt-1">Render 8K Spatial Video directly from the Air Computer while streaming raw ProRes 822 footage from the stacked Air Drive.</p>
+                            </div>
+                            <div class="flex items-center justify-center space-x-3 pt-2">
+                                <button onclick="triggerSound('click')" class="glass-button px-5 py-2 rounded-xl text-xs font-semibold text-white hover:bg-blue-600 transition">Launch Final Cut Pro X</button>
+                                <button onclick="triggerSound('dock')" class="glass-button px-5 py-2 rounded-xl text-xs font-semibold text-white/80 hover:text-white transition">Spatial Audio Calibration</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- visionOS Dock -->
+                    <div class="mx-auto glass-panel px-6 py-3 rounded-full flex items-center space-x-6 relative z-20 shadow-2xl border border-white/20">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-blue-400 flex items-center justify-center text-white text-lg hover:scale-110 transition cursor-pointer" title="Finder">
+                            <i class="fa-solid fa-folder"></i>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-500 flex items-center justify-center text-white text-lg hover:scale-110 transition cursor-pointer" title="Final Cut Pro">
+                            <i class="fa-solid fa-video"></i>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center text-white text-lg hover:scale-110 transition cursor-pointer" title="Logic Pro Spatial">
+                            <i class="fa-solid fa-sliders"></i>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-orange-500 to-amber-400 flex items-center justify-center text-white text-lg hover:scale-110 transition cursor-pointer" title="Drive Storage">
+                            <i class="fa-solid fa-server"></i>
+                        </div>
+                        <div class="w-px h-6 bg-white/20"></div>
+                        <div class="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-lg hover:scale-110 transition cursor-pointer" title="Settings">
+                            <i class="fa-solid fa-gear"></i>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <section id="view-specs" class="absolute inset-0 transition-opacity duration-500 opacity-0 pointer-events-none z-10 p-8 overflow-y-auto bg-black">
+            <div class="max-w-6xl mx-auto space-y-12 pb-16">
+                
+                <!-- Section Header -->
+                <div class="text-center space-y-3 max-w-2xl mx-auto">
+                    <span class="text-xs uppercase tracking-widest text-blue-400 font-bold">Modular Architecture</span>
+                    <h2 class="text-3xl md:text-4xl font-bold text-white tracking-tight">Apple Air Ecosystem Hardware Specs</h2>
+                    <p class="text-sm text-apple-subtext">Engineered around photonics interconnects, extreme high-density silicon, and magnetic optical docking.</p>
+                </div>
+
+                <!-- 3 Detailed Product Specs Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+
+                    <!-- Monitor Specs -->
+                    <div class="glass-panel rounded-3xl p-6 border border-white/10 hover:border-blue-500/50 transition flex flex-col justify-between space-y-6">
+                        <div>
+                            <div class="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/30 text-blue-400 flex items-center justify-center text-xl mb-4">
+                                <i class="fa-solid fa-tv"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-white">Apple Air Display</h3>
+                            <p class="text-xs text-apple-subtext mt-1">47-inch 8K Spatial Glass Monitor</p>
+
+                            <ul class="mt-6 space-y-3 text-xs text-white/80">
+                                <li class="flex justify-between border-b border-white/10 pb-2">
+                                    <span class="text-apple-subtext">Panel Type</span>
+                                    <span class="font-medium text-white">Tandem OLED Spatial</span>
+                                </li>
+                                <li class="flex justify-between border-b border-white/10 pb-2">
+                                    <span class="text-apple-subtext">Resolution</span>
+                                    <span class="font-medium text-white">7680 x 4320 (8K Ultra)</span>
+                                </li>
+                                <li class="flex justify-between border-b border-white/10 pb-2">
+                                    <span class="text-apple-subtext">Audio Engine</span>
+                                    <span class="font-medium text-white">8 Direct-Drive Transducers</span>
+                                </li>
+                                <li class="flex justify-between border-b border-white/10 pb-2">
+                                    <span class="text-apple-subtext">Peak Brightness</span>
+                                    <span class="font-medium text-white">3000 nits XDR</span>
+                                </li>
+                                <li class="flex justify-between border-b border-white/10 pb-2">
+                                    <span class="text-apple-subtext">Stand Design</span>
+                                    <span class="font-medium text-white">Monolithic Cast Glass</span>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-[11px] text-blue-300">
+                            Includes integrated Ultra-Wideband 3 (UWB) receiver for zero-latency wireless spatial display transmission.
+                        </div>
+                    </div>
+
+                    <!-- Computer Specs -->
+                    <div class="glass-panel rounded-3xl p-6 border border-white/10 hover:border-purple-500/50 transition flex flex-col justify-between space-y-6">
+                        <div>
+                            <div class="w-12 h-12 rounded-2xl bg-purple-500/10 border border-purple-500/30 text-purple-400 flex items-center justify-center text-xl mb-4">
+                                <i class="fa-solid fa-compact-disc"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-white">Apple Air Computer</h3>
+                            <p class="text-xs text-apple-subtext mt-1">Compact Puck Workstation Core</p>
+
+                            <ul class="mt-6 space-y-3 text-xs text-white/80">
+                                <li class="flex justify-between border-b border-white/10 pb-2">
+                                    <span class="text-apple-subtext">Processor</span>
+                                    <span class="font-medium text-white">Apple M4 Max / Ultra</span>
+                                </li>
+                                <li class="flex justify-between border-b border-white/10 pb-2">
+                                    <span class="text-apple-subtext">Thermal Design</span>
+                                    <span class="font-medium text-white">Passive Vapor Chamber</span>
+                                </li>
+                                <li class="flex justify-between border-b border-white/10 pb-2">
+                                    <span class="text-apple-subtext">Interconnect</span>
+                                    <span class="font-medium text-white">MagSafe Optical Bus (100Gbps)</span>
+                                </li>
+                                <li class="flex justify-between border-b border-white/10 pb-2">
+                                    <span class="text-apple-subtext">Unified Memory</span>
+                                    <span class="font-medium text-white">Up to 128GB LPDDR5X</span>
+                                </li>
+                                <li class="flex justify-between border-b border-white/10 pb-2">
+                                    <span class="text-apple-subtext">Form Factor</span>
+                                    <span class="font-medium text-white">Precision Machined Titanium Puck</span>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="p-3 rounded-xl bg-purple-500/10 border border-purple-500/20 text-[11px] text-purple-300">
+                            Features top & bottom optical magnetic contact rings allowing multi-device stacked expansion without wires.
+                        </div>
+                    </div>
+
+                    <!-- Hard Drive Specs -->
+                    <div class="glass-panel rounded-3xl p-6 border border-white/10 hover:border-orange-500/50 transition flex flex-col justify-between space-y-6">
+                        <div>
+                            <div class="w-12 h-12 rounded-2xl bg-orange-500/10 border border-orange-500/30 text-orange-400 flex items-center justify-center text-xl mb-4">
+                                <i class="fa-solid fa-hard-drive"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-white">Apple Air Drive</h3>
+                            <p class="text-xs text-apple-subtext mt-1">Stackable NVMe Expansion Storage</p>
+
+                            <ul class="mt-6 space-y-3 text-xs text-white/80">
+                                <li class="flex justify-between border-b border-white/10 pb-2">
+                                    <span class="text-apple-subtext">Storage Capacities</span>
+                                    <span class="font-medium text-white">2TB / 4TB / 8TB NVMe</span>
+                                </li>
+                                <li class="flex justify-between border-b border-white/10 pb-2">
+                                    <span class="text-apple-subtext">Max Bandwidth</span>
+                                    <span class="font-medium text-white">14.8 GB/s Read & Write</span>
+                                </li>
+                                <li class="flex justify-between border-b border-white/10 pb-2">
+                                    <span class="text-apple-subtext">Status Indicator</span>
+                                    <span class="font-medium text-white">360° Glass LED Light Ring</span>
+                                </li>
+                                <li class="flex justify-between border-b border-white/10 pb-2">
+                                    <span class="text-apple-subtext">Daisy Chaining</span>
+                                    <span class="font-medium text-white">Stack up to 4 Air Drives</span>
+                                </li>
+                                <li class="flex justify-between border-b border-white/10 pb-2">
+                                    <span class="text-apple-subtext">Security</span>
+                                    <span class="font-medium text-white">Secure Enclave Hardware Encryption</span>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="p-3 rounded-xl bg-orange-500/10 border border-orange-500/20 text-[11px] text-orange-300">
+                            Zero-configuration instant pairing via bottom optical connector ring on the Apple Air Computer.
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // Web Audio API Sound Generator for Spatial Audio FX
+        let audioCtx = null;
+        let audioEnabled = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function triggerSound(type) {
+            if (!audioEnabled) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'click') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800, now);
+                osc.frequency.exponentialRampToValueAtTime(400, now + 0.05);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                osc.start(now);
+                osc.stop(now + 0.05);
+            } else if (type === 'dock') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(120, now);
+                osc.frequency.exponentialRampToValueAtTime(320, now + 0.15);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+                osc.start(now);
+                osc.stop(now + 0.18);
+            } else if (type === 'toggle') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(520, now);
+                osc.frequency.setValueAtTime(680, now + 0.04);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                osc.start(now);
+                osc.stop(now + 0.08);
+            }
+        }
+
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            const icon = document.getElementById('audio-icon');
+            if (audioEnabled) {
+                icon.className = 'fa-solid fa-volume-high text-blue-400';
+            } else {
+                icon.className = 'fa-solid fa-volume-xmark text-white/40';
+            }
+        }
+
+        // Navigation Switching
+        function switchView(viewName) {
+            triggerSound('click');
+            const views = ['3d', 'os', 'specs'];
+            views.forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                const navBtn = document.getElementById(`nav-${v}`);
+
+                if (v === viewName) {
+                    el.classList.remove('opacity-0', 'pointer-events-none');
+                    el.classList.add('opacity-100');
+                    navBtn.className = 'px-4 py-1.5 rounded-full text-xs font-medium transition-all bg-white/20 text-white shadow-sm';
+                } else {
+                    el.classList.add('opacity-0', 'pointer-events-none');
+                    el.classList.remove('opacity-100');
+                    navBtn.className = 'px-4 py-1.5 rounded-full text-xs font-medium text-white/60 hover:text-white transition-all';
+                }
+            });
+        }
+    </script>
+
+    <script>
+        let scene, camera, renderer, controls;
+        let monitorGroup, computerGroup, driveGroup, cableMesh;
+        let isDocked = false;
+        let isCableConnected = true;
+
+        // Target positions for animations
+        const PUCK_UNDOCKED_POS = new THREE.Vector3(-2.8, 0, 0);
+        const PUCK_DOCKED_POS = new THREE.Vector3(2.5, -0.65, 0);
+        const DRIVE_UNDOCKED_POS = new THREE.Vector3(-2.8, -0.7, 1.8);
+        const DRIVE_DOCKED_POS = new THREE.Vector3(2.5, -1.05, 0);
+
+        function init3D() {
+            const canvas = document.getElementById('three-canvas');
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x050508, 0.035);
+
+            camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
+            camera.position.set(0, 2, 7.5);
+
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+            renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.maxPolarAngle = Math.PI / 2 - 0.02; // Don't go below floor
+            controls.minDistance = 3;
+            controls.maxDistance = 14;
+
+            // Lights
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+            dirLight.position.set(5, 10, 7);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 2048;
+            dirLight.shadow.mapSize.height = 2048;
+            scene.add(dirLight);
+
+            const blueGlowLight = new THREE.PointLight(0x2997ff, 2, 8);
+            blueGlowLight.position.set(0, -0.5, 1);
+            scene.add(blueGlowLight);
+
+            // Ground Reflective Plane
+            const planeGeo = new THREE.PlaneGeometry(30, 30);
+            const planeMat = new THREE.MeshStandardMaterial({ 
+                color: 0x08080c, 
+                roughness: 0.4, 
+                metalness: 0.8 
+            });
+            const plane = new THREE.Mesh(planeGeo, planeMat);
+            plane.rotation.x = -Math.PI / 2;
+            plane.position.y = -1.5;
+            plane.receiveShadow = true;
+            scene.add(plane);
+
+            // Build Models
+            createMonitorModel();
+            createComputerModel();
+            createDriveModel();
+            createCableConnection();
+
+            // Window Resize Handler
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function createMonitorModel() {
+            monitorGroup = new THREE.Group();
+
+            // Glass Stand Base
+            const baseGeo = new THREE.CylinderGeometry(1.2, 1.4, 0.08, 64);
+            const glassMat = new THREE.MeshPhysicalMaterial({
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.45,
+                roughness: 0.1,
+                transmission: 0.9,
+                thickness: 0.5
+            });
+            const base = new THREE.Mesh(baseGeo, glassMat);
+            base.position.y = -1.45;
+            base.castShadow = true;
+            base.receiveShadow = true;
+            monitorGroup.add(base);
+
+            // Stand Arm
+            const armGeo = new THREE.BoxGeometry(0.25, 2.2, 0.1);
+            const metalMat = new THREE.MeshStandardMaterial({ color: 0xe0e0e5, metalness: 0.9, roughness: 0.2 });
+            const arm = new THREE.Mesh(armGeo, metalMat);
+            arm.position.set(0, -0.4, -0.4);
+            arm.rotation.x = -0.1;
+            monitorGroup.add(arm);
+
+            // Ultra-Thin 47" Screen Display (Thin Frame)
+            const displayFrameGeo = new THREE.BoxGeometry(4.8, 2.7, 0.06);
+            const frameMat = new THREE.MeshStandardMaterial({ color: 0x111115, metalness: 0.95, roughness: 0.1 });
+            const displayFrame = new THREE.Mesh(displayFrameGeo, frameMat);
+            displayFrame.position.set(0, 0.8, 0);
+            displayFrame.castShadow = true;
+
+            // OLED Screen Surface with Apple AirOS Wallpaper texture dynamic canvas
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024;
+            canvas.height = 576;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 1024, 576);
+            grad.addColorStop(0, '#0a0a23');
+            grad.addColorStop(0.5, '#1e1b4b');
+            grad.addColorStop(1, '#020617');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 1024, 576);
+
+            // Apple Logo on Screen background preview
+            ctx.fillStyle = 'rgba(255,255,255,0.15)';
+            ctx.font = 'bold 120px SF Pro Display';
+            ctx.textAlign = 'center';
+            ctx.fillText(' AirOS', 512, 320);
+
+            const screenTexture = new THREE.CanvasTexture(canvas);
+            const screenMat = new THREE.MeshBasicMaterial({ map: screenTexture });
+            const screenGeo = new THREE.PlaneGeometry(4.7, 2.6);
+            const screen = new THREE.Mesh(screenGeo, screenMat);
+            screen.position.set(0, 0.8, 0.032);
+
+            monitorGroup.add(displayFrame);
+            monitorGroup.add(screen);
+
+            scene.add(monitorGroup);
+        }
+
+        function createComputerModel() {
+            computerGroup = new THREE.Group();
+
+            // Puck Main Body
+            const bodyGeo = new THREE.CylinderGeometry(0.65, 0.65, 0.35, 64);
+            const puckMat = new THREE.MeshStandardMaterial({ color: 0x222228, metalness: 0.9, roughness: 0.25 });
+            const body = new THREE.Mesh(bodyGeo, puckMat);
+            body.castShadow = true;
+            computerGroup.add(body);
+
+            // Apple Logo top
+            const logoGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.01, 32);
+            const logoMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1.0, roughness: 0.1 });
+            const logo = new THREE.Mesh(logoGeo, logoMat);
+            logo.position.y = 0.18;
+            computerGroup.add(logo);
+
+            // Status LED Glowing Ring
+            const ringGeo = new THREE.TorusGeometry(0.63, 0.012, 16, 64);
+            const ringMat = new THREE.MeshBasicMaterial({ color: 0x2997ff });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.rotation.x = Math.PI / 2;
+            ring.position.y = 0;
+            computerGroup.add(ring);
+
+            computerGroup.position.copy(PUCK_UNDOCKED_POS);
+            scene.add(computerGroup);
+        }
+
+        function createDriveModel() {
+            driveGroup = new THREE.Group();
+
+            // Drive Stack Body (Matching Puck footprint)
+            const bodyGeo = new THREE.CylinderGeometry(0.65, 0.65, 0.25, 64);
+            const driveMat = new THREE.MeshStandardMaterial({ color: 0x18181c, metalness: 0.85, roughness: 0.3 });
+            const body = new THREE.Mesh(bodyGeo, driveMat);
+            body.castShadow = true;
+            driveGroup.add(body);
+
+            // Orange/Gold Status LED Ring
+            const ringGeo = new THREE.TorusGeometry(0.63, 0.012, 16, 64);
+            const ringMat = new THREE.MeshBasicMaterial({ color: 0xff9f0a });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.rotation.x = Math.PI / 2;
+            ring.position.y = 0;
+            driveGroup.add(ring);
+
+            driveGroup.position.copy(DRIVE_UNDOCKED_POS);
+            scene.add(driveGroup);
+        }
+
+        function createCableConnection() {
+            // Optical fiber connection cable curve from Computer Puck to Monitor Stand
+            const curve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(computerGroup.position.x, computerGroup.position.y, computerGroup.position.z),
+                new THREE.Vector3(-1.0, -1.2, 0),
+                new THREE.Vector3(0, -1.4, -0.4)
+            ]);
+
+            const tubeGeo = new THREE.TubeGeometry(curve, 32, 0.025, 16, false);
+            const tubeMat = new THREE.MeshStandardMaterial({ color: 0x2997ff, roughness: 0.2, metalness: 0.8, emissive: 0x0a2540 });
+            cableMesh = new THREE.Mesh(tubeGeo, tubeMat);
+            scene.add(cableMesh);
+        }
+
+        function updateCablePath() {
+            if (!cableMesh) return;
+            const startPos = computerGroup.position.clone();
+            const endPos = new THREE.Vector3(0, -1.4, -0.4);
+            const midPos = new THREE.Vector3((startPos.x + endPos.x) / 2, -1.3, (startPos.z + endPos.z) / 2);
+
+            const curve = new THREE.CatmullRomCurve3([startPos, midPos, endPos]);
+            cableMesh.geometry.dispose();
+            cableMesh.geometry = new THREE.TubeGeometry(curve, 32, 0.025, 16, false);
+            cableMesh.visible = isCableConnected;
+        }
+
+        function setDockedState(docked) {
+            isDocked = docked;
+            triggerSound('dock');
+
+            const btn = document.getElementById('btn-dock');
+            const txt = document.getElementById('txt-dock');
+
+            if (isDocked) {
+                btn.classList.add('active');
+                txt.innerText = 'Undock Stack';
+            } else {
+                btn.classList.remove('active');
+                txt.innerText = 'Dock Puck & Drive';
+            }
+        }
+
+        function toggleCableConnection() {
+            isCableConnected = !isCableConnected;
+            triggerSound('toggle');
+
+            const txt = document.getElementById('txt-cable');
+            const badge = document.getElementById('os-mode-badge');
+            const tag = document.getElementById('os-connection-tag');
+
+            if (isCableConnected) {
+                txt.innerText = 'Link Mode: Optical Fiber';
+                badge.innerText = 'OPTICAL';
+                badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono';
+                tag.innerHTML = '<i class="fa-solid fa-bolt text-[10px]"></i> <span>Optical Direct Bus</span>';
+            } else {
+                txt.innerText = 'Link Mode: Wireless UWB';
+                badge.innerText = 'UWB WIRELESS';
+                badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 font-mono';
+                tag.innerHTML = '<i class="fa-solid fa-wifi text-[10px]"></i> <span>AirPlay UWB 60GHz</span>';
+            }
+            updateCablePath();
+        }
+
+        function setOSConnection(type) {
+            if (type === 'optical' && !isCableConnected) {
+                toggleCableConnection();
+            } else if (type === 'uwb' && isCableConnected) {
+                toggleCableConnection();
+            }
+        }
+
+        function focusComponent(target) {
+            triggerSound('click');
+            let targetPos = new THREE.Vector3(0, 0, 0);
+            let camPos = new THREE.Vector3(0, 2, 7.5);
+
+            if (target === 'monitor') {
+                camPos.set(0, 0.8, 5);
+            } else if (target === 'computer') {
+                targetPos.copy(computerGroup.position);
+                camPos.set(computerGroup.position.x, computerGroup.position.y + 1.2, computerGroup.position.z + 3);
+            } else if (target === 'drive') {
+                targetPos.copy(driveGroup.position);
+                camPos.set(driveGroup.position.x, driveGroup.position.y + 1.2, driveGroup.position.z + 3);
+            }
+
+            controls.target.copy(targetPos);
+            camera.position.copy(camPos);
+        }
+
+        function resetCamera() {
+            triggerSound('click');
+            controls.target.set(0, 0, 0);
+            camera.position.set(0, 2, 7.5);
+        }
+
+        function onWindowResize() {
+            const canvas = document.getElementById('three-canvas');
+            camera.aspect = canvas.clientWidth / canvas.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Smooth Interpolation for Docking Transitions
+            const targetPuck = isDocked ? PUCK_DOCKED_POS : PUCK_UNDOCKED_POS;
+            const targetDrive = isDocked ? DRIVE_DOCKED_POS : DRIVE_UNDOCKED_POS;
+
+            computerGroup.position.lerp(targetPuck, 0.08);
+            driveGroup.position.lerp(targetDrive, 0.08);
+
+            // Subtle rotation animation when undocked
+            if (!isDocked) {
+                computerGroup.rotation.y += 0.005;
+                driveGroup.rotation.y += 0.005;
+            } else {
+                computerGroup.rotation.y = 0;
+                driveGroup.rotation.y = 0;
+            }
+
+            updateCablePath();
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // Simulated Telemetry updates for CPU/GPU & Drive IOPS
+        setInterval(() => {
+            const cpu = Math.floor(18 + Math.random() * 25);
+            const gpu = Math.floor(35 + Math.random() * 20);
+            const iops = (13.8 + Math.random() * 1.0).toFixed(1);
+
+            document.getElementById('cpu-load-text').innerText = `${cpu}%`;
+            document.getElementById('cpu-load-bar').style.width = `${cpu}%`;
+
+            document.getElementById('gpu-load-text').innerText = `${gpu}%`;
+            document.getElementById('gpu-load-bar').style.width = `${gpu}%`;
+
+            document.getElementById('iops-text').innerText = `${iops} GB/s`;
+
+            // Realtime Clock Update
+            const date = new Date();
+            document.getElementById('clock-display').innerText = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }, 2000);
+
+        // Start 3D Visualizer on window load
+        window.onload = function() {
+            init3D();
+            animate();
+        };
+    </script>
+</body>
+</html>
