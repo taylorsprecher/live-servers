@@ -145,7 +145,7 @@ call("PUT", f"/target-policies/{POLICY}",
      extra_headers={"content-type": "application/json"})
 print(f"[bootstrap-certs] policy attached: {POLICY}")
 call("PUT", f"/things/{THING}/principals",
-     extra_headers={"x-amz-principal": cert_arn})
+     extra_headers={"x-amzn-principal": cert_arn})
 print(f"[bootstrap-certs] thing principal attached: {THING}")
 
 # DescribeEndpoint (data plane, ATS) — Stage 3 needs this host name.

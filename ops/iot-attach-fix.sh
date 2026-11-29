@@ -59,7 +59,7 @@ print("AttachPolicy:", s, t[:160])
 assert s in (200, 204), "AttachPolicy failed"
 
 # 4. AttachThingPrincipal.
-s, t = call("PUT", f"/things/{THING}/principals", extra={"x-amz-principal": arn})
+s, t = call("PUT", f"/things/{THING}/principals", extra={"x-amzn-principal": arn})
 print("AttachThingPrincipal:", s, t[:120])
 assert s in (200, 204), "AttachThingPrincipal failed"
 
