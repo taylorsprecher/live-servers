@@ -651,6 +651,17 @@ def prototypes_page():
     return _bundle_page("prototypes.html", "Apple Air Prototypes")
 
 
+def lanicloud_page():
+    """LAN for iCloud — AirPlay Diagnostics: the diagnostic core
+    of Taylor's LAN for iCloud guide as three stdlib-only Python
+    tools (mDNS discovery probe, pcap analyzer, LAN readiness
+    check). Installed + verified 2026-11-29 (pytest 15 passed,
+    synthetic fixtures); published the same day at Taylor's
+    direction ("Publish"). Runs on the user's own Mac on the
+    home LAN — NOT a hosted service here."""
+    return _bundle_page("lanicloud.html", "LAN for iCloud")
+
+
 def bodypalace_shell():
     """Body Palace Tracker — the app shell for Taylor's recovered
     Replit project (pulled and deleted from Replit 2026-11-26 at

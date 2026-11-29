@@ -89,6 +89,7 @@ from .pages import (
     soullineage_page,
     bitkey_page,
     prototypes_page,
+    lanicloud_page,
     bodypalace_shell,
     words_page,
     fsh_page,
@@ -340,6 +341,7 @@ class Handler(BaseHTTPRequestHandler):
             ("optuna", optuna_page, "optuna-study.zip"),
             ("soullineage", soullineage_page, "soul-lineage-python.zip"),
             ("bitkey", bitkey_page, "bitkey.zip"),
+            ("lanicloud", lanicloud_page, "lan-icloud.zip"),
         ):
             if path == BASE + "/" + _slug:
                 return self.send_html(_fn())
