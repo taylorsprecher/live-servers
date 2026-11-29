@@ -111,7 +111,8 @@ def req_nr(op, path, data=None):
 hashes_before, members_before, access_before, six_before = snapshot(REAL_DB)
 print(f"real DB before: members={members_before} access={access_before} "
       f"members_with_6_products={six_before}")
-check("13 buyer accounts hold exactly 6 products", six_before == 13)
+check("roster is owner + 13 buyers, every account holding all 6 products",
+      members_before == 14 and six_before == 14)
 
 # --- copy the DB and arm the copy's owner account with a test pw ---
 src = sqlite3.connect(f"file:{REAL_DB}?mode=ro", uri=True)
