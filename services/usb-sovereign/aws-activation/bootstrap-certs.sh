@@ -116,12 +116,18 @@ def call(method, path, query="", body=b"", extra_headers=None):
             f"HTTP {exc.code}: {detail}")
 
 
-# CreateCertificateFromCsr — body is the CSR PEM; setAsActive=true.
+# CreateCertificateFromCsr — REST-JSON: the CSR travels as the
+# "certificateSigningRequest" member of a JSON body; setAsActive=true.
+# (Fixed 2026-11-29: sending the raw PEM with text/plain made IoT
+# return HTTP 400 SerializationException — the Stage 1 tests never
+# made a real AWS call, so this only surfaced at activation.)
 with open(os.environ["USB_SOV_BOOTSTRAP_CSR"], "rb") as fh:
     csr_pem = fh.read()
 status, text = call("POST", "/certificates", query="setAsActive=true",
-                    body=csr_pem,
-                    extra_headers={"content-type": "text/plain"})
+                    body=json.dumps(
+                        {"certificateSigningRequest":
+                         csr_pem.decode("utf-8")}).encode("utf-8"),
+                    extra_headers={"content-type": "application/json"})
 cert = json.loads(text)
 cert_id = cert["certificateId"]
 cert_arn = cert["certificateArn"]
