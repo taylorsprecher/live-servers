@@ -1,0 +1,54 @@
+name: IoT Stage 3 enable (one-time)
+
+# Manually dispatched, one-time. Rsyncs the repo, sets the host .env
+# sink flags (ops/iot-enable.sh), rebuilds ONLY the usb service via
+# ops/deploy-usb.sh, then prints the Stage 4 verification: two status
+# reads ~15 s apart (sinks section) and the container's armed lines.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  iot-enable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Rsync repo to host
+        run: |
+          rsync -az --delete \
+            --exclude '.git/' \
+            --exclude '.env' \
+            --exclude 'secrets/' \
+            --exclude 'tls-state/' \
+            --exclude '.venv' \
+            --exclude 'venv' \
+            --exclude 'node_modules' \
+            --exclude '__pycache__' \
+            --exclude 'demo/' \
+            -e "ssh -i ~/.ssh/id_deploy" \
+            ./ "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/live-servers/"
+
+      - name: Set .env flags, deploy usb, verify Stage 4
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" '
+            set -e
+            bash /home/deploy/live-servers/ops/iot-enable.sh
+            bash /home/deploy/live-servers/ops/deploy-usb.sh
+            echo "=== STAGE 4 VERIFY: status read 1 ==="
+            curl -s --max-time 10 http://127.0.0.1:18104/usb/api/status | python3 -m json.tool | sed -n "/\"sinks\"/,/^    }/p"
+            sleep 15
+            echo "=== STAGE 4 VERIFY: status read 2 (15 s later) ==="
+            curl -s --max-time 10 http://127.0.0.1:18104/usb/api/status | python3 -m json.tool | sed -n "/\"sinks\"/,/^    }/p"
+            echo "=== CONTAINER LOG: armed lines ==="
+            docker logs live-usb --tail 60 2>&1 | grep -E "MQTT-AWS|AWS\]|S3-AWS" | tail -12 || true
+          '
