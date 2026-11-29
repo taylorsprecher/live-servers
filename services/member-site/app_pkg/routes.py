@@ -90,6 +90,8 @@ from .pages import (
     bitkey_page,
     prototypes_page,
     lanicloud_page,
+    emspackage_page,
+    phonolium_page,
     bodypalace_shell,
     words_page,
     fsh_page,
@@ -353,6 +355,16 @@ class Handler(BaseHTTPRequestHandler):
                     ),
                     "application/zip",
                 )
+        # EMS Package + Phonolium Package pages (installed +
+        # published 2026-11-29 at Taylor's "Install and add to
+        # $15" direction): summary pages only — both bundles are
+        # $15 one-time products delivered through the
+        # purchase-gated /content/<key> downloads, so these pages
+        # carry no free bundle route.
+        if path == BASE + "/emspackage":
+            return self.send_html(emspackage_page())
+        if path == BASE + "/phonolium":
+            return self.send_html(phonolium_page())
         # Apple Air Prototypes (published 2026-11-29 at Taylor's
         # "Publish prototypes" direction): an index page, the
         # full-set bundle zip, and the seven prototype files

@@ -432,7 +432,7 @@ def websites_data():
         },
         "on_the_site": [
             "Member Desk — accounts, courses, owner roster",
-            "Buy pages — CCCE course, EMSPR protocols, EMS Training Packet, and Apple Air Prototypes (Cash App)",
+            "Buy pages — CCCE course, EMSPR protocols, EMS Training Packet, Apple Air Prototypes, EMS Package, and Phonolium Package (Cash App)",
             "Department upload page",
             "Five company portals",
             "Files library",
@@ -471,6 +471,22 @@ def websites_data():
                 "buy_url": "https://members.911transedu.net/members/buy/prototypes",
                 "payment": "By credit/debit card through the product's GoDaddy Pay Link when the owner has saved one on the owner Pay Links page (buyer records the order on the site; owner confirms the payment in the roster), or Cash App to $taylorsprecher2026 — buyer puts their account email in the payment note; access unlocks when the owner confirms receipt in the roster.",
                 "includes": "apple-air-prototypes.zip — all seven interactive prototypes; they also stay free to view in the browser on the Apple Air Prototypes page",
+            },
+            {
+                "name": "EMS Package",
+                "price": "$15",
+                "cadence": "one-time purchase (no auto-renewal)",
+                "buy_url": "https://members.911transedu.net/members/buy/emspackage",
+                "payment": "By credit/debit card through the product's GoDaddy Pay Link when the owner has saved one on the owner Pay Links page (buyer records the order on the site; owner confirms the payment in the roster), or Cash App to $taylorsprecher2026 — buyer puts their account email in the payment note; access unlocks when the owner confirms receipt in the roster.",
+                "includes": "ems-package.zip — the EMS Package document (original + full text rendering + README): Phonolium matrix analyses, the EMS/clinical training audit log, the legal/evidentiary audit bundle log, and the ACS + Cyanide word-matrix extractions; a distinct document from the EMS Training Packet",
+            },
+            {
+                "name": "Phonolium Package — Complete Reference and Study Guide",
+                "price": "$15",
+                "cadence": "one-time purchase (no auto-renewal)",
+                "buy_url": "https://members.911transedu.net/members/buy/phonolium",
+                "payment": "By credit/debit card through the product's GoDaddy Pay Link when the owner has saved one on the owner Pay Links page (buyer records the order on the site; owner confirms the payment in the roster), or Cash App to $taylorsprecher2026 — buyer puts their account email in the payment note; access unlocks when the owner confirms receipt in the roster.",
+                "includes": "phonolium-package.zip — the complete reference and study guide for the Phonolium word-matrix system (original Word document + full text rendering + README): structural evolution, full matrix flowchart, practice problem set, manual reference",
             },
         ],
         "portals": [

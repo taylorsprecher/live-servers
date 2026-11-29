@@ -195,8 +195,9 @@ def enroll(cur, email, product_key, trans_id, cfg=None, transport=None,
     if product is None:
         raise ValueError(f"unknown product: {product_key!r}")
     if not product.get("renewal_years"):
-        # One-time products (packet, prototypes — Taylor,
-        # 2026-11-29) have no renewal cadence: refuse enrollment
+        # One-time products (packet, prototypes, emspackage,
+        # phonolium — Taylor, 2026-11-29) have no renewal
+        # cadence: refuse enrollment
         # BEFORE any customer profile is created at the gateway.
         # CCCE/EMSPR carry renewal_years and are unaffected.
         raise ValueError(

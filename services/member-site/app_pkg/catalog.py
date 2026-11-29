@@ -62,6 +62,41 @@ COURSES = [
         "cadence": "one-time purchase",
         "per": "",
     },
+    {
+        "key": "emspackage",
+        "name": "EMS Package",
+        "short": "EMS Package",
+        "price": "$15",
+        "cents": 1500,
+        "file": "ems-package.zip",
+        # One-time purchase (Taylor, 2026-11-29: "Install and
+        # add to $15"): the EMS Package document — a composite
+        # workbook of Phonolium matrix analyses, the EMS/clinical
+        # training audit log, the legal/evidentiary audit bundle
+        # log, and the ACS + Cyanide word-matrix extractions —
+        # as a zip of the original document, a full text
+        # rendering, and a README. A distinct document from the
+        # EMS Training Packet above. No auto-renewal.
+        "cadence": "one-time purchase",
+        "per": "",
+    },
+    {
+        "key": "phonolium",
+        "name": "Phonolium Package — Complete Reference and Study Guide",
+        "short": "Phonolium Package",
+        "price": "$15",
+        "cents": 1500,
+        "file": "phonolium-package.zip",
+        # One-time purchase (Taylor, 2026-11-29: "Install and
+        # add to $15"): the complete reference and study guide
+        # for the Phonolium word-matrix system (structural
+        # evolution, full matrix flowchart, practice problem
+        # set, manual reference), as a zip of the original Word
+        # document, a full text rendering, and a README.
+        # No auto-renewal.
+        "cadence": "one-time purchase",
+        "per": "",
+    },
 ]
 
 

@@ -1,0 +1,39 @@
+name: Stage product zips 2
+
+# One-off (re-runnable) staging: copy the EMS Package zip and the
+# Phonolium Package zip out of a throwaway member's upload inbox
+# into /data/content/<product>/ inside the members container,
+# MD5-verified, and grant that member access to both products so
+# the purchase-gated downloads can be verified end to end. Modeled
+# on stage-product-zips.yml (the packet + prototypes staging),
+# same deploy secrets and host layout. The zips themselves
+# travelled through the site's own Upload page — this workflow
+# moves only the ops scripts.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Copy staging scripts to host
+        run: |
+          scp -i ~/.ssh/id_deploy ops/stage-product-zips-2.py ops/stage-product-zips-2.sh \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/"
+
+      - name: Run staging on host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/stage-product-zips-2.sh jasmine-test-buy2-20261129@example.org'

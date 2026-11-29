@@ -662,6 +662,30 @@ def lanicloud_page():
     return _bundle_page("lanicloud.html", "LAN for iCloud")
 
 
+def emspackage_page():
+    """EMS Package — Taylor's composite EMS document (Phonolium
+    matrix analyses, the EMS/clinical training audit log, the
+    legal/evidentiary audit bundle log, and the ACS + Cyanide
+    word-matrix extractions), installed 2026-11-29 and sold as a
+    $15 one-time product at Taylor's direction ("Install and add
+    to $15"). The page is a summary only — the bundle itself is
+    delivered through the purchase-gated /content/emspackage
+    download, never free from this page."""
+    return _bundle_page("emspackage.html", "EMS Package")
+
+
+def phonolium_page():
+    """Phonolium Package — Complete Reference and Study Guide:
+    the complete reference and study guide for the Phonolium
+    word-matrix system (structural evolution, full matrix
+    flowchart, practice problem set, manual reference),
+    installed 2026-11-29 and sold as a $15 one-time product at
+    Taylor's direction ("Install and add to $15"). The page is a
+    summary only — the bundle itself is delivered through the
+    purchase-gated /content/phonolium download."""
+    return _bundle_page("phonolium.html", "Phonolium Package")
+
+
 def bodypalace_shell():
     """Body Palace Tracker — the app shell for Taylor's recovered
     Replit project (pulled and deleted from Replit 2026-11-26 at
@@ -1008,7 +1032,8 @@ def _ach_section(course, member, amount):
     if RENEWAL_OFFER_READY and course.get("interval"):
         # The renew offer exists only for products with a billing
         # cadence (an "interval" in the catalog: CCCE, EMSPR).
-        # One-time products (packet, prototypes) never render it,
+        # One-time products (packet, prototypes, emspackage,
+        # phonolium) never render it,
         # so their buyers are never asked to authorize a renewal
         # that does not exist.
         # The recurring WEB debit authorization — the payment
@@ -1137,6 +1162,47 @@ iPad Air.</p>
 on the <a href="{BASE}/prototypes">Apple Air Prototypes
 page</a> — buying the set gets you the files themselves, to
 keep.</p>"""
+    elif course["key"] == "emspackage":
+        intro = f"""
+<p><strong>What you get:</strong> the EMS Package — Taylor's
+composite EMS document, as a zip holding the original document,
+a complete plain-text rendering of it, and a README:</p>
+<ul>
+<li><strong>Phonolium matrix analyses:</strong> the [UM]
+junction's degree at each stage of the matrix's evolution, and
+the structural connections for adding HYPERKALEMIA to the
+lattice.</li>
+<li><strong>The processing log:</strong> an internal audit
+summary of the EMS/clinical training audit &amp; package, the
+legal/evidentiary audit bundle, and the conceptual word-matrix
+extractions.</li>
+<li><strong>The word-matrix sections:</strong> the Acute
+Coronary Syndrome (ACS) Word-Matrix and the Cyanide
+Word-Matrix, with their comparisons and consolidated master
+summaries.</li>
+</ul>
+<p class="small">This is a separate document from the EMS
+Training Packet above. See the <a href="{BASE}/emspackage">EMS
+Package page</a> for the summary.</p>"""
+    elif course["key"] == "phonolium":
+        intro = f"""
+<p><strong>What you get:</strong> the Phonolium Package —
+Complete Reference and Study Guide, as a zip holding the
+original Word document, a complete plain-text rendering of it,
+and a README. The guide's four sections:</p>
+<ul>
+<li><strong>Structural Evolution</strong> of the Phonolium
+matrix, stage by stage (GERANIUM, ETERNIUM, PHONOLIUM,
+TITANIUM; the [UM] and [NI] junctions).</li>
+<li><strong>Full Matrix Flowchart:</strong> nodes, junctions,
+and connections of the complete matrix.</li>
+<li><strong>Practice Problem Set.</strong></li>
+<li><strong>Manual Reference:</strong> terminology, structural
+rules, current specifications, the integration protocol, the
+diagnostic guide, and the quick reference card.</li>
+</ul>
+<p class="small">See the <a href="{BASE}/phonolium">Phonolium
+Package page</a> for the summary.</p>"""
     else:
         intro = ""
     # Card via GoDaddy Pay Link (Taylor, 2026-11-15: "Use GoDaddy
@@ -1382,6 +1448,8 @@ copy. Products take a .zip bundle: the bundle for both courses is
 CCCE_Course_Files.zip — upload it once under CCCE and once under EMSPR.
 The EMS Training Packet takes ems-training-packet.zip under its own
 target, and the Apple Air Prototypes take apple-air-prototypes.zip
+under theirs. The EMS Package takes ems-package.zip under its own
+target, and the Phonolium Package takes phonolium-package.zip
 under theirs. The Teach-Back collection takes individual documents
 (.zip, .pdf, .md, .txt, .docx).</p></div>
 {sections}
@@ -1470,6 +1538,12 @@ the roster.</p>
 <label>Apple Air Prototypes pay link — $15 one-time purchase</label>
 <p class="small">The link's amount should be $15. Leave the box blank to take the card button off this product.</p>
 <input type="url" name="godaddy_link_prototypes" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://…">
+<label>EMS Package pay link — $15 one-time purchase</label>
+<p class="small">The link's amount should be $15. Leave the box blank to take the card button off this product.</p>
+<input type="url" name="godaddy_link_emspackage" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://…">
+<label>Phonolium Package pay link — $15 one-time purchase</label>
+<p class="small">The link's amount should be $15. Leave the box blank to take the card button off this product.</p>
+<input type="url" name="godaddy_link_phonolium" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://…">
 <button type="submit">Save pay links</button></form>
 <p class="small">Pay Links are one-time payments: the cadence
 price is paid per period and does not auto-renew.</p></div>

@@ -684,6 +684,20 @@ ECHECK_PRODUCTS = {
         # Taylor, 2026-11-29: "And prototypes" at the same $15.
         # One-time purchase: no "renewal_years" — see packet note.
     },
+    "emspackage": {
+        "amount_minor": 1500,
+        "invoice_prefix": "EMSPACKAGE",
+        "description": "EMS Package",
+        # Taylor, 2026-11-29: "Install and add to $15."
+        # One-time purchase: no "renewal_years" — see packet note.
+    },
+    "phonolium": {
+        "amount_minor": 1500,
+        "invoice_prefix": "PHONOLIUM",
+        "description": "Phonolium Package — Complete Reference and Study Guide",
+        # Taylor, 2026-11-29: "Install and add to $15."
+        # One-time purchase: no "renewal_years" — see packet note.
+    },
 }
 
 
