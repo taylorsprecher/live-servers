@@ -1,0 +1,32 @@
+name: Stage product zips
+
+# One-off (re-runnable) staging: copy the EMS Training Packet zip
+# and the Apple Air Prototypes zip out of a throwaway member's
+# upload inbox into /data/content/<product>/ inside the members
+# container, MD5-verified, and grant that member access to both
+# products so the purchase-gated downloads can be verified end to
+# end. Modeled on stage-course-zip.yml (the CCCE staging). The zips
+# themselves travelled through the site's own Upload page — this
+# workflow moves only the ops script.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install SSH key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.FLEET_SSH_KEY }}" > ~/.ssh/fleet_key
+          chmod 600 ~/.ssh/fleet_key
+      - name: Stage the product zips on the host
+        run: |
+          scp -i ~/.ssh/fleet_key -o StrictHostKeyChecking=accept-new \
+            ops/stage-product-zips.py ops/stage-product-zips.sh \
+            deploy@52.41.84.116:/tmp/
+          ssh -i ~/.ssh/fleet_key -o StrictHostKeyChecking=accept-new \
+            deploy@52.41.84.116 \
+            'cd /tmp && bash stage-product-zips.sh jasmine-test-buy-20261129@example.org'
