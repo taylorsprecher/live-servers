@@ -5,9 +5,10 @@ name: Stage product zips
 # upload inbox into /data/content/<product>/ inside the members
 # container, MD5-verified, and grant that member access to both
 # products so the purchase-gated downloads can be verified end to
-# end. Modeled on stage-course-zip.yml (the CCCE staging). The zips
-# themselves travelled through the site's own Upload page — this
-# workflow moves only the ops script.
+# end. Modeled on stage-course-zip.yml (the CCCE staging), same
+# deploy secrets and host layout. The zips themselves travelled
+# through the site's own Upload page — this workflow moves only
+# the ops scripts.
 
 on:
   workflow_dispatch:
@@ -15,18 +16,24 @@ on:
 jobs:
   stage:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - name: Install SSH key
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
         run: |
           mkdir -p ~/.ssh
-          printf '%s\n' "${{ secrets.FLEET_SSH_KEY }}" > ~/.ssh/fleet_key
-          chmod 600 ~/.ssh/fleet_key
-      - name: Stage the product zips on the host
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Copy staging scripts to host
         run: |
-          scp -i ~/.ssh/fleet_key -o StrictHostKeyChecking=accept-new \
-            ops/stage-product-zips.py ops/stage-product-zips.sh \
-            deploy@52.41.84.116:/tmp/
-          ssh -i ~/.ssh/fleet_key -o StrictHostKeyChecking=accept-new \
-            deploy@52.41.84.116 \
-            'cd /tmp && bash stage-product-zips.sh jasmine-test-buy-20261129@example.org'
+          scp -i ~/.ssh/id_deploy ops/stage-product-zips.py ops/stage-product-zips.sh \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/"
+
+      - name: Run staging on host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/stage-product-zips.sh jasmine-test-buy-20261129@example.org'
