@@ -1,0 +1,33 @@
+name: IoT CSR debug
+
+# Manually dispatched debug for the CreateCertificateFromCsr 400.
+# Prints the CSR public text and retries the signed POST capturing
+# response headers. See ops/iot-csr-debug.sh.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  iot-csr-debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Copy debug script to host
+        run: |
+          scp -i ~/.ssh/id_deploy ops/iot-csr-debug.sh \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/iot-csr-debug.sh"
+
+      - name: Run debug on host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/iot-csr-debug.sh'
