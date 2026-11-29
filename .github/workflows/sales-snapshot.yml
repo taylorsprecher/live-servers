@@ -1,0 +1,49 @@
+name: Sales snapshot (CSV from live data)
+
+# One-off, manually dispatched. Runs ops/sales-snapshot.sh on the
+# host: the unified sales tracker CSV is generated inside the live
+# members container (same code as the owner's desk download) and
+# collected here as a run artifact. The run log shows reconciliation
+# counts only — the CSV itself (buyer emails) travels as the
+# artifact, never in the log.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  sales-snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Copy snapshot script to host
+        run: |
+          scp -i ~/.ssh/id_deploy ops/sales-snapshot.sh \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/sales-snapshot.sh"
+
+      - name: Run snapshot on host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/sales-snapshot.sh'
+
+      - name: Collect the CSV
+        run: |
+          scp -i ~/.ssh/id_deploy \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/Sales_Tracker.csv" \
+            ./Sales_Tracker.csv
+
+      - name: Upload the CSV as an artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sales-tracker-csv
+          path: Sales_Tracker.csv
+          retention-days: 7

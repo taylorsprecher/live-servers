@@ -65,6 +65,9 @@ HTTP surface (BASE_PATH, default /ledger):
   GET  /ledger/balances         ledger account balances
   GET  /ledger/exceptions       reconciliation exceptions
   GET  /ledger/recon/status     match / exception counts
+  GET  /ledger/sales            Authorize.net sales rows (admin
+                                token) for the member site's CSV
+                                sales tracker
 
 Writes require the X-Admin-Token header when PAYLEDGER_ADMIN_TOKEN
 is configured (the deploy generates it into the host .env).

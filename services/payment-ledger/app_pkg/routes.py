@@ -8,7 +8,7 @@ import json
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
-from . import authnet, renewal, vault
+from . import authnet, renewal, sales, vault
 from .authnet import ProcessorDisabled, ProcessorError
 from .config import ADMIN_TOKEN, BASE, MERCHANT_ID, WEBHOOK_SECRET
 from .ledger import (
@@ -107,6 +107,15 @@ class Handler(BaseHTTPRequestHandler):
                     rows = renewal.list_profiles(cur)
                 conn.commit()
                 return self.send_json({"renewals": rows})
+            if path == BASE + "/sales":
+                if not self.admin_ok():
+                    return self.send_json(
+                        {"error": "admin token required"}, 401)
+                conn = db()
+                with conn.cursor() as cur:
+                    rows = sales.list_sales(cur)
+                conn.commit()
+                return self.send_json({"sales": rows})
             if path == BASE + "/balances":
                 conn = db()
                 with conn.cursor() as cur:

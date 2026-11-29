@@ -70,6 +70,19 @@ ACCEPT_JS_URL = (
 )
 
 
+# Sales tracker CSV (owner desk download, Taylor 2026-11-29:
+# "Make trackable through CSV"). Manual-rail orders live in this
+# service's own database, but card/ACH charges live only in the
+# payment ledger, so the export pulls them from the ledger's
+# admin-gated sales feed over the fleet network, presenting the
+# same X-Admin-Token the ledger checks. Fail-closed discipline:
+# both default empty — with no URL configured the export carries
+# member-site records only; with a URL configured, a failed pull
+# fails the whole export (502) rather than serving a partial CSV.
+PAYLEDGER_SALES_URL = (os.environ.get("PAYLEDGER_SALES_URL") or "").strip()
+PAYLEDGER_ADMIN_TOKEN = (os.environ.get("PAYLEDGER_ADMIN_TOKEN") or "").strip()
+
+
 BTC_RATE_URL = "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"
 
 

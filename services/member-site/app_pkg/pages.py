@@ -1736,6 +1736,12 @@ def desk_page(member, message="", ok=False):
 the link for each product. Buy pages show the Pay by card button for
 each link that is set.</p>
 <a class="btn secondary" href="{BASE}/owner/paylinks">Open the Pay Links page</a></div>
+<div class="card"><h2>Sales tracker (CSV)</h2>
+<p class="small">Every recorded order and sale across all rails —
+Cash App, GoDaddy Pay Link card orders, Bitcoin, and the payment
+ledger's Authorize.net card/ACH charges — as one CSV, newest
+first, with each buyer's grant state.</p>
+<a class="btn secondary" href="{BASE}/desk/sales.csv">Download sales.csv</a></div>
 <div class="card"><h2>Flex Blocks approval queue</h2>
 <p class="small">Community blocks other drivers submitted:
 {blocks_pending} waiting. Nothing appears on the Blocks page

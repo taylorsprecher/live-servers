@@ -1,6 +1,8 @@
 """Data layer — SQLite store, settings, content staging, uploads,
 and the websites data feed. Schema statements and queries verbatim."""
+import csv
 import datetime
+import io
 import json
 import os
 import re
@@ -13,6 +15,7 @@ import zipfile
 
 from .catalog import (
     COLLECTION_BY_KEY,
+    COURSE_BY_KEY,
     COURSES,
 )
 from .config import (
@@ -20,6 +23,8 @@ from .config import (
     CONTENT_DIR,
     DB_PATH,
     OLE_MAGIC,
+    PAYLEDGER_ADMIN_TOKEN,
+    PAYLEDGER_SALES_URL,
     UPLOADS_DIR,
     ZIP_MAGICS,
 )
@@ -719,3 +724,182 @@ def evaluate_block_submission(name, station, block_date, start_time,
                 break
 
     return fails
+
+
+# -- Sales tracker (Taylor, 2026-11-29: "Make trackable through
+# CSV" / "TRACKABLE"). One unified record of every order/sale the
+# site knows about, across every rail:
+#   * manual_orders — the manual rails recorded on this site:
+#     Cash App ('cashapp'), GoDaddy Pay Link card orders
+#     ('godaddy'), and Bitcoin ('bitcoin'), each pending until the
+#     owner confirms receipt (confirming also grants access).
+#   * payments — the legacy payments table (no rail was ever
+#     recorded on it, so its rows export with rail 'unknown').
+#   * the payment ledger's sales feed — Authorize.net card/ACH
+#     charges, which live only in that service; pulled through its
+#     admin-gated GET /ledger/sales rather than duplicated here.
+# The owner downloads it at /members/desk/sales.csv; the same
+# builder generates the owner's snapshot file.
+
+SALES_CSV_COLUMNS = [
+    "date_time",
+    "order_id",
+    "product_key",
+    "product_name",
+    "amount_usd",
+    "rail",
+    "buyer_email",
+    "status",
+    "grant_state",
+]
+
+
+def _pacific_iso(epoch):
+    """ISO-8601 timestamp in America/Los_Angeles for a Unix epoch.
+
+    The US Pacific DST rules are computed directly (PDT runs from
+    the second Sunday of March at 02:00 local to the first Sunday
+    of November at 02:00 local) so the slim container needs no
+    tzdata package.
+    """
+    epoch = int(epoch)
+    utc = datetime.datetime.fromtimestamp(epoch, datetime.timezone.utc)
+
+    def nth_sunday(year, month, n):
+        first = datetime.date(year, month, 1)
+        offset = (6 - first.weekday()) % 7  # weekday(): Sunday == 6
+        return first + datetime.timedelta(days=offset + 7 * (n - 1))
+
+    start = datetime.datetime.combine(
+        nth_sunday(utc.year, 3, 2), datetime.time(10, 0),
+        datetime.timezone.utc)  # 02:00 PST = 10:00 UTC
+    end = datetime.datetime.combine(
+        nth_sunday(utc.year, 11, 1), datetime.time(9, 0),
+        datetime.timezone.utc)  # 02:00 PDT = 09:00 UTC
+    hours = -7 if start <= utc < end else -8
+    local = utc + datetime.timedelta(hours=hours)
+    return local.strftime("%Y-%m-%dT%H:%M:%S") + f"{hours:+03d}:00"
+
+
+def ledger_sales():
+    """Card/ACH sales rows from the payment ledger's sales feed.
+
+    Returns [] when no feed is configured. Raises on any failure —
+    the caller fails the whole export rather than serving a
+    partial CSV.
+    """
+    if not PAYLEDGER_SALES_URL:
+        return []
+    req = urllib.request.Request(
+        PAYLEDGER_SALES_URL,
+        headers={
+            "User-Agent": "member-site sales-tracker/1.0",
+            "X-Admin-Token": PAYLEDGER_ADMIN_TOKEN,
+        },
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        doc = json.loads(resp.read().decode("utf-8"))
+    return doc.get("sales") or []
+
+
+def _product_name(product_key):
+    course = COURSE_BY_KEY.get(product_key)
+    return course["name"] if course else product_key
+
+
+def sales_rows():
+    """Every recorded order/sale across all rails, newest first.
+
+    Each row is a dict keyed by SALES_CSV_COLUMNS plus 'epoch'
+    (the sort key). grant_state is read from the access table:
+    'granted' when the buyer's account holds the product.
+    """
+    rows = []
+    with _lock:
+        manual = _db.execute(
+            "SELECT o.*, m.email AS member_email FROM manual_orders o "
+            "JOIN members m ON m.id = o.member_id"
+        ).fetchall()
+        legacy = _db.execute(
+            "SELECT p.*, m.email AS member_email FROM payments p "
+            "JOIN members m ON m.id = p.member_id"
+        ).fetchall()
+        access_by_member = {}
+        for r in _db.execute(
+            "SELECT member_id, course_key FROM access"
+        ).fetchall():
+            access_by_member.setdefault(r["member_id"], set()).add(
+                r["course_key"])
+        member_by_email = {
+            r["email"].lower(): r["id"]
+            for r in _db.execute("SELECT id, email FROM members").fetchall()
+        }
+
+    for o in manual:
+        granted = o["course_key"] in access_by_member.get(o["member_id"], set())
+        rows.append({
+            "epoch": o["created_at"],
+            "date_time": _pacific_iso(o["created_at"]),
+            "order_id": f"manual-{o['id']}",
+            "product_key": o["course_key"],
+            "product_name": _product_name(o["course_key"]),
+            "amount_usd": f"{o['usd_cents'] / 100:.2f}",
+            "rail": o["method"],
+            "buyer_email": o["member_email"],
+            "status": {"pending": "pending",
+                       "confirmed": "completed"}.get(o["status"], o["status"]),
+            "grant_state": "granted" if granted else "not_granted",
+        })
+    for p in legacy:
+        granted = p["course_key"] in access_by_member.get(p["member_id"], set())
+        rows.append({
+            "epoch": p["created_at"],
+            "date_time": _pacific_iso(p["created_at"]),
+            "order_id": f"payment-{p['id']}",
+            "product_key": p["course_key"],
+            "product_name": _product_name(p["course_key"]),
+            "amount_usd": (f"{p['amount_cents'] / 100:.2f}"
+                           if p["amount_cents"] is not None else ""),
+            "rail": "unknown",
+            "buyer_email": p["member_email"],
+            "status": "completed",
+            "grant_state": "granted" if granted else "not_granted",
+        })
+    for s in ledger_sales():
+        try:
+            epoch = int(datetime.datetime.fromisoformat(
+                (s.get("created_at") or "").replace("Z", "+00:00")
+            ).timestamp())
+        except (ValueError, OverflowError):
+            epoch = 0
+        product_key = s.get("product_key") or ""
+        member_id = member_by_email.get((s.get("buyer_email") or "").lower())
+        granted = bool(
+            member_id and product_key
+            and product_key in access_by_member.get(member_id, set()))
+        amount_minor = s.get("amount_minor")
+        rows.append({
+            "epoch": epoch,
+            "date_time": _pacific_iso(epoch) if epoch else (s.get("created_at") or ""),
+            "order_id": s.get("order_id") or "",
+            "product_key": product_key,
+            "product_name": _product_name(product_key) if product_key else "",
+            "amount_usd": (f"{amount_minor / 100:.2f}"
+                           if amount_minor is not None else ""),
+            "rail": s.get("rail") or "unknown",
+            "buyer_email": s.get("buyer_email") or "",
+            "status": s.get("status") or "",
+            "grant_state": "granted" if granted else "not_granted",
+        })
+    rows.sort(key=lambda r: (-r["epoch"], r["order_id"]))
+    return rows
+
+
+def sales_csv_text():
+    """The full sales tracker CSV (header + all rows)."""
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(SALES_CSV_COLUMNS)
+    for row in sales_rows():
+        writer.writerow([row[col] for col in SALES_CSV_COLUMNS])
+    return buf.getvalue()

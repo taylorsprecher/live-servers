@@ -117,6 +117,7 @@ from .store import (
     parse_multipart,
     product_dir,
     resolve_content_path,
+    sales_csv_text,
     sanitize_filename,
     set_block_submission_status,
 )
@@ -180,6 +181,16 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         for k, v in (extra_headers or []):
             self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(data)
+
+    def send_csv(self, text, filename="sales.csv"):
+        data = text.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/csv; charset=utf-8")
+        self.send_header(
+            "Content-Disposition", f'attachment; filename="{filename}"')
+        self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
 
@@ -543,6 +554,22 @@ class Handler(BaseHTTPRequestHandler):
             elif "cancelled" in qs:
                 message = "Checkout was cancelled — no charge was made."
             return self.send_html(desk_page(member, message, ok))
+        if path == BASE + "/desk/sales.csv":
+            member, _ = self.current_member()
+            # Fail closed: the sales tracker exists only for the owner.
+            if not member or member["email"].lower() != OWNER_EMAIL:
+                return self.send_html("<h1>Forbidden</h1>", status=403)
+            try:
+                text = sales_csv_text()
+            except Exception:
+                # A configured ledger feed that cannot be reached
+                # fails the whole export — never a partial CSV.
+                return self.send_html(
+                    "<h1>Sales tracker unavailable</h1>"
+                    "<p>The payment-ledger sales feed could not be "
+                    "reached, so no partial CSV was served.</p>",
+                    status=502)
+            return self.send_csv(text)
         if path == BASE + "/upload":
             member, _ = self.current_member()
             if not member:
