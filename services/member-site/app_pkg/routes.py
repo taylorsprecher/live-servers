@@ -544,7 +544,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.redirect(BASE + "/")
             qs = parse_qs(parsed.query)
             message, ok = "", False
-            if "paid" in qs:
+            if "msg" in qs:
+                message = qs.get("msg", [""])[0]
+                ok = bool(message)
+            elif "paid" in qs:
                 message = (
                     "Thank you! If your payment completed, access unlocks "
                     "automatically as soon as the payment is "
@@ -1225,6 +1228,57 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                         (row["member_id"], row["course_key"]),
                     )
             return self.redirect(BASE + "/desk")
+        if path == BASE + "/owner/set-password":
+            member, _ = self.current_member()
+            # Fail closed: only the owner can set a member's password.
+            if not member or member["email"].lower() != OWNER_EMAIL:
+                return self.send_html("<h1>Forbidden</h1>", status=403)
+            try:
+                target_id = int(form.get("member_id", ""))
+            except ValueError:
+                return self.send_html("<h1>Bad request</h1>", status=400)
+            new_password = form.get("new_password", "")
+            confirm_password = form.get("confirm_password", "")
+            with _lock:
+                target = _db.execute(
+                    "SELECT * FROM members WHERE id = ?", (target_id,)
+                ).fetchone()
+            if target is None:
+                return self.send_html(desk_page(
+                    member,
+                    "Password not set: that member account was not found.",
+                ))
+            if len(new_password) < 8:
+                return self.send_html(desk_page(
+                    member,
+                    "Password not set: passwords need 8+ characters, "
+                    "the same rule as sign-up.",
+                ))
+            if new_password != confirm_password:
+                return self.send_html(desk_page(
+                    member,
+                    "Password not set: the two passwords did not match.",
+                ))
+            salt_hex, hash_hex = hash_password(new_password)
+            with _lock, _db:
+                _db.execute(
+                    "UPDATE members SET pw_salt = ?, pw_hash = ? WHERE id = ?",
+                    (salt_hex, hash_hex, target_id),
+                )
+                if target_id != member["id"]:
+                    # A fresh password signs the member out everywhere;
+                    # their next sign-in uses the new password.
+                    _db.execute(
+                        "DELETE FROM sessions WHERE member_id = ?",
+                        (target_id,),
+                    )
+            return self.redirect(
+                BASE + "/desk?msg=" + quote(
+                    f"Password set for {target['name']} "
+                    f"({target['email']}) — they can sign in with "
+                    "it now."
+                )
+            )
         if path == BASE + "/access":
             member, _ = self.current_member()
             # Fail closed: only the owner can grant/revoke.

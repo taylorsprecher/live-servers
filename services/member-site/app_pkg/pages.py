@@ -1719,6 +1719,11 @@ def desk_page(member, message="", ok=False):
                 )
         else:
             up_sections = '<p class="small">No member uploads received yet.</p>'
+        pw_options = "".join(
+            f'<option value="{m["id"]}">{esc(m["name"])} — '
+            f'{esc(m["email"])}</option>'
+            for m in all_members
+        )
         roster_heads = "".join(
             f"<th>{esc(c['short'])}</th>" for c in COURSES
         )
@@ -1726,6 +1731,21 @@ def desk_page(member, message="", ok=False):
 <div class="card"><h2>Owner roster — grant / revoke course access</h2>
 <table><tr><th>Member</th><th>Email</th>{roster_heads}</tr>{trs}</table>
 <p class="small">Only the owner account sees this roster.</p></div>
+<div class="card"><h2>Owner — set a member's password</h2>
+<p class="small">For a member who cannot sign in — for example a
+buyer whose account was created for them and who has replied
+asking for a password. Choose the member, type the new password
+twice, and set it. Passwords need 8+ characters, the same rule
+as sign-up. The password is stored only as a hash and is never
+shown again; setting it signs that member out everywhere.</p>
+<form method="post" action="{BASE}/owner/set-password">
+<label>Member</label>
+<select name="member_id" required>{pw_options}</select>
+<label>New password</label>
+<input type="password" name="new_password" minlength="8" required autocomplete="new-password">
+<label>Type it again</label>
+<input type="password" name="confirm_password" minlength="8" required autocomplete="new-password">
+<button type="submit">Set password</button></form></div>
 <div class="card"><h2>Pending manual-payment orders (Bitcoin / Cash App)</h2>
 <table><tr><th>#</th><th>Member</th><th>Product</th><th>Method</th><th>Amount</th><th></th></tr>{btc_rows}</table></div>
 <div class="card"><h2>Course files</h2>

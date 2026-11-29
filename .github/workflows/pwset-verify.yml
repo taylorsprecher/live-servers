@@ -1,0 +1,36 @@
+name: Owner password-set tool verification
+
+# One-off, manually dispatched. Runs ops/pwset-verify.sh on the
+# host: the deployed member-site code is exercised end to end
+# inside the live members container against a /tmp COPY of the
+# live DB (owner path included), and the run proves the real DB —
+# including all 13 buyer accounts and their password hashes — is
+# untouched. The log shows PASS/FAIL lines and counts only.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  pwset-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Copy verify scripts to host
+        run: |
+          scp -i ~/.ssh/id_deploy ops/pwset-verify.py ops/pwset-verify.sh \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/"
+
+      - name: Run verification on host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/pwset-verify.sh'
