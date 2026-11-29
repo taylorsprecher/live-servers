@@ -84,6 +84,17 @@ def init_db():
                 confirmed_at INTEGER,
                 confirmed_by TEXT
             );
+            CREATE TABLE IF NOT EXISTS historical_sales (
+                ref TEXT PRIMARY KEY,
+                buyer_name TEXT NOT NULL,
+                buyer_email TEXT NOT NULL DEFAULT '',
+                course_key TEXT NOT NULL,
+                method TEXT NOT NULL DEFAULT 'godaddy',
+                usd_cents INTEGER NOT NULL,
+                note TEXT NOT NULL DEFAULT '',
+                created_at INTEGER NOT NULL,
+                backfilled_at INTEGER NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS uploads (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 owner_email TEXT NOT NULL,
@@ -824,6 +835,9 @@ def sales_rows():
             "SELECT p.*, m.email AS member_email FROM payments p "
             "JOIN members m ON m.id = p.member_id"
         ).fetchall()
+        historical = _db.execute(
+            "SELECT * FROM historical_sales"
+        ).fetchall()
         access_by_member = {}
         for r in _db.execute(
             "SELECT member_id, course_key FROM access"
@@ -865,6 +879,23 @@ def sales_rows():
             "status": "completed",
             "grant_state": "granted" if granted else "not_granted",
         })
+    for h in historical:
+        member_id = member_by_email.get((h["buyer_email"] or "").lower())
+        granted = bool(
+            member_id
+            and h["course_key"] in access_by_member.get(member_id, set()))
+        rows.append({
+            "epoch": h["created_at"],
+            "date_time": _pacific_iso(h["created_at"]),
+            "order_id": h["ref"],
+            "product_key": h["course_key"],
+            "product_name": _product_name(h["course_key"]),
+            "amount_usd": f"{h['usd_cents'] / 100:.2f}",
+            "rail": h["method"],
+            "buyer_email": h["buyer_email"],
+            "status": "completed",
+            "grant_state": "granted" if granted else "not_granted",
+        })
     for s in ledger_sales():
         try:
             epoch = int(datetime.datetime.fromisoformat(
@@ -903,3 +934,45 @@ def sales_csv_text():
     for row in sales_rows():
         writer.writerow([row[col] for col in SALES_CSV_COLUMNS])
     return buf.getvalue()
+
+
+HISTORICAL_BACKFILL_NOTE = (
+    "Historical GoDaddy sale backfilled 2026-11-29 at Taylor's direction"
+)
+
+
+def backfill_historical_sales(sales):
+    """Insert historical (off-site) sales into historical_sales.
+
+    Each sale is a dict with keys: ref (the export's order_id,
+    'HIST-'-prefixed, the idempotency key), buyer_name, buyer_email
+    ('' for phone-only buyers), course_key, method (rail),
+    usd_cents, sale_date ('YYYY-MM-DD'). The stored created_at is
+    noon UTC on the sale date, which renders as the same calendar
+    date in America/Los_Angeles. INSERT OR IGNORE on ref makes
+    re-runs no-ops. These records never create member accounts and
+    never grant access. Returns (inserted, skipped_existing).
+    """
+    inserted = 0
+    skipped = 0
+    now = int(time.time())
+    with _lock, _db:
+        for s in sales:
+            day = datetime.date.fromisoformat(s["sale_date"])
+            epoch = int(datetime.datetime(
+                day.year, day.month, day.day, 12, 0,
+                tzinfo=datetime.timezone.utc).timestamp())
+            cur = _db.execute(
+                "INSERT OR IGNORE INTO historical_sales "
+                "(ref, buyer_name, buyer_email, course_key, method, "
+                "usd_cents, note, created_at, backfilled_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (s["ref"], s["buyer_name"], s["buyer_email"],
+                 s["course_key"], s["method"], int(s["usd_cents"]),
+                 HISTORICAL_BACKFILL_NOTE, epoch, now),
+            )
+            if cur.rowcount:
+                inserted += 1
+            else:
+                skipped += 1
+    return inserted, skipped

@@ -1,0 +1,50 @@
+name: Sales backfill (historical GoDaddy sales into the tracker)
+
+# One-off, manually dispatched. Runs ops/sales-backfill.sh on the
+# host: the historical GoDaddy CCCE sales (GoDaddy_Buyer_Emails.csv)
+# are recorded in the live members database as HIST- rows by the
+# container's sales_backfill.py (idempotent), and the unified sales
+# tracker CSV is regenerated from the live export code. The run log
+# shows counts and refs only — the CSV itself (buyer emails)
+# travels as the run artifact, never in the log.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  sales-backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Copy backfill script to host
+        run: |
+          scp -i ~/.ssh/id_deploy ops/sales-backfill.sh \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/sales-backfill.sh"
+
+      - name: Run backfill on host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/sales-backfill.sh'
+
+      - name: Collect the CSV
+        run: |
+          scp -i ~/.ssh/id_deploy \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/Sales_Tracker.csv" \
+            ./Sales_Tracker.csv
+
+      - name: Upload the CSV as an artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sales-tracker-csv-backfilled
+          path: Sales_Tracker.csv
+          retention-days: 7
