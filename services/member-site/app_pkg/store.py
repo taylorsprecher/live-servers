@@ -130,6 +130,18 @@ def init_db():
             );
             """
         )
+        # Column migration: historical_sales was first deployed
+        # without buyer_phone; CREATE TABLE IF NOT EXISTS does not
+        # add columns to an existing table, so add any missing one.
+        _hist_cols = {
+            r["name"]
+            for r in _db.execute("PRAGMA table_info(historical_sales)")
+        }
+        if _hist_cols and "buyer_phone" not in _hist_cols:
+            _db.execute(
+                "ALTER TABLE historical_sales "
+                "ADD COLUMN buyer_phone TEXT NOT NULL DEFAULT ''"
+            )
 
 
 def _setting(key):
