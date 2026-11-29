@@ -88,6 +88,7 @@ def init_db():
                 ref TEXT PRIMARY KEY,
                 buyer_name TEXT NOT NULL,
                 buyer_email TEXT NOT NULL DEFAULT '',
+                buyer_phone TEXT NOT NULL DEFAULT '',
                 course_key TEXT NOT NULL,
                 method TEXT NOT NULL DEFAULT 'godaddy',
                 usd_cents INTEGER NOT NULL,
@@ -881,6 +882,10 @@ def sales_rows():
         })
     for h in historical:
         member_id = member_by_email.get((h["buyer_email"] or "").lower())
+        if member_id is None and h["buyer_phone"]:
+            # Phone-only buyers hold phone-keyed accounts (their
+            # phone digits are the account identifier).
+            member_id = member_by_email.get(h["buyer_phone"])
         granted = bool(
             member_id
             and h["course_key"] in access_by_member.get(member_id, set()))
@@ -946,7 +951,9 @@ def backfill_historical_sales(sales):
 
     Each sale is a dict with keys: ref (the export's order_id,
     'HIST-'-prefixed, the idempotency key), buyer_name, buyer_email
-    ('' for phone-only buyers), course_key, method (rail),
+    ('' for phone-only buyers), buyer_phone (digits, '' when the
+    buyer has an email; used to match phone-keyed accounts for
+    grant_state), course_key, method (rail),
     usd_cents, sale_date ('YYYY-MM-DD'). The stored created_at is
     noon UTC on the sale date, which renders as the same calendar
     date in America/Los_Angeles. INSERT OR IGNORE on ref makes
@@ -964,12 +971,12 @@ def backfill_historical_sales(sales):
                 tzinfo=datetime.timezone.utc).timestamp())
             cur = _db.execute(
                 "INSERT OR IGNORE INTO historical_sales "
-                "(ref, buyer_name, buyer_email, course_key, method, "
-                "usd_cents, note, created_at, backfilled_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "(ref, buyer_name, buyer_email, buyer_phone, course_key, "
+                "method, usd_cents, note, created_at, backfilled_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (s["ref"], s["buyer_name"], s["buyer_email"],
-                 s["course_key"], s["method"], int(s["usd_cents"]),
-                 HISTORICAL_BACKFILL_NOTE, epoch, now),
+                 s.get("buyer_phone", ""), s["course_key"], s["method"],
+                 int(s["usd_cents"]), HISTORICAL_BACKFILL_NOTE, epoch, now),
             )
             if cur.rowcount:
                 inserted += 1

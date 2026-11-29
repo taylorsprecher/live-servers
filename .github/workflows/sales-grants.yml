@@ -1,0 +1,36 @@
+name: Sales grants (all-product access for historical buyers)
+
+# One-off, manually dispatched. Runs ops/sales-grants.sh on the
+# host: accounts + all-six-product access for the historical
+# GoDaddy CCCE buyers are created inside the live members
+# container by sales_grants.py (idempotent). The run log shows
+# buyer names and counts only — no emails, phone numbers, or
+# passwords.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  sales-grants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Copy grants script to host
+        run: |
+          scp -i ~/.ssh/id_deploy ops/sales-grants.sh \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/sales-grants.sh"
+
+      - name: Run grants on host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/sales-grants.sh'
