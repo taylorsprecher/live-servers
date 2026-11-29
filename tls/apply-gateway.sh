@@ -73,7 +73,13 @@ for name in $(tls_new_names); do
   dir="$(tls_certdir "$name")"
   if [ -f "$dir/fullchain.pem" ] && openssl x509 -in "$dir/fullchain.pem" -noout -issuer 2>/dev/null | grep -q "Let's Encrypt"; then
     C="$(curl -s --resolve "$fqdn:443:127.0.0.1" -o /dev/null -w '%{http_code}' --max-time 15 "https://$fqdn$(tls_health_path "$name")")"
-    expect "https $fqdn$(tls_health_path "$name")" "$C" "200"
+    if [ "$name" = "root" ]; then
+      # Since 2026-11-29 the apex redirects into the members page
+      # (Taylor's direction), so 301 is its healthy state.
+      expect "https $fqdn$(tls_health_path "$name")" "$C" "301"
+    else
+      expect "https $fqdn$(tls_health_path "$name")" "$C" "200"
+    fi
   else
     echo "PENDING https $fqdn — no Let's Encrypt cert installed yet"
   fi
