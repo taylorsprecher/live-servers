@@ -1,0 +1,34 @@
+name: IoT attach fix (one-time)
+
+# Manually dispatched, one-time. Copies ops/iot-attach-fix.sh to the
+# host and runs it: verifies the IoT certificate created by the
+# bootstrap, attaches the policy and thing principal, and writes the
+# bootstrap's record + endpoint files.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  iot-attach-fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Copy attach-fix script to host
+        run: |
+          scp -i ~/.ssh/id_deploy ops/iot-attach-fix.sh \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/iot-attach-fix.sh"
+
+      - name: Run attach fix on host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/iot-attach-fix.sh'
