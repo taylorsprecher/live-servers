@@ -1,0 +1,36 @@
+name: IoT certificate bootstrap (one-time)
+
+# Manually dispatched, one-time. Copies ops/iot-bootstrap-run.sh to
+# the host and runs it: fixes the secrets dir ownership, then runs the
+# USB-SOVEREIGN aws-activation bootstrap-certs.sh, which creates the
+# IoT certificate from a host-generated CSR and writes cert.pem,
+# private.key and AmazonRootCA1.pem into secrets/usb-sovereign/.
+# The private key is generated on the host and never leaves it.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  iot-bootstrap-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Copy bootstrap runner to host
+        run: |
+          scp -i ~/.ssh/id_deploy ops/iot-bootstrap-run.sh \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/iot-bootstrap-run.sh"
+
+      - name: Run bootstrap on host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/iot-bootstrap-run.sh'
