@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#000000" />
+    <!-- FLEET-CSS -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="VA HEALTH" />
+    <link rel="icon" href="data:," />
+    <title>VA HEALTH — the FHIR interoperability platform</title>
+    <style>
+      :root{--bg:#000;--raise:#1c1c1e;--line:#38383a;--ink:#fff;--ink2:#98989f;--acc:#17a398;--accink:#4fd8cf}
+      *{box-sizing:border-box}
+      body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-rounded,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;line-height:1.45}
+      .wrap{max-width:620px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 18px calc(32px + env(safe-area-inset-bottom))}
+      .owner{margin:0 0 6px;font-size:.82rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accink)}
+      h1{margin:0;font-size:1.9rem;line-height:1.12;font-weight:800}
+      h2{font-size:1.15rem;margin:0 0 6px}
+      .sub,.note{color:var(--ink2)}
+      .card{margin-top:16px;background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:16px}
+      code{background:#000;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+      pre{background:#000;border:1px solid var(--line);border-radius:8px;padding:12px;white-space:pre-wrap;color:var(--ink);font-size:.9rem}
+      .dl{display:inline-block;margin-top:12px;background:var(--acc);color:#fff;font-weight:700;text-decoration:none;padding:10px 16px;border-radius:999px}
+      footer{margin-top:20px;color:var(--ink2);font-size:.85rem}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <p class="owner">911TransEdu — Member Apps</p>
+      <h1>VA HEALTH</h1>
+      <p class="sub">A FHIR clinical interoperability platform: a FastAPI gateway with 40 routes &mdash; including <b>consent management</b> &mdash; plus auth, RBAC, a HIPAA audit module, HL7 transforms, terminology, GraphQL, CDS, imaging, ingestion, and streaming.</p>
+
+      <div class="card">
+        <h2>Download</h2>
+        <p class="note">The bundle holds the full platform and an offline in-memory synthetic FHIR backend used for local verification. It contains <b>no real PHI</b> &mdash; synthetic data only.</p>
+        <a class="dl" href="https://members.911transedu.net/members/vahealth/va-health.zip">Download va-health.zip</a>
+      </div>
+
+      <div class="card">
+        <h2>Verified at install</h2>
+        <p class="note">All 64 Python files compile; the app imports with <b>40 routes</b>; pytest <b>4 passed</b> (health, consent create/get on synthetic data, RBAC 401/403 paths, synthetic patient fetch). A loopback server run reproduced the consent flow end-to-end.</p>
+      </div>
+      <div class="card">
+        <h2>Run it (local, synthetic data)</h2>
+        <pre>VA_HEALTH_OFFLINE=1 uvicorn app:app --port 8000</pre>
+      </div>
+      <div class="card">
+        <h2>Honest scope</h2>
+        <p class="note">Ships as a <b>download with run instructions &mdash; not a hosted service</b> on this site. Live mode is <b>not configured</b>: it needs real VA FHIR base URLs and a client ID/secret via the Secure Vault. No live VA call has been made, and the source document&rsquo;s compliance prose is reproduced nowhere as fact &mdash; it was unverified AI prose.</p>
+      </div>
+
+      <footer>Installed Nov 29, 2026 from Taylor&rsquo;s Word document of the same project; published here the same day. Verification details are in the bundle README.</footer>
+    </div>
+  </body>
+</html>

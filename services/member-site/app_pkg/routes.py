@@ -77,6 +77,17 @@ from .pages import (
     emsapp_page,
     bluetooth_page,
     openscad_page,
+    pythoncloud_page,
+    appletvremote_page,
+    xbox_page,
+    wyze_page,
+    wifi_page,
+    playstation_page,
+    linelock_page,
+    vahealth_page,
+    optuna_page,
+    soullineage_page,
+    bitkey_page,
     bodypalace_shell,
     words_page,
     fsh_page,
@@ -312,6 +323,33 @@ class Handler(BaseHTTPRequestHandler):
                 ),
                 "application/zip",
             )
+        # Word-software bundle pages (installed + published
+        # 2026-11-29 at Taylor's "Go live with all" direction):
+        # page + downloadable bundle zip, same shape as
+        # bluetooth/openscad above.
+        for _slug, _fn, _bundle in (
+            ("pythoncloud", pythoncloud_page, "python-cloud-1zillion-tb.zip"),
+            ("appletvremote", appletvremote_page, "appletv-remote-python.zip"),
+            ("xbox", xbox_page, "xbox-aws-s3.zip"),
+            ("wyze", wyze_page, "wyze-app.zip"),
+            ("wifi", wifi_page, "python-wifi-1zilltb.zip"),
+            ("playstation", playstation_page, "playstation-python-1ziltb.zip"),
+            ("linelock", linelock_page, "linelock-lan.zip"),
+            ("vahealth", vahealth_page, "va-health.zip"),
+            ("optuna", optuna_page, "optuna-study.zip"),
+            ("soullineage", soullineage_page, "soul-lineage-python.zip"),
+            ("bitkey", bitkey_page, "bitkey.zip"),
+        ):
+            if path == BASE + "/" + _slug:
+                return self.send_html(_fn())
+            if path == BASE + "/" + _slug + "/" + _bundle:
+                return self.stream_file(
+                    os.path.join(
+                        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        _bundle,
+                    ),
+                    "application/zip",
+                )
         if path == BASE + "/bodypalace" or path == BASE + "/bodypalace/":
             return self.send_html(bodypalace_shell())
         if path.startswith(BASE + "/bodypalace/"):

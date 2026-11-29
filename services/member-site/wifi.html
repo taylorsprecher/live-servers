@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#000000" />
+    <!-- FLEET-CSS -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Python WiFi 1ZillTB" />
+    <link rel="icon" href="data:," />
+    <title>Python WiFi 1ZillTB — the wifi_master_suite package</title>
+    <style>
+      :root{--bg:#000;--raise:#1c1c1e;--line:#38383a;--ink:#fff;--ink2:#98989f;--acc:#17a398;--accink:#4fd8cf}
+      *{box-sizing:border-box}
+      body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-rounded,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;line-height:1.45}
+      .wrap{max-width:620px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 18px calc(32px + env(safe-area-inset-bottom))}
+      .owner{margin:0 0 6px;font-size:.82rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accink)}
+      h1{margin:0;font-size:1.9rem;line-height:1.12;font-weight:800}
+      h2{font-size:1.15rem;margin:0 0 6px}
+      .sub,.note{color:var(--ink2)}
+      .card{margin-top:16px;background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:16px}
+      code{background:#000;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+      pre{background:#000;border:1px solid var(--line);border-radius:8px;padding:12px;white-space:pre-wrap;color:var(--ink);font-size:.9rem}
+      .dl{display:inline-block;margin-top:12px;background:var(--acc);color:#fff;font-weight:700;text-decoration:none;padding:10px 16px;border-radius:999px}
+      footer{margin-top:20px;color:var(--ink2);font-size:.85rem}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <p class="owner">911TransEdu — Member Apps</p>
+      <h1>Python WiFi 1ZillTB</h1>
+      <p class="sub">The <code>wifi_master_suite</code> package: WiFi network and connection models, a roaming optimizer with hysteresis, config, a background worker, and a PyQt6 desktop UI.</p>
+
+      <div class="card">
+        <h2>Download</h2>
+        <p class="note">The bundle holds the full package &mdash; core models, roaming logic, worker, and UI &mdash; with the install notes.</p>
+        <a class="dl" href="https://members.911transedu.net/members/wifi/python-wifi-1zilltb.zip">Download python-wifi-1zilltb.zip</a>
+      </div>
+
+      <div class="card">
+        <h2>Verified at install</h2>
+        <p class="note">All 20 Python modules compile and the package imports. The document&rsquo;s own roaming test <b>passes</b>; a smoke run shows the optimizer switching to the stronger same-SSID access point (signal 40&rarr;78) and staying put when no better AP exists.</p>
+      </div>
+      <div class="card">
+        <h2>Honest scope</h2>
+        <p class="note">This is a <b>Windows-desktop app by design</b>: the <code>netsh</code> engine and the GUI run on Windows. Verification here was headless, on the logic &mdash; the GUI itself was compiled, not run. Later, mutually inconsistent redesign sketches in the source document were not installed (noted in INSTALL_NOTES.md).</p>
+      </div>
+
+      <footer>Installed Nov 29, 2026 from Taylor&rsquo;s Word document of the same project; published here the same day. Verification details are in the bundle README.</footer>
+    </div>
+  </body>
+</html>

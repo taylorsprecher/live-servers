@@ -529,6 +529,119 @@ def openscad_page():
     )
 
 
+def _bundle_page(html_name, title):
+    """Shared loader for the Word-software bundle pages installed
+    2026-11-29 (Taylor's 'Go live with all' direction): read the
+    page HTML beside app.py and swap in the fleet stylesheet,
+    exactly as bluetooth_page/openscad_page do."""
+    try:
+        with open(
+            os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), html_name),
+            encoding="utf-8",
+        ) as fh:
+            page = fh.read()
+    except OSError:
+        return (
+            f"<h1>{title} unavailable</h1>"
+            f"<p>The {title} page is missing on the server.</p>"
+        )
+    return page.replace(
+        "<!-- FLEET-CSS -->",
+        f'<link rel="stylesheet" href="{BASE}/assets/fleet.css">',
+    )
+
+
+def pythoncloud_page():
+    """Python Cloud 1Zillion TB — the multi-cloud storage fabric
+    (payload-stream test tools, replication engine, MinIO->S3 sync
+    worker; Terraform/Ansible/K8s ship as files, cloud legs need
+    credentials and are not live). Installed + verified
+    2026-11-29 from Taylor's Word document."""
+    return _bundle_page("pythoncloud.html", "Python Cloud 1Zillion TB")
+
+
+def appletvremote_page():
+    """AppleTV Remote Python — the remote-control SIMULATION
+    (SmartTV mock + remote; no real Apple TV control, by design).
+    Installed + verified 2026-11-29 from Taylor's Word document."""
+    return _bundle_page("appletvremote.html", "AppleTV Remote Python")
+
+
+def xbox_page():
+    """Xbox AWS S3 — cloud saves via an XSTS-validating Lambda and
+    pre-signed S3 URLs. Unit-verified 2026-11-29; NOT production
+    (needs a Microsoft partner XSTS setup; the document's token
+    validation lacks audience/relying-party checks)."""
+    return _bundle_page("xbox.html", "Xbox AWS S3")
+
+
+def wyze_page():
+    """WYZE APP — Wyze camera to S3 recording pipeline, spec-only
+    scaffolding. Status on the page is honest: NOT CONFIGURED —
+    every live leg is a stub until Wyze/AWS credentials, a bucket,
+    and an encryption choice are supplied. Installed 2026-11-29."""
+    return _bundle_page("wyze.html", "WYZE APP")
+
+
+def wifi_page():
+    """Python WiFi 1ZillTB — the wifi_master_suite package (WiFi
+    models + roaming optimizer + PyQt6 UI; a Windows-desktop app,
+    logic verified headless). Installed + verified 2026-11-29
+    from Taylor's Word document."""
+    return _bundle_page("wifi.html", "Python WiFi 1ZillTB")
+
+
+def playstation_page():
+    """1zilTB PlayStation Python — the PlayStation cloud backend
+    (macros, AWS backends, anomaly/SLA suite, multi-region
+    routing). Installed + verified 2026-11-29; console control is
+    NOT live (the document assumes a pyremoteplay class that does
+    not exist; adaptation + a physical console needed)."""
+    return _bundle_page("playstation.html", "1zilTB PlayStation Python")
+
+
+def linelock_page():
+    """Linelock LAN — link-local (APIPA) LAN governance simulation
+    + React/TS simulator + Node workers, as a page + bundle. The
+    workers are NEVER run from here: they reconfigure real
+    network interfaces via nmcli and belong on a test host only.
+    Installed + verified 2026-11-29 from Taylor's Word document."""
+    return _bundle_page("linelock.html", "Linelock LAN")
+
+
+def vahealth_page():
+    """VA HEALTH — the FHIR interoperability platform (FastAPI
+    gateway, 40 routes, consent management), verified locally on
+    synthetic data only. Ships as page + bundle with run
+    instructions — NOT a hosted service here; live mode needs VA
+    FHIR credentials. Installed + verified 2026-11-29."""
+    return _bundle_page("vahealth.html", "VA HEALTH")
+
+
+def optuna_page():
+    """Optuna Study — optimization logging to SQLite with styled
+    Excel exports. Verified end-to-end 2026-11-29 (a real 5-trial
+    study ran; logs + 3 exports produced and checked)."""
+    return _bundle_page("optuna.html", "Optuna Study")
+
+
+def soullineage_page():
+    """Soul Lineage Python — the integrated master script
+    (Lifetime + SoulLineageNetwork model, FastAPI wrapper) plus
+    the EMS Offline File & App Bridge. Smoke suite 22/22 at
+    install 2026-11-29. Ships as page + bundle with run
+    instructions — NOT a hosted service here."""
+    return _bundle_page("soullineage.html", "Soul Lineage Python")
+
+
+def bitkey_page():
+    """Bitkey — the Bitkey + Cash App Bitcoin balance dashboard
+    (mempool.space price leg verified live at install
+    2026-11-29). No private key or seed anywhere in the bundle —
+    only the document's truncated public placeholders."""
+    return _bundle_page("bitkey.html", "Bitkey")
+
+
 def bodypalace_shell():
     """Body Palace Tracker — the app shell for Taylor's recovered
     Replit project (pulled and deleted from Replit 2026-11-26 at
