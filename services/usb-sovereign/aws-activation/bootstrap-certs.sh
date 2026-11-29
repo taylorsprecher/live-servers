@@ -137,7 +137,10 @@ os.chmod(os.environ["USB_SOV_BOOTSTRAP_CERT_OUT"], 0o600)
 print(f"[bootstrap-certs] certificate created: id={cert_id}")
 
 # AttachPolicy + AttachThingPrincipal for the new certificate.
-call("PUT", f"/policies/{POLICY}",
+# (AttachPolicy path fixed 2026-11-29: the operation lives at
+# /target-policies/{name} per the IoT service model; PUT
+# /policies/{name} drew 404 UnknownOperationException at activation.)
+call("PUT", f"/target-policies/{POLICY}",
      body=json.dumps({"target": cert_arn}).encode(),
      extra_headers={"content-type": "application/json"})
 print(f"[bootstrap-certs] policy attached: {POLICY}")

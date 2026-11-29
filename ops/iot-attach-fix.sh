@@ -33,35 +33,30 @@ def call(method, path, query="", body=b"", extra=None):
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read().decode("utf-8", "replace")
 
-# 1. Verify the certificate and get its ARN.
-s, t = call("GET", f"/certificates/{CERT_ID}")
-print("DescribeCertificate:", s)
-cert = json.loads(t)["certificateDescription"]
-arn = cert["certificateArn"]; status = cert["status"]
-print("cert status:", status, "| arn:", arn)
-assert status == "ACTIVE", "certificate is not ACTIVE"
+# 1. Build the certificate ARN from the account ID in the IMDS IAM
+# info (the host role has no iot:DescribeCertificate permission —
+# by design — so the ARN is derived, not read back).
+import urllib.request as _u
+tok = _u.urlopen(_u.Request("http://169.254.169.254/latest/api/token",
+                            method="PUT",
+                            headers={"X-aws-ec2-metadata-token-ttl-seconds": "60"}),
+                 timeout=5).read().decode()
+info = _u.urlopen(_u.Request("http://169.254.169.254/latest/meta-data/iam/info",
+                             headers={"X-aws-ec2-metadata-token": tok}),
+                  timeout=5).read().decode()
+account = json.loads(info)["InstanceProfileArn"].split(":")[4]
+arn = f"arn:aws:iot:{REGION}:{account}:cert/{CERT_ID}"
+print("cert arn:", arn)
 
-# 2. Verify policy and thing exist.
-s, t = call("GET", f"/policies/{POLICY}")
-print("GetPolicy:", s)
-s, t = call("GET", f"/things/{THING}")
-print("GetThing:", s)
-
-# 3. AttachPolicy — try the forms in order.
+# 2. AttachPolicy — authoritative form (botocore service model):
+# PUT /target-policies/{policyName}, JSON body {"target": arn}.
+# (The bootstrap's PUT /policies/{name} is not an IoT operation and
+# drew 404 UnknownOperationException.)
 body = json.dumps({"target": arn}).encode()
-attempts = [
-    ("POST", f"/policies/{POLICY}", body, {"content-type": "application/json"}),
-    ("PUT", f"/policies/{POLICY}", b"", {"x-amz-principal": arn}),
-]
-attached = None
-for method, path, b, extra in attempts:
-    s, t = call(method, path, body=b, extra=extra)
-    print(f"AttachPolicy try {method} {path}: {s} {t[:120]}")
-    if s in (200, 204):
-        attached = f"{method} {path}"
-        break
-assert attached, "AttachPolicy failed in all known forms"
-print("policy attached via:", attached)
+s, t = call("PUT", f"/target-policies/{POLICY}", body=body,
+            extra={"content-type": "application/json"})
+print("AttachPolicy:", s, t[:160])
+assert s in (200, 204), "AttachPolicy failed"
 
 # 4. AttachThingPrincipal.
 s, t = call("PUT", f"/things/{THING}/principals", extra={"x-amz-principal": arn})
