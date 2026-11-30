@@ -147,6 +147,13 @@ services:
       # design; the Transaction Key is a secret and is NEVER passed
       # to this service.
       AUTHNET_ECHECK_ENABLED: ${AUTHNET_ECHECK_ENABLED:-}
+      # Card checkout on the buy pages (Taylor, 2026-11-30): the
+      # on-site Authorize.net card section renders only when this
+      # switch is on AND both Accept.js identifiers are present.
+      # Armed by the deploy-members workflow's enable_card input
+      # (ops/set-card-enabled.sh). The ledger side needs no second
+      # switch: its base AUTHNET_ENABLED gate is the card gate.
+      AUTHNET_CARD_ENABLED: ${AUTHNET_CARD_ENABLED:-}
       # Auto-renew offer on the buy pages: the checkbox renders only
       # when the ACH section renders AND this switch is on (the same
       # host .env entry arms the payment ledger's renewal gate).

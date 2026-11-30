@@ -1,0 +1,38 @@
+name: Process pending manual orders (auto-process backlog)
+
+# One-off, manually dispatched. Runs ops/process-pending-orders.sh
+# on the host: every manual order still in the pre-automatic
+# 'pending' state is granted + stamped auto-processed inside the
+# live members container by process_pending_orders.py, through
+# the site's own store function (Taylor, 2026-11-30: "No waiting
+# in cash app" / "Or any"). The run log lists each processed
+# order — buyer email, product, rail, amount, when placed — for
+# Taylor's report. Idempotent: a re-run processes nothing.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  process-pending-orders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Copy sweep script to host
+        run: |
+          scp -i ~/.ssh/id_deploy ops/process-pending-orders.sh \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/process-pending-orders.sh"
+
+      - name: Run sweep on host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/process-pending-orders.sh'

@@ -28,32 +28,57 @@ host port 18109, loopback only; the gateway is the public entry point).
   this app.
 - **Bitcoin**: offered
   alongside Cash App cash. The app quotes BTC from the USD price
-  (CoinGecko), creates a pending order, and instructs the buyer to send
+  (CoinGecko), records the order, and instructs the buyer to send
   that BTC amount to Taylor's cashtag `$taylorsprecher2026` INSIDE Cash
-  App with their account email in the payment note; the owner confirms
-  receipt in the roster to unlock. There is NO on-chain deposit address
+  App with their account email in the payment note. There is NO on-chain deposit address
   — Taylor confirmed 2026-11-12 that Cash App shows none ("There isn't
   one") — so no address env var exists and none is ever displayed.
 - **Cash App — the operative purchase path (2026-11-12)**: same manual
-  pattern — a pending order shows the USD amount and Taylor's cashtag
+  pattern — the order shows the USD amount and Taylor's cashtag
   `$taylorsprecher2026` (public receive handle; override via
-  `CASHAPP_CASHTAG`); the owner confirms receipt in the roster to
-  unlock. Manual orders (Bitcoin + Cash App + GoDaddy) share one
+  `CASHAPP_CASHTAG`). Manual orders (Bitcoin + Cash App + GoDaddy) share one
   log, and Cash App is the standing no-fee payment method.
+- **Automatic processing — no rail waits (2026-11-30)**: Taylor's
+  final direction ("No waiting in cash app" / "Or any" / "Or Card
+  ACH"): EVERY purchase processes automatically. Manual-rail
+  orders are granted at placement by `store.place_manual_order`
+  (the order row is stamped `status='confirmed'`,
+  `confirmed_by='auto-processed'` — the audit trail; payment on
+  these rails is still owed, sent with the buyer's account email
+  in the note). Card/ACH charges grant through the ledger's
+  automatic pipeline. `/members/approvals` is the owner-only
+  RECORD of everything processed (manual orders + the ledger
+  sales feed's card/ACH rows, newest first, fail-closed gating)
+  — no queue, no Confirm/Reject; access corrections use the
+  desk roster's grant/revoke. The pre-automatic pending backlog
+  was auto-processed by `process_pending_orders.py` (run inside
+  the container via the `process-pending-orders` workflow),
+  which uses the same store function. The desk's legacy
+  pending-orders card and `/members/manual/confirm` remain for
+  any straggler row.
+- **Card checkout — on-site (2026-11-30)**: an "Or pay by card —
+  right here" section (same exists-only-while-configured
+  pattern as ACH) renders only when `AUTHNET_CARD_ENABLED=1`
+  and the Accept.js identifiers are in this service's
+  environment. The browser tokenizes the card with Accept.js
+  (`cardData`) and posts only the nonce to the ledger's
+  `POST /ledger/checkout/card`; an approved charge grants
+  access automatically, exactly like ACH. No auto-renew offer
+  on the card section: renewal enrollment is eCheck-only.
 - **Purchase pages** (`/members/buy/ccce`, `/members/buy/emspr`,
   `/members/buy/packet`, `/members/buy/emspackage`,
   `/members/buy/phonolium`, public):
   stable per-product buy pages showing the price, the cashtag, the
   note guidance (put your account email in the Cash App payment
-  note), and the owner-confirmation unlock; signed-in members get
+  note), and the automatic unlock; signed-in members get
   the order button on the page. The public training site's buy
   buttons point at these URLs (2026-11-12 sales decision). The
   packet (EMS Training Packet), emspackage (EMS Package), and
   phonolium (Phonolium Package — Complete Reference and Study
   Guide) are $15 one-time purchases added 2026-11-29 — no billing
   cadence and no auto-renewal; their downloads unlock on the
-  Member Desk after a confirmed purchase, exactly like the
-  courses. The emspackage and phonolium bundles also present
+  Member Desk as soon as the order is recorded (auto-processed),
+  exactly like the courses. The emspackage and phonolium bundles also present
   summary pages at `/members/emspackage` and `/members/phonolium`.
   **Prototypes left this storefront 2026-11-30** (Taylor: "Remove
   the prototypes from the member store and launch a standalone

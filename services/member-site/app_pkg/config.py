@@ -56,6 +56,21 @@ ACH_CHECKOUT_READY = bool(
     AUTHNET_ECHECK_ENABLED and AUTHNET_API_LOGIN_ID and AUTHNET_CLIENT_KEY
 )
 
+# Card checkout on the buy pages (Taylor, 2026-11-30: "Or Card
+# ACH" — card purchases process and grant automatically, like
+# ACH). Same exists-only-while-configured discipline, its own
+# switch: AUTHNET_CARD_ENABLED=1 in the host .env (upserted by
+# the deploy-members workflow's enable_card input) plus the same
+# two browser-public Accept.js identifiers. The ledger side
+# needs no second switch for cards — its base processor gate
+# (AUTHNET_ENABLED + credentials) is the card gate, and the
+# checkout route refuses 503 while that is off, so this section
+# can never take a payment the ledger would refuse.
+AUTHNET_CARD_ENABLED = (os.environ.get("AUTHNET_CARD_ENABLED") or "") == "1"
+CARD_CHECKOUT_READY = bool(
+    AUTHNET_CARD_ENABLED and AUTHNET_API_LOGIN_ID and AUTHNET_CLIENT_KEY
+)
+
 # Auto-renew offer inside the ACH section: the checkbox renders
 # only when the ACH checkout itself renders AND the renewal switch
 # is on. The same host .env entry (AUTHNET_RENEWAL_ENABLED) arms

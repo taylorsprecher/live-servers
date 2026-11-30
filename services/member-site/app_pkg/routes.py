@@ -75,6 +75,7 @@ from .pstn import (
 from .pages import (
     PAGE,
     buy_page,
+    approvals_page,
     desk_page,
     esc,
     home_page,
@@ -134,6 +135,7 @@ from .store import (
     member_upload_dir,
     member_upload_magic_ok,
     parse_multipart,
+    place_manual_order,
     product_dir,
     resolve_content_path,
     sales_csv_text,
@@ -639,6 +641,15 @@ class Handler(BaseHTTPRequestHandler):
             elif "cancelled" in qs:
                 message = "Checkout was cancelled — no charge was made."
             return self.send_html(desk_page(member, message, ok))
+        if path == BASE + "/approvals":
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            # Fail closed: the approvals record exists only for
+            # the owner (same gate as the sales tracker).
+            if member["email"].lower() != OWNER_EMAIL:
+                return self.send_html("<h1>Forbidden</h1>", status=403)
+            return self.send_html(approvals_page(member))
         if path == BASE + "/desk/sales.csv":
             member, _ = self.current_member()
             # Fail closed: the sales tracker exists only for the owner.
@@ -1285,23 +1296,17 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                 return self.send_html(
                     desk_page(member, "The Bitcoin rate is unavailable right now — please try again shortly.")
                 )
-            with _lock, _db:
-                _db.execute(
-                    "INSERT INTO manual_orders (member_id, course_key, method, "
-                    "usd_cents, amount_text, detail, created_at) "
-                    "VALUES (?, ?, 'bitcoin', ?, ?, ?, ?)",
-                    (member["id"], course["key"], course["cents"],
-                     f"{btc_amount} BTC",
-                     f"Cash App {CASHAPP_CASHTAG} · {BTC_RATE_SOURCE}",
-                     int(time.time())),
-                )
+            place_manual_order(
+                member["id"], course["key"], "bitcoin", course["cents"],
+                f"{btc_amount} BTC",
+                f"Cash App {CASHAPP_CASHTAG} · {BTC_RATE_SOURCE}")
             return self.send_html(
                 desk_page(
                     member,
-                    f"Bitcoin order created: send {btc_amount} BTC to "
-                    f"{CASHAPP_CASHTAG} inside Cash App — put your account "
-                    "email in the payment note. Access unlocks when the "
-                    "owner confirms receipt.",
+                    f"Bitcoin order placed — your access is open now. "
+                    f"Please complete your payment: send {btc_amount} BTC "
+                    f"to {CASHAPP_CASHTAG} inside Cash App — put your "
+                    "account email in the payment note.",
                     ok=True,
                 )
             )
@@ -1324,21 +1329,15 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                     "it has its own site now: "
                     "prototypes.911transedu.net. Nothing was ordered."))
             amount_text = f"${course['cents'] / 100:.2f}"
-            with _lock, _db:
-                _db.execute(
-                    "INSERT INTO manual_orders (member_id, course_key, method, "
-                    "usd_cents, amount_text, detail, created_at) "
-                    "VALUES (?, ?, 'godaddy', ?, ?, ?, ?)",
-                    (member["id"], course["key"], course["cents"], amount_text,
-                     "GoDaddy Pay Link", int(time.time())),
-                )
+            place_manual_order(
+                member["id"], course["key"], "godaddy", course["cents"],
+                amount_text, "GoDaddy Pay Link")
             return self.send_html(
                 desk_page(
                     member,
-                    f"Card order created: if you have not paid yet, pay "
-                    f"{amount_text} through the GoDaddy Pay Link on the "
-                    "buy page. Access unlocks when the owner confirms "
-                    "your payment.",
+                    f"Card order placed — your access is open now. If "
+                    f"you have not paid yet, please pay {amount_text} "
+                    "through the GoDaddy Pay Link on the buy page.",
                     ok=True,
                 )
             )
@@ -1361,21 +1360,16 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                     "it has its own site now: "
                     "prototypes.911transedu.net. Nothing was ordered."))
             amount_text = f"${course['cents'] / 100:.2f}"
-            with _lock, _db:
-                _db.execute(
-                    "INSERT INTO manual_orders (member_id, course_key, method, "
-                    "usd_cents, amount_text, detail, created_at) "
-                    "VALUES (?, ?, 'cashapp', ?, ?, ?, ?)",
-                    (member["id"], course["key"], course["cents"], amount_text,
-                     CASHAPP_CASHTAG, int(time.time())),
-                )
+            place_manual_order(
+                member["id"], course["key"], "cashapp", course["cents"],
+                amount_text, CASHAPP_CASHTAG)
             return self.send_html(
                 desk_page(
                     member,
-                    f"Cash App order created: send {amount_text} to "
-                    f"{CASHAPP_CASHTAG} in Cash App — put your account email "
-                    "in the payment note. Access unlocks when the owner "
-                    "confirms receipt.",
+                    f"Cash App order placed — your access is open now. "
+                    f"Please complete your Cash App payment: send "
+                    f"{amount_text} to {CASHAPP_CASHTAG} with your "
+                    "account email in the note.",
                     ok=True,
                 )
             )

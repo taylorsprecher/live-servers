@@ -251,6 +251,96 @@ def grant_access(member_id, course_key):
         )
 
 
+# -- Manual-rail orders: automatic processing (Taylor, 2026-11-30:
+# "No waiting in cash app" / "Or any" — NO rail waits for owner
+# confirmation). Placing a manual order (Cash App / Bitcoin /
+# GoDaddy) records it AND processes it in the same step: the
+# buyer's access is granted immediately and the order row is
+# stamped status='confirmed', confirmed_by='auto-processed' —
+# the audit trail of what the system did, when, for whom. Payment
+# on these rails is still owed (the buyer sends it with their
+# account email in the note); the grant simply no longer waits
+# for the owner to confirm receipt. The owner reviews the record
+# on /members/approvals; access mistakes are corrected with the
+# desk roster's existing grant/revoke.
+
+AUTO_PROCESSED_BY = "auto-processed"
+
+
+def place_manual_order(member_id, course_key, method, usd_cents,
+                       amount_text, detail):
+    """Record a manual-rail order and auto-process it: grant the
+    buyer's access and stamp the order processed, atomically.
+    Returns the new order id."""
+    now = int(time.time())
+    with _lock, _db:
+        cur = _db.execute(
+            "INSERT INTO manual_orders (member_id, course_key, method, "
+            "usd_cents, amount_text, detail, status, created_at, "
+            "confirmed_at, confirmed_by) "
+            "VALUES (?, ?, ?, ?, ?, ?, 'confirmed', ?, ?, ?)",
+            (member_id, course_key, method, usd_cents, amount_text,
+             detail, now, now, AUTO_PROCESSED_BY),
+        )
+        _db.execute(
+            "INSERT OR IGNORE INTO access (member_id, course_key) "
+            "VALUES (?, ?)",
+            (member_id, course_key),
+        )
+        return cur.lastrowid
+
+
+def auto_process_pending_orders():
+    """Auto-process every still-pending manual order the same
+    way: grant the buyer their product and stamp the order
+    auto-processed. Used for the backlog that predates automatic
+    processing (Taylor's explicit direction, 2026-11-30 — applied
+    by process_pending_orders.py inside the members container,
+    never by hand-editing the database). Returns the processed
+    rows (buyer identity joined) in placement order."""
+    now = int(time.time())
+    with _lock, _db:
+        rows = _db.execute(
+            "SELECT o.*, m.name AS member_name, m.email AS member_email "
+            "FROM manual_orders o JOIN members m ON m.id = o.member_id "
+            "WHERE o.status = 'pending' ORDER BY o.created_at, o.id"
+        ).fetchall()
+        for o in rows:
+            _db.execute(
+                "UPDATE manual_orders SET status = 'confirmed', "
+                "confirmed_at = ?, confirmed_by = ? WHERE id = ?",
+                (now, AUTO_PROCESSED_BY, o["id"]),
+            )
+            _db.execute(
+                "INSERT OR IGNORE INTO access (member_id, course_key) "
+                "VALUES (?, ?)",
+                (o["member_id"], o["course_key"]),
+            )
+    return rows
+
+
+def processed_manual_orders(limit=100):
+    """The manual-rail half of the approvals record: processed
+    (status='confirmed') orders, newest first, buyer joined."""
+    with _lock:
+        return _db.execute(
+            "SELECT o.*, m.name AS member_name, m.email AS member_email, "
+            "m.phone_number AS member_phone FROM manual_orders o "
+            "JOIN members m ON m.id = o.member_id "
+            "WHERE o.status = 'confirmed' "
+            "ORDER BY o.created_at DESC, o.id DESC LIMIT ?",
+            (int(limit),),
+        ).fetchall()
+
+
+def pending_manual_order_count():
+    with _lock:
+        return _db.execute(
+            "SELECT COUNT(*) AS n FROM manual_orders "
+            "WHERE status = 'pending'"
+        ).fetchone()["n"]
+
+
 def normalize_phone_number(raw):
     """Light normalization for a member's phone number: strip
     spaces, dashes, parentheses and dots, keep a leading '+'.
@@ -567,7 +657,7 @@ def websites_data():
                 "price": "$15",
                 "cadence": "every two years, per provider",
                 "buy_url": "https://members.911transedu.net/members/buy/ccce",
-                "payment": "By credit/debit card through the product's GoDaddy Pay Link when the owner has saved one on the owner Pay Links page (buyer records the order on the site; owner confirms the payment in the roster), or Cash App to $taylorsprecher2026 — buyer puts their account email in the payment note; access unlocks when the owner confirms receipt in the roster.",
+                "payment": "By credit/debit card through the product's GoDaddy Pay Link when the owner has saved one on the owner Pay Links page (buyer records the order on the site; access opens automatically — no confirmation wait), or Cash App to $taylorsprecher2026 — buyer puts their account email in the payment note; access opens automatically when the order is recorded.",
                 "includes": "CCCE_Course_Files.zip",
             },
             {
@@ -575,7 +665,7 @@ def websites_data():
                 "price": "$6,000",
                 "cadence": "every year",
                 "buy_url": "https://members.911transedu.net/members/buy/emspr",
-                "payment": "By credit/debit card through the product's GoDaddy Pay Link when the owner has saved one on the owner Pay Links page (buyer records the order on the site; owner confirms the payment in the roster), or Cash App to $taylorsprecher2026 — buyer puts their account email in the payment note; access unlocks when the owner confirms receipt in the roster.",
+                "payment": "By credit/debit card through the product's GoDaddy Pay Link when the owner has saved one on the owner Pay Links page (buyer records the order on the site; access opens automatically — no confirmation wait), or Cash App to $taylorsprecher2026 — buyer puts their account email in the payment note; access opens automatically when the order is recorded.",
                 "includes": "The full EMS protocol package; CCCE course files included",
             },
             {
@@ -583,7 +673,7 @@ def websites_data():
                 "price": "$15",
                 "cadence": "one-time purchase (no auto-renewal)",
                 "buy_url": "https://members.911transedu.net/members/buy/packet",
-                "payment": "By credit/debit card through the product's GoDaddy Pay Link when the owner has saved one on the owner Pay Links page (buyer records the order on the site; owner confirms the payment in the roster), or Cash App to $taylorsprecher2026 — buyer puts their account email in the payment note; access unlocks when the owner confirms receipt in the roster.",
+                "payment": "By credit/debit card through the product's GoDaddy Pay Link when the owner has saved one on the owner Pay Links page (buyer records the order on the site; access opens automatically — no confirmation wait), or Cash App to $taylorsprecher2026 — buyer puts their account email in the payment note; access opens automatically when the order is recorded.",
                 "includes": "ems-training-packet.zip — Component 1 (EMS Quick Reference Card) and Component 2 (EMS Classroom Training Handout), August 2026; Component 3 is not yet available",
             },
             {
@@ -591,7 +681,7 @@ def websites_data():
                 "price": "$15",
                 "cadence": "one-time purchase (no auto-renewal)",
                 "buy_url": "https://members.911transedu.net/members/buy/prototypes",
-                "payment": "By credit/debit card through the product's GoDaddy Pay Link when the owner has saved one on the owner Pay Links page (buyer records the order on the site; owner confirms the payment in the roster), or Cash App to $taylorsprecher2026 — buyer puts their account email in the payment note; access unlocks when the owner confirms receipt in the roster.",
+                "payment": "By credit/debit card through the product's GoDaddy Pay Link when the owner has saved one on the owner Pay Links page (buyer records the order on the site; access opens automatically — no confirmation wait), or Cash App to $taylorsprecher2026 — buyer puts their account email in the payment note; access opens automatically when the order is recorded.",
                 "includes": "apple-air-prototypes.zip — all seven interactive prototypes; they also stay free to view in the browser on the Apple Air Prototypes page",
             },
             {
@@ -599,7 +689,7 @@ def websites_data():
                 "price": "$15",
                 "cadence": "one-time purchase (no auto-renewal)",
                 "buy_url": "https://members.911transedu.net/members/buy/emspackage",
-                "payment": "By credit/debit card through the product's GoDaddy Pay Link when the owner has saved one on the owner Pay Links page (buyer records the order on the site; owner confirms the payment in the roster), or Cash App to $taylorsprecher2026 — buyer puts their account email in the payment note; access unlocks when the owner confirms receipt in the roster.",
+                "payment": "By credit/debit card through the product's GoDaddy Pay Link when the owner has saved one on the owner Pay Links page (buyer records the order on the site; access opens automatically — no confirmation wait), or Cash App to $taylorsprecher2026 — buyer puts their account email in the payment note; access opens automatically when the order is recorded.",
                 "includes": "ems-package.zip — the EMS Package document (original + full text rendering + README): Phonolium matrix analyses, the EMS/clinical training audit log, the legal/evidentiary audit bundle log, and the ACS + Cyanide word-matrix extractions; a distinct document from the EMS Training Packet",
             },
             {
@@ -607,7 +697,7 @@ def websites_data():
                 "price": "$15",
                 "cadence": "one-time purchase (no auto-renewal)",
                 "buy_url": "https://members.911transedu.net/members/buy/phonolium",
-                "payment": "By credit/debit card through the product's GoDaddy Pay Link when the owner has saved one on the owner Pay Links page (buyer records the order on the site; owner confirms the payment in the roster), or Cash App to $taylorsprecher2026 — buyer puts their account email in the payment note; access unlocks when the owner confirms receipt in the roster.",
+                "payment": "By credit/debit card through the product's GoDaddy Pay Link when the owner has saved one on the owner Pay Links page (buyer records the order on the site; access opens automatically — no confirmation wait), or Cash App to $taylorsprecher2026 — buyer puts their account email in the payment note; access opens automatically when the order is recorded.",
                 "includes": "phonolium-package.zip — the complete reference and study guide for the Phonolium word-matrix system (original Word document + full text rendering + README): structural evolution, full matrix flowchart, practice problem set, manual reference",
             },
         ],
@@ -848,8 +938,9 @@ def evaluate_block_submission(name, station, block_date, start_time,
 # site knows about, across every rail:
 #   * manual_orders — the manual rails recorded on this site:
 #     Cash App ('cashapp'), GoDaddy Pay Link card orders
-#     ('godaddy'), and Bitcoin ('bitcoin'), each pending until the
-#     owner confirms receipt (confirming also grants access).
+#     ('godaddy'), and Bitcoin ('bitcoin') — auto-processed at
+#     placement since 2026-11-30 (access granted immediately, the
+#     row stamped confirmed_by='auto-processed').
 #   * payments — the legacy payments table (no rail was ever
 #     recorded on it, so its rows export with rail 'unknown').
 #   * the payment ledger's sales feed — Authorize.net card/ACH

@@ -155,11 +155,19 @@ def main():
           len(order_rows("prototypes")) == 0)
 
     # -- another product still sells --------------------------------
+    # Since 2026-11-30 the order also auto-processes at placement
+    # (Taylor: "No waiting in cash app" / "Or any"): the row is
+    # stamped confirmed/auto-processed and access is granted at
+    # once. Full coverage lives in test_approvals.py.
     status, page = text(buyer, "POST", "/cashapp/order",
                         {"course_key": "packet"})
+    rows = order_rows("packet")
     check("POST /cashapp/order for packet still records",
-          status == 200 and "Cash App order created" in page
-          and len(order_rows("packet")) == 1)
+          status == 200 and "Cash App order placed" in page
+          and len(rows) == 1)
+    check("the packet order auto-processed at placement",
+          rows and rows[0]["status"] == "confirmed"
+          and rows[0]["confirmed_by"] == "auto-processed")
 
     # -- desk: no order form for prototypes, microsite link instead -
     status, desk = text(buyer, "GET", "/desk")

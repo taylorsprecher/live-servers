@@ -11,12 +11,22 @@ name: Deploy members service only
 # (ops/set-bug-guard-enabled.sh), arming the member site's in-app
 # attack-probe blocker (app_pkg/bug_guard.py). Default false; a
 # plain deploy never touches the switch.
+#
+# Card checkout on-switch (Taylor, 2026-11-30): the enable_card
+# input upserts AUTHNET_CARD_ENABLED=1 into the host .env
+# (ops/set-card-enabled.sh), arming the buy pages' on-site
+# Authorize.net card section (app_pkg/pages.py _card_section).
+# Default false; a plain deploy never touches the switch.
 
 on:
   workflow_dispatch:
     inputs:
       enable_bug_guard:
         description: "Also set MEMBERS_BUG_GUARD_ENABLED=1 in the host .env (turns the member-site bug guard ON at this deploy)"
+        type: boolean
+        default: false
+      enable_card:
+        description: "Also set AUTHNET_CARD_ENABLED=1 in the host .env (turns the buy-page on-site card checkout ON at this deploy)"
         type: boolean
         default: false
 
@@ -60,6 +70,16 @@ jobs:
         run: |
           printf 'MEMBERS_BUG_GUARD_ENABLED=1\n' | ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
               'bash /home/deploy/live-servers/ops/set-bug-guard-enabled.sh'
+
+      # Card checkout on-switch: runs ONLY when the dispatcher set
+      # the enable_card input true. Writes AUTHNET_CARD_ENABLED=1
+      # into the host .env before the build. A plain deploy never
+      # touches the switch. See ops/set-card-enabled.sh.
+      - name: Enable buy-page card checkout (only when requested)
+        if: ${{ inputs.enable_card }}
+        run: |
+          printf 'AUTHNET_CARD_ENABLED=1\n' | ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+              'bash /home/deploy/live-servers/ops/set-card-enabled.sh'
 
       - name: Build + up members only on host
         run: |

@@ -21,6 +21,7 @@ from .config import (
     ACH_CHECKOUT_READY,
     AUTHNET_API_LOGIN_ID,
     AUTHNET_CLIENT_KEY,
+    CARD_CHECKOUT_READY,
     RENEWAL_OFFER_READY,
     BASE,
     CASHAPP_CASHTAG,
@@ -34,6 +35,7 @@ from .store import (
     _lock,
     all_member_uploads,
     any_godaddy_link,
+    AUTO_PROCESSED_BY,
     BLOCK_AUTO_CRITERIA,
     block_submissions,
     btc_quote,
@@ -41,8 +43,11 @@ from .store import (
     content_available,
     godaddy_link,
     has_content_access,
+    ledger_sales,
     member_access,
     member_uploads,
+    pending_manual_order_count,
+    processed_manual_orders,
     staged_files,
 )
 
@@ -155,8 +160,8 @@ def home_page(message="", ok=False):
     if any_godaddy_link():
         pay_note = (
             "Or pay by credit or debit card through the GoDaddy Pay "
-            "Link on each product's buy page — access unlocks when "
-            "the owner confirms your payment. "
+            "Link on each product's buy page — your access opens "
+            "automatically when you record your order. "
             "You can also pay with Bitcoin inside Cash App — each "
             "course's buy page shows the Bitcoin amount to send."
         )
@@ -164,7 +169,8 @@ def home_page(message="", ok=False):
         pay_note = (
             "Or pay with Bitcoin inside Cash App — each course's buy "
             "page shows the exact Bitcoin amount to send to the same "
-            "cashtag, with the same email note and owner confirmation."
+            "cashtag, with the same email note; access opens "
+            "automatically."
         )
     body = f"""
 <h1>Training Site — Member Sign-In</h1>
@@ -187,7 +193,8 @@ def home_page(message="", ok=False):
 <p><a class="btn secondary" href="{BASE}/apps">Member &amp; Server Apps — open the apps hub</a></p>
 <p class="small">Sold only on this site. Buy with Cash App: send the
 price to {esc(CASHAPP_CASHTAG)} and put your account email in the
-payment note — access unlocks once the owner confirms receipt.
+payment note — your access opens automatically when you record
+your order.
 {pay_note}</p>
 """
     return PAGE.format(base=BASE, title="Training Site — Members", body=body)
@@ -198,7 +205,7 @@ def preview_page():
         card_line = (
             "You can also pay by credit or debit card through the "
             "GoDaddy Pay Link on each product's buy page — access "
-            "unlocks when the owner confirms your payment."
+            "opens automatically when you record your order."
         )
     else:
         card_line = (
@@ -241,13 +248,13 @@ Full contents are released to member accounts after payment.</p>
 <strong><code>{esc(CASHAPP_CASHTAG)}</code></strong>.</li>
 <li>Put <strong>your account email</strong> in the Cash App payment
 note — that is how your payment is matched to your account.</li>
-<li>Access unlocks as soon as the owner confirms receipt — your
-download then appears on your Member Desk.</li>
+<li>Your access opens automatically when you record your order —
+your download then appears on your Member Desk.</li>
 </ol>
 <p class="small">You can also pay with <strong>Bitcoin inside Cash
 App</strong>: each product's buy page shows the exact Bitcoin amount
-to send to the same cashtag, with the same account-email note and
-owner confirmation.</p>
+to send to the same cashtag, with the same account-email note;
+access opens automatically.</p>
 <p class="small">{card_line}</p></div>
 <p><a class="btn" href="{BASE}/">Sign in / Create account</a></p>
 """
@@ -320,8 +327,8 @@ def apps_account_card(member):
             f'<li><span>{esc(c["short"])}</span>{right}</li>'
         )
     pending_note = (
-        f'<p class="acct-note">{pending} payment(s) pending owner '
-        "confirmation.</p>"
+        f'<p class="acct-note">{pending} order(s) recorded — access '
+        "opens automatically.</p>"
         if pending
         else ""
     )
@@ -375,8 +382,8 @@ def apps_page(member=None):
     if any_godaddy_link():
         pay_note = (
             "Or pay by credit or debit card through the GoDaddy Pay "
-            "Link on each product's buy page — access unlocks when "
-            "the owner confirms your payment."
+            "Link on each product's buy page — access opens "
+            "automatically when you record your order."
         )
     else:
         pay_note = (
@@ -1183,12 +1190,153 @@ settle. Access unlocks as soon as the payment is confirmed.</p>
 {script}"""
 
 
+def _card_section(course, member, amount):
+    """Card section for the buy page — "" unless card checkout is
+    configured (config.CARD_CHECKOUT_READY: the card switch plus
+    the Accept.js identifiers), the same exists-only-while-
+    configured pattern as the ACH section (Taylor, 2026-11-30:
+    "Or Card ACH" — card purchases process and grant
+    automatically, no confirmation, exactly like ACH).
+
+    The card fields carry NO name attributes and sit outside any
+    form: nothing on this page can submit them to our server. The
+    inline script hands them to Accept.js (Accept.dispatchData
+    with cardData), which exchanges them at Authorize.net for a
+    one-time payment nonce; only the nonce, the product key, the
+    member's account email, and an idempotency key are posted —
+    to the payment ledger's public card checkout route, which
+    charges the server-side catalog amount. An approved charge
+    is captured at once and the buyer's access is granted by the
+    same automatic pipeline that grants ACH purchases.
+
+    No auto-renew checkbox here, deliberately: the renewal
+    platform enrolls from, and charges as, eCheck debits only,
+    so renewal opt-in lives on the ACH section alone (where it
+    has always been). Card purchases are one-time, like the
+    GoDaddy Pay Link card rail before them."""
+    if not CARD_CHECKOUT_READY:
+        return ""
+    if member is not None and course["key"] in member_access(member["id"]):
+        return ""
+    if member is None:
+        return (
+            '<div class="card"><h2>Or pay by card — right here</h2>'
+            '<p class="small">You can also pay by credit or debit '
+            "card once you sign in — your account comes first, "
+            "because your account email is how the payment is "
+            "matched.</p></div>"
+        )
+    script = """<script>
+(function () {
+  var btn = document.getElementById("card-pay");
+  var msg = document.getElementById("card-msg");
+  function show(text, ok) {
+    msg.textContent = text;
+    msg.className = ok ? "msg ok" : "msg";
+    msg.style.display = "block";
+  }
+  btn.addEventListener("click", function () {
+    btn.disabled = true;
+    var cardData = {
+      cardNumber: document.getElementById("card-number").value.replace(/\\s+/g, ""),
+      month: document.getElementById("card-month").value,
+      year: document.getElementById("card-year").value,
+      cardCode: document.getElementById("card-code").value,
+      zip: document.getElementById("card-zip").value,
+      fullName: document.getElementById("card-name").value
+    };
+    var secureData = {
+      authData: { apiLoginID: __LOGIN__, clientKey: __CLIENT_KEY__ },
+      cardData: cardData
+    };
+    Accept.dispatchData(secureData, function (response) {
+      if (response.messages.resultCode === "Error") {
+        var parts = [];
+        for (var i = 0; i < response.messages.message.length; i++) {
+          parts.push(response.messages.message[i].text);
+        }
+        show("Your card details were not accepted: " + parts.join(" "), false);
+        btn.disabled = false;
+        return;
+      }
+      document.getElementById("card-number").value = "";
+      document.getElementById("card-code").value = "";
+      var payload = {
+        product: __PRODUCT__,
+        nonce: response.opaqueData.dataValue,
+        descriptor: response.opaqueData.dataDescriptor,
+        email: __EMAIL__,
+        idempotency_key: __IDEM__
+      };
+      fetch("/ledger/checkout/card", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }).then(function (r) {
+        return r.json().then(function (doc) { return { doc: doc }; });
+      }).then(function (res) {
+        var doc = res.doc || {};
+        if (doc.error) { show(doc.error, false); btn.disabled = false; return; }
+        var out = doc.card_checkout || {};
+        if (out.approved) {
+          show("Payment approved — thank you. Your access opens " +
+               "automatically and will appear on your Member Desk.", true);
+        } else if (out.deduplicated) {
+          show(out.message || "This payment was already submitted.", true);
+        } else {
+          show(out.message || "The payment was not approved.", false);
+          btn.disabled = false;
+        }
+      }).catch(function () {
+        show("Something went wrong sending the payment. Please try " +
+             "again, or use Cash App above.", false);
+        btn.disabled = false;
+      });
+    });
+  });
+})();
+</script>"""
+    script = (
+        script.replace("__LOGIN__", json.dumps(AUTHNET_API_LOGIN_ID))
+        .replace("__CLIENT_KEY__", json.dumps(AUTHNET_CLIENT_KEY))
+        .replace("__PRODUCT__", json.dumps(course["key"]))
+        .replace("__EMAIL__", json.dumps(member["email"]))
+        .replace("__IDEM__", json.dumps(uuid.uuid4().hex))
+    )
+    return f"""
+<div class="card"><h2>Or pay by card — right here</h2>
+<p>Pay {amount} by credit or debit card without leaving this
+page. Your card number goes only to Authorize.net, the payment
+processor — never to this site: your browser exchanges it for a
+one-time payment token, and that token is all this site ever
+sees. An approved payment opens your access automatically — no
+confirmation wait.</p>
+<label for="card-name">Name on card</label>
+<input id="card-name" type="text" autocomplete="off" maxlength="64">
+<label for="card-number">Card number</label>
+<input id="card-number" type="text" inputmode="numeric" autocomplete="off" maxlength="23">
+<label for="card-month">Expiration month (MM)</label>
+<input id="card-month" type="text" inputmode="numeric" autocomplete="off" maxlength="2">
+<label for="card-year">Expiration year (YYYY)</label>
+<input id="card-year" type="text" inputmode="numeric" autocomplete="off" maxlength="4">
+<label for="card-code">Security code (CVV)</label>
+<input id="card-code" type="text" inputmode="numeric" autocomplete="off" maxlength="4">
+<label for="card-zip">Billing ZIP</label>
+<input id="card-zip" type="text" autocomplete="off" maxlength="10">
+<button id="card-pay" type="button">Pay {amount} by card</button>
+<p id="card-msg" style="display:none"></p>
+</div>
+<script src="{esc(ACCEPT_JS_URL)}" charset="utf-8"></script>
+{script}"""
+
+
 def buy_page(course, member=None, message="", ok=False):
     """Stable public purchase page for one product: /members/buy/<key>.
 
     Cash App is the operative way to buy (2026-11-12 sales decision).
     The page always shows the price, the cashtag, the note guidance
-    (the buyer's account email), and the owner-confirmation unlock.
+    (the buyer's account email), and the automatic unlock — since
+    2026-11-30 no rail waits for owner confirmation.
     Bitcoin is offered alongside Cash App cash (Taylor, 2026-11-12):
     sent inside Cash App to the same cashtag at the live-quoted BTC
     amount — no on-chain address exists or is shown.
@@ -1220,8 +1368,8 @@ def buy_page(course, member=None, message="", ok=False):
                 f'<p>Your Cash App order #{o["id"]} is recorded: send '
                 f"<strong>{esc(o['amount_text'])}</strong> to "
                 f"<code>{esc(CASHAPP_CASHTAG)}</code> in Cash App with your "
-                "account email in the payment note. Access unlocks as soon "
-                "as the owner confirms receipt.</p>"
+                "account email in the payment note. Access opens "
+                "automatically — no confirmation wait.</p>"
             )
         else:
             action = (
@@ -1229,7 +1377,7 @@ def buy_page(course, member=None, message="", ok=False):
                 f'<input type="hidden" name="course_key" value="{course["key"]}">'
                 f'<button type="submit">Record my Cash App order — {amount}</button></form>'
                 '<p class="small">Record the order when you send the '
-                "payment — it is what the owner confirms against.</p>"
+                "payment — recording it opens your access right away.</p>"
             )
     else:
         action = (
@@ -1325,8 +1473,9 @@ Package page</a> for the summary.</p>"""
     # owner has saved a link for this product on the owner Pay
     # Links page — the buy page is built around the link. The
     # buyer pays on GoDaddy's page, records the order here, and
-    # access unlocks when the owner confirms the payment in the
-    # roster: the Cash App flow, on a card rail. Pay Links are
+    # the order auto-processes (access opens at recording, like
+    # every rail since 2026-11-30): the Cash App flow, on a card
+    # rail. Pay Links are
     # one-time payments, so the cadence price is paid per period
     # and does not auto-renew — the copy says so.
     godaddy_section = ""
@@ -1346,8 +1495,7 @@ Package page</a> for the summary.</p>"""
                 o = gd_pending[-1]
                 gd_action = (
                     f'<p>Your card order #{o["id"]} is recorded. Access '
-                    "unlocks as soon as the owner confirms your GoDaddy "
-                    "payment.</p>"
+                    "opens automatically — no confirmation wait.</p>"
                 )
             else:
                 gd_action = (
@@ -1356,7 +1504,7 @@ Package page</a> for the summary.</p>"""
                     f'<button class="secondary" type="submit">Record my '
                     f"card order — {amount}</button></form>"
                     '<p class="small">Record the order when you pay — '
-                    "it is what the owner confirms against.</p>"
+                    "recording it opens your access right away.</p>"
                 )
             gd_body = (
                 f"<p>Pay {amount} by credit or debit card on GoDaddy's "
@@ -1416,7 +1564,7 @@ Package page</a> for the summary.</p>"""
                         f"<strong>{esc(o['amount_text'])}</strong> to "
                         f"<code>{esc(CASHAPP_CASHTAG)}</code> inside Cash App "
                         "with your account email in the payment note. Access "
-                        "unlocks as soon as the owner confirms receipt.</p>"
+                        "opens automatically — no confirmation wait.</p>"
                     )
                 else:
                     btc_action = (
@@ -1425,7 +1573,7 @@ Package page</a> for the summary.</p>"""
                         f'<button class="secondary" type="submit">Record my '
                         f"Bitcoin order — {btc_amount} BTC</button></form>"
                         '<p class="small">Record the order when you send the '
-                        "payment — it is what the owner confirms against.</p>"
+                        "payment — recording it opens your access right away.</p>"
                     )
             else:
                 btc_action = (
@@ -1444,12 +1592,13 @@ Bitcoin send to the cashtag — there is no separate wallet address.</li>
 <li>In the Cash App payment note, put
 <strong>your account email</strong> — that is how your payment is
 matched to your account.</li>
-<li>Access unlocks as soon as the owner confirms receipt. Your
-download then appears on your Member Desk.</li>
+<li>Your access opens automatically when you record your order.
+Your download then appears on your Member Desk.</li>
 </ol>
 {btc_action}
 </div>"""
     ach_section = _ach_section(course, member, amount)
+    card_section = _card_section(course, member, amount)
     body = f"""
 <h1>Buy — {esc(course["name"])}</h1>
 <p class="small">Taylor's Transgender Patient Awareness, LLC · sold only on this site</p>
@@ -1467,13 +1616,15 @@ only — access unlocks here on this site.</p>
 <li>In the Cash App payment note, put
 <strong>your account email</strong> — that is how your payment is
 matched to your account.</li>
-<li>Access unlocks as soon as the owner confirms receipt. Your
-download then appears on your Member Desk.</li>
+<li>Your access opens automatically when you record your order
+below — no waiting for confirmation. Your download then appears
+on your Member Desk.</li>
 </ol>
 {action}
 </div>
 {godaddy_section}
 {ach_section}
+{card_section}
 {btc_section}
 <p><a class="btn secondary" href="{BASE}/preview">Preview the courses</a>
 <a class="btn secondary" href="{BASE}/desk">Member Desk</a></p>
@@ -1634,8 +1785,8 @@ def owner_paylinks_page(member, message="", ok=False):
 <p class="small">Owner only. Paste each product's GoDaddy Pay Link
 and that product's buy page offers Pay by card right away — nothing
 else to deploy. Buyers pay on GoDaddy's page, record the order on
-the buy page, and access unlocks when you confirm the payment in
-the roster.</p>
+the buy page, and their access opens automatically when the order
+is recorded — no confirmation step.</p>
 {msg}
 <div class="card"><h2>Status</h2>
 {states}</div>
@@ -1665,6 +1816,141 @@ price is paid per period and does not auto-renew.</p></div>
 <p><a class="btn secondary" href="{BASE}/desk">Back to Member Desk</a></p>
 """
     return PAGE.format(base=BASE, title="GoDaddy Pay Links — Owner", body=body)
+
+
+def approvals_page(member):
+    """Owner-only approvals record (/members/approvals).
+
+    Taylor, 2026-11-30: "Create approval location" became, in
+    the final direction ("No waiting in cash app" / "Or any"),
+    a RECORD, not a queue: every purchase on every rail is
+    processed automatically — manual orders (Cash App / Bitcoin
+    / GoDaddy) are granted at placement by place_manual_order,
+    card/ACH charges are granted by the ledger's automatic
+    pipeline — and this page is where the owner reviews what
+    was processed. There are no actions here: nothing waits for
+    confirmation. Access corrections use the Member Desk
+    roster's existing grant/revoke.
+
+    Two sources, merged newest first: this service's processed
+    manual_orders, and the payment ledger's sales feed for
+    card/ACH charges (the same feed the sales tracker reads).
+    If the feed is configured but unreachable, the manual record
+    still renders with a plain note — a review page must not go
+    blank because one source is down (the CSV export, a records
+    artifact, keeps its fail-closed rule; this page is not one).
+    """
+    names = {c["key"]: c["name"] for c in COURSES}
+    rail_labels = {
+        "cashapp": "Cash App",
+        "bitcoin": "Bitcoin (inside Cash App)",
+        "godaddy": "GoDaddy Pay Link",
+        "card": "Card — Authorize.net",
+        "ach": "ACH — Authorize.net",
+    }
+    entries = []  # (epoch, when_text, buyer, product, rail, amount, processed)
+    for o in processed_manual_orders():
+        when = time.strftime(
+            "%Y-%m-%d %H:%M", time.gmtime(o["created_at"])) + " UTC"
+        buyer = f'{esc(o["member_name"])} ({esc(o["member_email"])})'
+        if o["member_phone"]:
+            buyer += f'<br><span class="small">{esc(o["member_phone"])}</span>'
+        if o["confirmed_by"] == AUTO_PROCESSED_BY:
+            processed = "Auto-processed"
+        elif o["confirmed_at"]:
+            processed = (
+                "Confirmed by owner "
+                + time.strftime("%Y-%m-%d %H:%M",
+                                time.gmtime(o["confirmed_at"])) + " UTC"
+            )
+        else:
+            processed = "Processed"
+        entries.append((
+            o["created_at"], when, buyer,
+            esc(names.get(o["course_key"], o["course_key"])),
+            rail_labels.get(o["method"], esc(o["method"])),
+            esc(o["amount_text"]), processed,
+        ))
+    feed_note = ""
+    try:
+        feed = ledger_sales()
+    except Exception:
+        feed = []
+        feed_note = (
+            '<p class="msg">The card/ACH record could not be loaded '
+            "from the payment ledger just now — the manual-rail "
+            "record below is complete; the card/ACH record will "
+            "reappear when the ledger feed answers.</p>"
+        )
+    for s in feed:
+        created = s.get("created_at") or ""
+        epoch = 0
+        try:
+            import datetime as _dt
+            epoch = int(_dt.datetime.fromisoformat(
+                created.replace("Z", "+00:00")).timestamp())
+        except Exception:
+            epoch = 0
+        when = (
+            time.strftime("%Y-%m-%d %H:%M", time.gmtime(epoch)) + " UTC"
+            if epoch else esc(created)
+        )
+        amount_minor = s.get("amount_minor") or 0
+        entries.append((
+            epoch, when, esc(s.get("buyer_email") or "—"),
+            esc(names.get(s.get("product_key", ""), s.get("product_key") or "—")),
+            rail_labels.get(s.get("rail", ""), esc(s.get("rail") or "—")),
+            f"${amount_minor / 100:,.2f}",
+            f'Auto-processed · {esc(s.get("status") or "")}',
+        ))
+    entries.sort(key=lambda e: e[0], reverse=True)
+    entries = entries[:100]
+    if entries:
+        trs = "".join(
+            f"<tr><td>{when}</td><td>{buyer}</td><td>{product}</td>"
+            f"<td>{rail}</td><td>{amount}</td><td>{processed}</td></tr>"
+            for _epoch, when, buyer, product, rail, amount, processed
+            in entries
+        )
+        table = (
+            "<table><tr><th>Placed (UTC)</th><th>Buyer</th>"
+            "<th>Product</th><th>Rail</th><th>Amount</th>"
+            f"<th>Processing</th></tr>{trs}</table>"
+        )
+    else:
+        table = (
+            '<p class="small">Nothing has been processed yet — '
+            "purchases will appear here as they are placed.</p>"
+        )
+    pending = pending_manual_order_count()
+    pending_note = ""
+    if pending:
+        pending_note = (
+            f'<p class="msg">{pending} older order(s) still carry '
+            "the pre-automatic &lsquo;pending&rsquo; state. They "
+            "are not waiting on a button here — they are processed "
+            "by the automatic sweep; if one stays, tell Jasmine.</p>"
+        )
+    body = f"""
+<h1>Approvals — processed purchases</h1>
+<p class="small">Owner only. Every purchase on every rail is
+processed automatically — card and ACH charges grant access as
+soon as they are approved, and Cash App / Bitcoin / GoDaddy
+orders grant access the moment they are recorded. Nothing
+waits for confirmation; this page is the record of what was
+processed, newest first.</p>
+{feed_note}
+{pending_note}
+<div class="card"><h2>Processed orders &amp; purchases</h2>
+{table}</div>
+<div class="card"><h2>Access management</h2>
+<p class="small">To grant or revoke a member's product access
+by hand, use the roster on the Member Desk.</p>
+<a class="btn secondary" href="{BASE}/desk">Open the Member Desk</a></div>
+<p><a class="btn secondary" href="{BASE}/desk/sales.csv">Download the full sales tracker (CSV)</a></p>
+"""
+    return PAGE.format(
+        base=BASE, title="Approvals — Processed Purchases", body=body)
 
 
 def desk_page(member, message="", ok=False):
@@ -1705,8 +1991,8 @@ def desk_page(member, message="", ok=False):
                         f'<strong>{esc(o["amount_text"])}</strong> to '
                         f'<code>{esc(CASHAPP_CASHTAG)}</code> inside Cash App — '
                         "put your account email in the payment note so it can "
-                        "be matched.<br>Access unlocks when the owner confirms "
-                        "receipt.</p>"
+                        "be matched.<br>Access opens automatically — no "
+                        "confirmation wait.</p>"
                     )
                 elif o["method"] == "godaddy":
                     parts.append(
@@ -1714,8 +2000,8 @@ def desk_page(member, message="", ok=False):
                         "(GoDaddy Pay Link): pay "
                         f'<strong>{esc(o["amount_text"])}</strong> through '
                         "the Pay by card button on the buy page if you "
-                        "have not paid yet.<br>Access unlocks when the "
-                        "owner confirms your payment.</p>"
+                        "have not paid yet.<br>Access opens automatically "
+                        "— no confirmation wait.</p>"
                     )
                 else:
                     parts.append(
@@ -1723,17 +2009,17 @@ def desk_page(member, message="", ok=False):
                         f'<strong>{esc(o["amount_text"])}</strong> to '
                         f'<code>{esc(CASHAPP_CASHTAG)}</code> in Cash App — put '
                         "your account email in the payment note so it can be "
-                        "matched.<br>Access unlocks when the owner confirms "
-                        "receipt.</p>"
+                        "matched.<br>Access opens automatically — no "
+                        "confirmation wait.</p>"
                     )
             if not course_for_sale(c):
                 # Retired from this storefront (prototypes,
                 # 2026-11-30): no new order starts here — the
                 # product is sold on its own microsite now. A
                 # pending order recorded before the move still
-                # shows above and can still be confirmed by the
-                # owner; it is an existing obligation, not a new
-                # purchase.
+                # shows above; it is an existing obligation, not a
+                # new purchase, and the automatic sweep processes
+                # it like any other order.
                 parts.append(
                     '<p class="small">This product is no longer sold '
                     "on this site — it has its own site now: "
@@ -1749,7 +2035,8 @@ def desk_page(member, message="", ok=False):
             # Cash App is the operative purchase path (2026-11-12 sales
             # decision) and is presented first, as the primary action,
             # with the full instructions inline: exact amount, cashtag,
-            # account email in the note, owner-confirmation unlock.
+            # account email in the note, automatic unlock at recording
+            # (Taylor, 2026-11-30: no rail waits for confirmation).
             amount = f"${c['cents'] / 100:,.2f}"
             parts.append(
                 '<p><strong>Buy with Cash App:</strong> send '
@@ -1760,13 +2047,13 @@ def desk_page(member, message="", ok=False):
                 f'<form class="inline" method="post" action="{BASE}/cashapp/order">'
                 f'<input type="hidden" name="course_key" value="{c["key"]}">'
                 f'<button type="submit">Pay with Cash App — {amount}</button></form>'
-                '<p class="small">Access unlocks when the owner confirms '
-                "receipt.</p>"
+                '<p class="small">Access opens automatically when you '
+                "record your order — no waiting for confirmation.</p>"
             )
             # Bitcoin alongside Cash App (Taylor, 2026-11-12): sent
             # inside Cash App to the cashtag; the order records the
-            # live-quoted BTC amount and the owner confirms receipt,
-            # exactly like a Cash App cash order.
+            # live-quoted BTC amount and auto-processes, exactly like
+            # a Cash App cash order.
             parts.append(
                 '<p><strong>Buy with Bitcoin:</strong> send the Bitcoin '
                 "amount quoted on the course buy page to "
@@ -1776,8 +2063,8 @@ def desk_page(member, message="", ok=False):
                 f'<form class="inline" method="post" action="{BASE}/bitcoin/order">'
                 f'<input type="hidden" name="course_key" value="{c["key"]}">'
                 f'<button class="secondary" type="submit">Pay with Bitcoin</button></form> '
-                '<p class="small">Access unlocks when the owner confirms '
-                "receipt.</p>"
+                '<p class="small">Access opens automatically when you '
+                "record your order — no waiting for confirmation.</p>"
             )
             # The desk offers the manual rails (Cash App, Bitcoin,
             # and a recorded GoDaddy Pay Link order when a link is
@@ -1896,6 +2183,12 @@ also set their own number on the Website Phone page.</p>
 <label>Phone number</label>
 <input type="tel" name="phone_number" autocomplete="tel">
 <button type="submit">Set phone number</button></form></div>
+<div class="card"><h2>Approvals — processed purchases</h2>
+<p class="small">Every purchase on every rail is processed
+automatically — nothing waits for your confirmation. This is
+the record of what was processed: manual orders, card charges,
+and ACH purchases, newest first.</p>
+<a class="btn secondary" href="{BASE}/approvals">Open the approvals record</a></div>
 <div class="card"><h2>Pending manual-payment orders (Bitcoin / Cash App)</h2>
 <table><tr><th>#</th><th>Member</th><th>Product</th><th>Method</th><th>Amount</th><th></th></tr>{btc_rows}</table></div>
 <div class="card"><h2>Course files</h2>
@@ -1938,11 +2231,6 @@ member. Only you can see other members' uploads.</p>
             '<span class="small">Unlocks with the CCCE course.</span></div>'
         )
 
-    card_li = (
-        "<li>your card payment is confirmed — automatically when a "
-        "owner for a GoDaddy Pay Link payment, or</li>"
-    )
-
     body = f"""
 <h1>Member Desk</h1>
 {msg}
@@ -1952,10 +2240,14 @@ member. Only you can see other members' uploads.</p>
 <button class="secondary" type="submit">Sign out</button></form></div>
 <div class="card"><h2>How access works</h2>
 <p>Course access is <strong>$15 per person</strong>.</p>
-<p>Your account gets access — it becomes <strong>entitled</strong> — when:</p>
+<p>Your account gets access — it becomes <strong>entitled</strong> —
+automatically, with no confirmation wait, when:</p>
 <ul>
-<li>your Cash App payment is confirmed by the owner, or</li>
-{card_li}
+<li>you record an order on any rail — Cash App, Bitcoin, a GoDaddy
+Pay Link card order, on-site card, or bank account (ACH). On the
+manual rails the payment is still owed: send it with your account
+email in the note — the access opens when you record the order,
+not when the payment lands, or</li>
 <li>the owner grants your account access from the roster (for example,
 teach-back access for departments, or past buyers honored).</li>
 </ul>
