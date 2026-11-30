@@ -103,6 +103,7 @@ from .pages import (
     vahealth_page,
     flexlegal_page,
     celltowerlan_page,
+    wrapper_page,
     dossier_page,
     npiprofiles_page,
     protocoltests_page,
@@ -300,6 +301,16 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(apps_data())
         if path == BASE + "/connectivity":
             return self.send_html(connectivity_page())
+        if path == BASE + "/wrapper":
+            return self.send_html(wrapper_page())
+        if path == BASE + "/wrapper/project.zip":
+            return self.stream_file(
+                os.path.join(
+                    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                    "memberwrapper-briefcase.zip",
+                ),
+                "application/zip",
+            )
         if path == BASE + "/ssk":
             return self.send_html(ssk_page())
         if path == BASE + "/ssk/project.zip":

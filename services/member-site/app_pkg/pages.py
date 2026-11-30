@@ -656,6 +656,15 @@ def flexlegal_page():
     return _bundle_page("flexlegal.html", "Flex Legal Record")
 
 
+def wrapper_page():
+    """Members Wrapper — the BeeWare/Toga Python phone app that
+    wraps the member site (built 2026-11-30 at Taylor's direction,
+    SSK Python pattern): what it does, the Briefcase project
+    download, and the honest status (iOS create/sign/TestFlight
+    are Mac-side phases). Public like the SSK page."""
+    return _bundle_page("wrapper.html", "Members Wrapper")
+
+
 def celltowerlan_page():
     """Encrypt Cell Tower LAN — the 599-page
     CellTowerTelemetryController design document (AI-conversation

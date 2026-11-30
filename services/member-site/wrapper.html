@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#000000" />
+    <!-- FLEET-CSS -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Members Wrapper" />
+    <link rel="icon" href="data:," />
+    <title>Members Wrapper — the member site as a Python phone app</title>
+    <style>
+      :root{--bg:#000;--raise:#1c1c1e;--line:#38383a;--ink:#fff;--ink2:#98989f;--acc:#17a398;--accink:#4fd8cf}
+      *{box-sizing:border-box}
+      body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-rounded,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;line-height:1.45}
+      .wrap{max-width:680px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 18px calc(32px + env(safe-area-inset-bottom))}
+      .owner{margin:0 0 6px;font-size:.82rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accink)}
+      h1{margin:0;font-size:1.9rem;line-height:1.12;font-weight:800}
+      h2{font-size:1.15rem;margin:0 0 6px}
+      .sub,.note{color:var(--ink2)}
+      .card{margin-top:16px;background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:16px}
+      ul{margin:6px 0 6px 18px;padding:0}
+      li{margin:4px 0}
+      a{color:var(--accink)}
+      footer{margin-top:20px;color:var(--ink2);font-size:.85rem}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <p class="owner">Taylor&rsquo;s phone app &middot; BeeWare / Python</p>
+      <h1>Members Wrapper</h1>
+      <p class="sub">The member site as a phone app: a Python app built with BeeWare Briefcase and Toga, the same pattern as SSK Python, that wraps members.911transedu.net in a WebView. Built November 30, 2026 at Taylor&rsquo;s direction.</p>
+
+      <div class="card">
+        <h2>What it does</h2>
+        <ul>
+          <li>Opens the member site full-screen and keeps navigation on Taylor&rsquo;s own domains (members.911transedu.net, 911transedu.net, ems.911transedu.net).</li>
+          <li>Four commands: <strong>Home</strong>, <strong>Apps</strong> (the Apps Hub), <strong>Phone</strong> (the Website Phone), and <strong>Reload</strong>.</li>
+          <li>Sign-in happens on the site itself, inside the WebView. The app stores no credentials and no site data beyond the WebView&rsquo;s own cache.</li>
+          <li>Member pages, downloads, and the Website Phone&rsquo;s browser-to-browser calling all run in the WebView exactly as they do in a browser.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>Download</h2>
+        <p><a href="https://members.911transedu.net/members/wrapper/project.zip">Download the Briefcase project (.zip)</a> &mdash; complete source, tests included (7 passing). Bundle ID net.911transedu.memberwrapper, version 1.0.0.</p>
+      </div>
+
+      <div class="card">
+        <h2>Status</h2>
+        <p>Source and tests are done. The remaining steps are the Mac-side ones, the same as SSK Python: Briefcase create for iOS, Xcode signing with Taylor&rsquo;s Apple Developer account, and TestFlight (Phases 4&ndash;12 of the Python iOS Deployment Checklist). Until then there is no installable iPhone build yet &mdash; this page is the project&rsquo;s home, not the finished app.</p>
+      </div>
+
+      <footer>Members Wrapper &middot; members.911transedu.net &middot; built with BeeWare Briefcase</footer>
+    </div>
+  </body>
+</html>
