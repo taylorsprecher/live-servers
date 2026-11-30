@@ -439,6 +439,7 @@ class Handler(BaseHTTPRequestHandler):
             "master-dossier.docx",
             "master-timeline.docx",
             "master-operations.docx",
+            "actor-profile-section.docx",
         }
         if path.startswith(BASE + "/dossier/"):
             _dossier_name = path[len(BASE + "/dossier/"):]
