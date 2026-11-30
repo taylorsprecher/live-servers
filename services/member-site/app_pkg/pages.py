@@ -656,6 +656,15 @@ def flexlegal_page():
     return _bundle_page("flexlegal.html", "Flex Legal Record")
 
 
+def celltowerlan_page():
+    """Encrypt Cell Tower LAN — the 599-page
+    CellTowerTelemetryController design document (AI-conversation
+    export), installed on the member site at Taylor's direction
+    2026-11-30 ("Install"). Sign-in only. The PDF is served
+    byte-identical from beside app.py."""
+    return _bundle_page("celltowerlan.html", "Encrypt Cell Tower LAN")
+
+
 def dossier_page():
     """Master Dossier — the three dossier documents Taylor
     provided 2026-11-30 (Master Dossier "Proving My Truth",
