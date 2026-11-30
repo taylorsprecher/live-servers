@@ -399,7 +399,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "apps.html"), encoding="utf-8") as fh:
         tiles = fh.read().count('class="app" href')
-    check("apps.html tile count is 50", tiles == 50)
+    check("apps.html tile count is 51", tiles == 51)
     check("apps hub serves the Flex Legal Record tile",
           "Flex Legal Record" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()

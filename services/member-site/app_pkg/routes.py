@@ -102,6 +102,7 @@ from .pages import (
     linelock_page,
     vahealth_page,
     flexlegal_page,
+    protocoltests_page,
     optuna_page,
     soullineage_page,
     bitkey_page,
@@ -417,6 +418,36 @@ class Handler(BaseHTTPRequestHandler):
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(flexlegal_page())
+        # Protocol Test Questions (2026-11-30, Taylor: "Upload
+        # the 3" -> member site; "note it for fraud"): three screen
+        # photos from the 2020 AMR Clackamas County Protocol Review
+        # Evaluation Test. Page and PDFs are sign-in only, like the
+        # Flex Legal Record — the PDFs are AMR internal test
+        # material, members-only record material.
+        if path == BASE + "/protocol-tests":
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(protocoltests_page())
+        _ptq_files = {
+            "protocol-test-q5.pdf",
+            "protocol-test-q9.pdf",
+            "protocol-test-q13.pdf",
+        }
+        if path.startswith(BASE + "/protocol-tests/"):
+            _ptq_name = path[len(BASE + "/protocol-tests/"):]
+            if _ptq_name in _ptq_files:
+                member, _ = self.current_member()
+                if not member:
+                    return self.redirect(BASE + "/")
+                return self.stream_file(
+                    os.path.join(
+                        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        _ptq_name,
+                    ),
+                    "application/pdf",
+                )
+            return self.send_html("<h1>Not found</h1>", status=404)
         # Website Phone (Route B, 2026-11-30): member-to-member
         # WebRTC calling through the site. The page and every API
         # route are sign-in only — anonymous visitors get the

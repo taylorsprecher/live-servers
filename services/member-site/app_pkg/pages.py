@@ -656,6 +656,16 @@ def flexlegal_page():
     return _bundle_page("flexlegal.html", "Flex Legal Record")
 
 
+def protocoltests_page():
+    """Protocol Test Questions — three screen photos from the 2020
+    AMR Clackamas County Protocol Review Evaluation Test (Questions
+    #5, #9, and #13 of 20, photographed 2019-12-19), uploaded to the
+    member site at Taylor's direction 2026-11-30 ("Upload the 3" ->
+    member site) and noted for fraud the same day. Sign-in only.
+    The PDFs are served byte-identical from beside app.py."""
+    return _bundle_page("protocoltests.html", "Protocol Test Questions")
+
+
 def optuna_page():
     """Optuna Study — optimization logging to SQLite with styled
     Excel exports. Verified end-to-end 2026-11-29 (a real 5-trial
