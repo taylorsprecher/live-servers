@@ -26,11 +26,16 @@ import secrets
 import threading
 import time
 
-from .store import _db, _lock as _db_lock
+from .store import (
+    _db,
+    _lock as _db_lock,
+    normalize_phone_number,
+    update_member_phone,
+)
 
 
 _lock = threading.Lock()
-_presence = {}  # member_id -> {"name": str, "email": str, "seen": int}
+_presence = {}  # member_id -> {"name", "email", "phone", "seen"}
 _calls = {}     # call_id -> {"from_id", "to_id", "state", "created", "connected"}
 _queues = {}    # member_id -> [message dict, ...]
 
@@ -40,6 +45,32 @@ MAX_SDP_CHARS = 65536
 MAX_ICE_PER_CALL = 300
 
 
+# -- phone numbers ------------------------------------------------------
+
+def _member_phone(member):
+    """The phone number on a member row, or '' when unset (or when
+    the row predates the phone_number column)."""
+    try:
+        return member["phone_number"] or ""
+    except (IndexError, KeyError):
+        return ""
+
+
+def set_own_number(member, raw):
+    """Save the signed-in member's own phone number — the route
+    only ever passes the session's own member row, so one member
+    can never set another's number. Returns (True, stored_value)
+    or (False, 'bad_number'). Empty input clears the number."""
+    value = normalize_phone_number(raw)
+    if value is None:
+        return False, "bad_number"
+    update_member_phone(member["id"], value)
+    with _lock:
+        if member["id"] in _presence:
+            _presence[member["id"]]["phone"] = value
+    return True, value
+
+
 # -- presence -----------------------------------------------------------
 
 def touch_presence(member):
@@ -47,19 +78,23 @@ def touch_presence(member):
         _presence[member["id"]] = {
             "name": member["name"],
             "email": member["email"],
+            "phone": _member_phone(member),
             "seen": int(time.time()),
         }
 
 
 def present_members(exclude_id):
     """Members whose phone page is open right now (polling within
-    the TTL), excluding the requester. Names/emails come from the
-    presence record the member's own session registered."""
+    the TTL), excluding the requester. Names/emails/phone numbers
+    come from the presence record the member's own session
+    registered — the directory is only ever served to signed-in
+    members."""
     _expire_calls()
     now = int(time.time())
     with _lock:
         return [
-            {"id": mid, "name": p["name"], "email": p["email"]}
+            {"id": mid, "name": p["name"], "email": p["email"],
+             "phone": p.get("phone", "")}
             for mid, p in sorted(_presence.items())
             if mid != exclude_id and now - p["seen"] <= PRESENCE_TTL
         ]
@@ -76,9 +111,11 @@ def _log_start(call_id, caller, callee, now):
     with _db_lock, _db:
         _db.execute(
             "INSERT INTO phone_calls (call_id, from_member_id, from_email, "
-            "to_member_id, to_email, initiated_at) VALUES (?, ?, ?, ?, ?, ?)",
+            "from_phone, to_member_id, to_email, to_phone, initiated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (call_id, caller["id"], caller["email"],
-             callee["id"], callee["email"], now),
+             _member_phone(caller), callee["id"], callee["email"],
+             _member_phone(callee), now),
         )
 
 
@@ -104,7 +141,9 @@ def _row_dict(r):
     return {
         "call_id": r["call_id"],
         "from_email": r["from_email"],
+        "from_phone": r["from_phone"] or "",
         "to_email": r["to_email"],
+        "to_phone": r["to_phone"] or "",
         "initiated_at": r["initiated_at"],
         "connected_at": r["connected_at"],
         "ended_at": r["ended_at"],
@@ -225,7 +264,8 @@ def start_call(caller, to_email, offer_sdp):
                 "type": "offer",
                 "call_id": call_id,
                 "from": {"id": caller["id"], "name": caller["name"],
-                         "email": caller["email"]},
+                         "email": caller["email"],
+                         "phone": _member_phone(caller)},
                 "sdp": offer_sdp,
             })
     if missed:

@@ -62,6 +62,7 @@ from .phone_store import (
     poll as phone_poll,
     present_members as phone_present,
     recent_calls as phone_recent,
+    set_own_number as phone_set_number,
     signal as phone_signal,
     start_call as phone_start_call,
     touch_presence as phone_touch,
@@ -122,6 +123,8 @@ from .store import (
     grant_access,
     has_content_access,
     member_access,
+    normalize_phone_number,
+    update_member_phone,
     member_upload_dir,
     member_upload_magic_ok,
     parse_multipart,
@@ -1046,12 +1049,15 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
             if kind == "hyperkalemia":
                 return self.send_json({"text": epcr_hyperkalemia(fields)})
             return self.send_json({"error": "unknown kind"}, status=400)
-        if path in (BASE + "/phone/api/call", BASE + "/phone/api/signal"):
+        if path in (BASE + "/phone/api/call", BASE + "/phone/api/signal",
+                    BASE + "/phone/api/number"):
             # Website Phone signaling (Route B, 2026-11-30): JSON
             # bodies, signed-in members only, and a member may only
             # signal on a call they are a party to (phone_store
             # enforces it). Media never passes through here — this
-            # is WebRTC setup metadata only.
+            # is WebRTC setup metadata only. The /number endpoint
+            # saves the signed-in member's OWN phone number (the
+            # session's member row is the only one it can touch).
             member, _ = self.current_member()
             if not member:
                 return self.send_json(
@@ -1060,6 +1066,14 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                 payload = json.loads(self.raw_body() or b"{}")
             except (ValueError, UnicodeDecodeError):
                 return self.send_json({"error": "bad json"}, status=400)
+            if path == BASE + "/phone/api/number":
+                ok, result = phone_set_number(
+                    member, payload.get("phone_number", ""))
+                if ok:
+                    return self.send_json(
+                        {"ok": True, "phone_number": result})
+                return self.send_json(
+                    {"ok": False, "error": result}, status=400)
             if path == BASE + "/phone/api/call":
                 ok, result = phone_start_call(
                     member,
@@ -1374,6 +1388,42 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                     f"Password set for {target['name']} "
                     f"({target['email']}) — they can sign in with "
                     "it now."
+                )
+            )
+        if path == BASE + "/owner/set-phone":
+            member, _ = self.current_member()
+            # Fail closed: only the owner can set a member's phone
+            # number (the Website Phone obligation identifier),
+            # mirroring the set-password tool above.
+            if not member or member["email"].lower() != OWNER_EMAIL:
+                return self.send_html("<h1>Forbidden</h1>", status=403)
+            try:
+                target_id = int(form.get("member_id", ""))
+            except ValueError:
+                return self.send_html("<h1>Bad request</h1>", status=400)
+            with _lock:
+                target = _db.execute(
+                    "SELECT * FROM members WHERE id = ?", (target_id,)
+                ).fetchone()
+            if target is None:
+                return self.send_html(desk_page(
+                    member,
+                    "Phone number not set: that member account was "
+                    "not found.",
+                ))
+            value = normalize_phone_number(form.get("phone_number", ""))
+            if value is None:
+                return self.send_html(desk_page(
+                    member,
+                    "Phone number not set: that number does not "
+                    "look complete — check it and try again.",
+                ))
+            update_member_phone(target_id, value)
+            return self.redirect(
+                BASE + "/desk?msg=" + quote(
+                    f"Phone number for {target['name']} "
+                    f"({target['email']}) is now "
+                    f"{value or 'cleared'}."
                 )
             )
         if path == BASE + "/access":

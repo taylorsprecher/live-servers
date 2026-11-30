@@ -13,6 +13,7 @@ opaque fixtures, exactly as the server treats them."""
 import http.cookiejar
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -127,6 +128,9 @@ def main():
     check("anon GET /phone/api/directory is 401", status == 401)
     status, _ = req(anon, "GET", "/phone/api/log")
     check("anon GET /phone/api/log is 403", status == 403)
+    status, _ = req(anon, "POST", "/phone/api/number",
+                    {"phone_number": "5035550100"}, raw_json=True)
+    check("anon POST /phone/api/number is 401", status == 401)
 
     # -- accounts ------------------------------------------------------
     owner, alice, bob, carol = client(), client(), client(), client()
@@ -138,6 +142,77 @@ def main():
     status, text = req(alice, "GET", "/phone")
     check("signed-in GET /phone is 200 with own identity",
           status == 200 and ALICE in text and "Website Phone" in text)
+    check("phone page carries the your-number field",
+          'id="myPhone"' in text and 'id="savePhoneBtn"' in text)
+
+    # -- phone numbers ---------------------------------------------------
+    from app_pkg.store import _db as _store_db
+    init_db()  # second run: the column migrations must be no-ops
+    member_cols = {r["name"] for r in
+                   _store_db.execute("PRAGMA table_info(members)")}
+    call_cols = {r["name"] for r in
+                 _store_db.execute("PRAGMA table_info(phone_calls)")}
+    check("migration: phone columns exist, init_db idempotent",
+          "phone_number" in member_cols
+          and "from_phone" in call_cols and "to_phone" in call_cols)
+
+    status, text = req(alice, "POST", "/phone/api/number",
+                       {"phone_number": "+1 (503) 939-1031"},
+                       raw_json=True)
+    body = json.loads(text)
+    check("alice sets her number (normalized, + kept)",
+          status == 200 and body.get("ok")
+          and body.get("phone_number") == "+15039391031")
+    status, text = req(alice, "GET", "/phone")
+    check("alice's page pre-fills her saved number",
+          status == 200 and "+15039391031" in text)
+    status, text = req(alice, "POST", "/phone/api/number",
+                       {"phone_number": "abc"}, raw_json=True)
+    check("an implausible number is refused (400 bad_number)",
+          status == 400
+          and json.loads(text).get("error") == "bad_number")
+    status, text = req(alice, "GET", "/phone")
+    check("the refused save left alice's number unchanged",
+          "+15039391031" in text)
+    status, text = req(alice, "POST", "/phone/api/number",
+                       {"phone_number": "503.555.0199"}, raw_json=True)
+    check("alice updates her number",
+          status == 200
+          and json.loads(text).get("phone_number") == "5035550199")
+    status, text = req(alice, "POST", "/phone/api/number",
+                       {"phone_number": "+1 (503) 939-1031"},
+                       raw_json=True)
+    check("alice sets her number back for the call tests",
+          status == 200
+          and json.loads(text).get("phone_number") == "+15039391031")
+    status, text = req(bob, "POST", "/phone/api/number",
+                       {"phone_number": "503-555-0100"}, raw_json=True)
+    check("bob sets his number",
+          status == 200
+          and json.loads(text).get("phone_number") == "5035550100")
+    status, text = req(bob, "GET", "/phone")
+    check("bob's page shows his number, never alice's",
+          status == 200 and "5035550100" in text
+          and "+15039391031" not in text)
+
+    # Owner tool: set a member's number from the desk roster card.
+    status, text = req(owner, "GET", "/desk")
+    m = re.search(r'value="(\d+)">Carol', text)
+    check("owner desk lists carol in the set-phone roster",
+          status == 200 and m is not None)
+    carol_id = m.group(1) if m else "-1"
+    status, _ = req(alice, "POST", "/owner/set-phone",
+                    {"member_id": carol_id,
+                     "phone_number": "971-555-0100"})
+    check("non-owner POST /owner/set-phone is 403", status == 403)
+    status, _ = req(owner, "POST", "/owner/set-phone",
+                    {"member_id": carol_id,
+                     "phone_number": "971-555-0100"})
+    check("owner sets carol's number via the desk tool",
+          status == 200)
+    status, text = req(carol, "GET", "/phone")
+    check("carol's page pre-fills the owner-set number",
+          status == 200 and "9715550100" in text)
 
     # -- presence ------------------------------------------------------
     status, text = req(bob, "GET", "/phone/api/directory")
@@ -147,6 +222,13 @@ def main():
     members = json.loads(text)["members"]
     check("alice's directory shows bob, not herself",
           [m["email"] for m in members] == [BOB])
+    check("directory shows bob's saved phone number",
+          members and members[0].get("phone") == "5035550100")
+    status, text = req(bob, "GET", "/phone/api/directory")
+    members = json.loads(text)["members"]
+    check("bob's directory shows alice with her number",
+          [m["email"] for m in members] == [ALICE]
+          and members[0].get("phone") == "+15039391031")
 
     # -- offline callee: logged as missed ------------------------------
     status, text = req(alice, "POST", "/phone/api/call",
@@ -159,6 +241,9 @@ def main():
     check("offline attempt is in the obligation log as missed",
           len(rows) == 1 and rows[0]["outcome"] == "missed"
           and rows[0]["to_email"] == CAROL)
+    check("missed row snapshots both accounts' numbers",
+          rows[0]["from_phone"] == "+15039391031"
+          and rows[0]["to_phone"] == "9715550100")
 
     # -- unknown + self -------------------------------------------------
     status, text = req(alice, "POST", "/phone/api/call",
@@ -238,6 +323,9 @@ def main():
           row["outcome"] == "answered" and row["ended_at"] is not None
           and row["duration_seconds"] is not None
           and row["duration_seconds"] >= 0)
+    check("answered row snapshots caller and callee numbers",
+          row["from_phone"] == "+15039391031"
+          and row["to_phone"] == "5035550100")
 
     # -- declined call ----------------------------------------------------
     req(bob, "GET", "/phone/api/directory")  # refresh bob's presence
@@ -286,6 +374,10 @@ def main():
           status == 200 and len(rows) == 4
           and outcomes == ["answered", "cancelled", "declined",
                            "missed"])
+    answered = [r for r in rows if r["outcome"] == "answered"][0]
+    check("owner log rows carry the phone snapshots",
+          answered["from_phone"] == "+15039391031"
+          and answered["to_phone"] == "5035550100")
 
     # -- apps hub -----------------------------------------------------------
     status, text = req(anon, "GET", "/apps")

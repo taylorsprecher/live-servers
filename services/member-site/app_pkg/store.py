@@ -155,6 +155,33 @@ def init_db():
                 "ALTER TABLE historical_sales "
                 "ADD COLUMN buyer_phone TEXT NOT NULL DEFAULT ''"
             )
+        # Column migrations (2026-11-30, Website Phone numbers;
+        # Taylor: "Add phone numbers to that"): members.phone_number
+        # binds the Website Phone obligation to the member's phone,
+        # and phone_calls.from_phone / to_phone snapshot the numbers
+        # on the two accounts at call time. Same idempotent pattern
+        # as buyer_phone above.
+        _member_cols = {
+            r["name"] for r in _db.execute("PRAGMA table_info(members)")
+        }
+        if _member_cols and "phone_number" not in _member_cols:
+            _db.execute(
+                "ALTER TABLE members ADD COLUMN phone_number TEXT"
+            )
+        _call_cols = {
+            r["name"]
+            for r in _db.execute("PRAGMA table_info(phone_calls)")
+        }
+        if _call_cols and "from_phone" not in _call_cols:
+            _db.execute(
+                "ALTER TABLE phone_calls "
+                "ADD COLUMN from_phone TEXT NOT NULL DEFAULT ''"
+            )
+        if _call_cols and "to_phone" not in _call_cols:
+            _db.execute(
+                "ALTER TABLE phone_calls "
+                "ADD COLUMN to_phone TEXT NOT NULL DEFAULT ''"
+            )
 
 
 def _setting(key):
@@ -207,6 +234,44 @@ def grant_access(member_id, course_key):
             "INSERT OR IGNORE INTO access (member_id, course_key) VALUES (?, ?)",
             (member_id, course_key),
         )
+
+
+def normalize_phone_number(raw):
+    """Light normalization for a member's phone number: strip
+    spaces, dashes, parentheses and dots, keep a leading '+'.
+    These are contact/obligation identifiers — Route B never dials
+    them — so formats are not rejected aggressively. Returns ''
+    for empty input (which clears the number) and None for
+    non-empty input with an implausible digit count."""
+    text = (raw or "").strip()
+    if not text:
+        return ""
+    plus = text.startswith("+")
+    digits = re.sub(r"\D", "", text)
+    if not (7 <= len(digits) <= 15):
+        return None
+    return ("+" if plus else "") + digits
+
+
+def update_member_phone(member_id, normalized):
+    """Store an already-normalized phone number on a member
+    account ('' clears it; the column is nullable, so unset and
+    cleared both read back as '')."""
+    with _lock, _db:
+        _db.execute(
+            "UPDATE members SET phone_number = ? WHERE id = ?",
+            (normalized or None, int(member_id)),
+        )
+
+
+def member_phone_number(member_id):
+    """The member's saved phone number, or '' when unset."""
+    with _lock:
+        row = _db.execute(
+            "SELECT phone_number FROM members WHERE id = ?",
+            (int(member_id),),
+        ).fetchone()
+    return (row["phone_number"] or "") if row else ""
 
 
 def member_upload_dir(member_id):

@@ -678,6 +678,8 @@ def phone_page(member):
         .replace("/*BASE*/", BASE)
         .replace("<!-- MEMBER-NAME -->", esc(member["name"]))
         .replace("<!-- MEMBER-EMAIL -->", esc(member["email"]))
+        .replace("<!-- MEMBER-PHONE -->",
+                 esc(member["phone_number"] or ""))
         .replace("<!-- MEMBER-EMAIL-JSON -->", json.dumps(member["email"]))
         .replace("<!-- OWNER-LOG -->", owner_log)
     )
@@ -1726,7 +1728,10 @@ def desk_page(member, message="", ok=False):
                     f'<input type="hidden" name="action" value="{action}">'
                     f'<button type="submit">{label} {esc(c["short"])}</button></form></td>'
                 )
-            trs += f'<tr><td>{esc(m["name"])}</td><td>{esc(m["email"])}</td>{cells}</tr>'
+            trs += (
+                f'<tr><td>{esc(m["name"])}</td><td>{esc(m["email"])}</td>'
+                f'<td>{esc(m["phone_number"] or "")}</td>{cells}</tr>'
+            )
         btc_rows = ""
         for o in pend:
             btc_rows += (
@@ -1770,7 +1775,7 @@ def desk_page(member, message="", ok=False):
         )
         roster = f"""
 <div class="card"><h2>Owner roster — grant / revoke course access</h2>
-<table><tr><th>Member</th><th>Email</th>{roster_heads}</tr>{trs}</table>
+<table><tr><th>Member</th><th>Email</th><th>Phone</th>{roster_heads}</tr>{trs}</table>
 <p class="small">Only the owner account sees this roster.</p></div>
 <div class="card"><h2>Owner — set a member's password</h2>
 <p class="small">For a member who cannot sign in — for example a
@@ -1787,6 +1792,18 @@ shown again; setting it signs that member out everywhere.</p>
 <label>Type it again</label>
 <input type="password" name="confirm_password" minlength="8" required autocomplete="new-password">
 <button type="submit">Set password</button></form></div>
+<div class="card"><h2>Owner — set a member's phone number</h2>
+<p class="small">The member's Website Phone number: it is shown to
+members who can ring them on the Website Phone page and recorded
+in the call obligation log. Choose the member and type the
+number; leave the number blank and save to clear it. Members can
+also set their own number on the Website Phone page.</p>
+<form method="post" action="{BASE}/owner/set-phone">
+<label>Member</label>
+<select name="member_id" required>{pw_options}</select>
+<label>Phone number</label>
+<input type="tel" name="phone_number" autocomplete="tel">
+<button type="submit">Set phone number</button></form></div>
 <div class="card"><h2>Pending manual-payment orders (Bitcoin / Cash App)</h2>
 <table><tr><th>#</th><th>Member</th><th>Product</th><th>Method</th><th>Amount</th><th></th></tr>{btc_rows}</table></div>
 <div class="card"><h2>Course files</h2>

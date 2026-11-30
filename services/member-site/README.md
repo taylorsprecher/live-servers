@@ -125,9 +125,16 @@ host port 18109, loopback only; the gateway is the public entry point).
   answered/declined/missed/cancelled); members see their own recent
   calls on the page, the full log is owner-only
   (`/members/phone/api/log`, fail-closed 403). A member can only be
-  rung while their phone page is open. Calling real phone numbers
-  (Route A, PSTN) is a later phase, not built. Tests:
-  `test_phone.py` (34 in-process checks).
+  rung while their phone page is open. Phone numbers (added later
+  2026-11-30 at Taylor's "Add phone numbers to that"): each member
+  saves their own number on the page (`members.phone_number`,
+  lightly normalized; the owner can also set one from the Member
+  Desk roster card) — present members' numbers show in the page
+  directory (signed-in members only, never public), and every
+  `phone_calls` row snapshots `from_phone`/`to_phone` as they stood
+  at call time, binding the obligation to the phone. Calling real
+  phone numbers (Route A, PSTN) is a later phase, not built. Tests:
+  `test_phone.py` (54 in-process checks).
 - **Connection step (Taylor's app standard, 2026-11-08)**: account
   creation asks for Cellular, Wi-Fi (Local Network), and Bluetooth up
   front. A web page cannot raise iOS native permission prompts, so the

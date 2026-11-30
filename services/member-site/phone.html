@@ -26,7 +26,7 @@
       .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
       .btn.danger{background:var(--danger);border-color:var(--danger)}
       .btn:disabled{opacity:.5;cursor:not-allowed}
-      input[type=email]{width:100%;box-sizing:border-box;min-height:44px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:#000;color:var(--ink);font:inherit;margin-top:8px}
+      input[type=email],input[type=tel]{width:100%;box-sizing:border-box;min-height:44px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:#000;color:var(--ink);font:inherit;margin-top:8px}
       .person{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
       .person:last-child{border-bottom:none}
       .person .btn{margin-top:0}
@@ -45,6 +45,17 @@
       <p class="sub">Call another member through this website — no phone
       network, no carrier, no charge. Signed in as
       <strong><!-- MEMBER-NAME --></strong> (<!-- MEMBER-EMAIL -->).</p>
+
+      <div class="card">
+        <h2>Your phone number</h2>
+        <p class="note">Your number is tied to your account here:
+        members who can ring you on this page can see it, and it is
+        written into the call log with your calls. It is never shown
+        to anyone who is not signed in.</p>
+        <input type="tel" id="myPhone" placeholder="e.g. 503-939-1031" autocomplete="tel" value="<!-- MEMBER-PHONE -->" />
+        <button class="btn" id="savePhoneBtn">Save number</button>
+        <p class="note" id="phoneSaveStatus"></p>
+      </div>
 
       <div class="card">
         <h2>Call status</h2>
@@ -85,7 +96,10 @@
         stored on the server; the server only passes the connection
         setup between the two pages and keeps a call log (who called
         whom, when, how long, and how it ended) under the account
-        that placed the call. Both people must have this page open.
+        that placed the call. If you save a phone number above,
+        members who can ring you here can see it, and it is written
+        into the call log with your calls. Both people must have
+        this page open.
         Most home and mobile networks connect directly; a few network
         pairs need a relay server (TURN) that this first version does
         not have yet — if a call rings but you hear nothing, that is
@@ -309,11 +323,30 @@
         if (email) { placeCall(email); }
       });
 
+      var myPhoneEl = document.getElementById("myPhone");
+      var phoneSaveStatus = document.getElementById("phoneSaveStatus");
+      document.getElementById("savePhoneBtn").addEventListener("click", function () {
+        api("/number", {phone_number: myPhoneEl.value.trim()}).then(function (res) {
+          if (res.body.ok) {
+            myPhoneEl.value = res.body.phone_number;
+            phoneSaveStatus.textContent = res.body.phone_number
+              ? "Saved: " + res.body.phone_number
+              : "Your number was cleared.";
+            loadDirectory();
+          } else {
+            phoneSaveStatus.textContent = "That number could not be saved — check it and try again.";
+          }
+        }).catch(function () {
+          phoneSaveStatus.textContent = "Saving failed — try again.";
+        });
+      });
+
       function handleMessage(msg) {
         if (msg.type === "offer") {
           if (callId || pendingOffer) { return; }  // already busy here
           pendingOffer = msg;
-          incomingText.textContent = msg.from.name + " (" + msg.from.email + ") is calling you.";
+          incomingText.textContent = msg.from.name + " (" + msg.from.email +
+            (msg.from.phone ? ", " + msg.from.phone : "") + ") is calling you.";
           incomingCard.style.display = "block";
           setStatus("Incoming call…");
         } else if (msg.type === "answer") {
@@ -360,6 +393,7 @@
           }
           directoryEl.innerHTML = people.map(function (p) {
             return '<div class="person"><span>' + esc(p.name) + " · " + esc(p.email) +
+              (p.phone ? " · " + esc(p.phone) : "") +
               '</span><button class="btn" data-call="' + esc(p.email) + '">Call</button></div>';
           }).join("");
           directoryEl.querySelectorAll("[data-call]").forEach(function (btn) {
@@ -373,12 +407,23 @@
           el.innerHTML = '<p class="note">No calls yet.</p>';
           return;
         }
-        var html = "<table><tr><th>When</th>" + (showBoth ? "<th>From</th><th>To</th>" : "<th>With</th>") +
+        var html = "<table><tr><th>When</th>" + (showBoth ? "<th>From</th><th>To</th>" : "<th>With</th><th>Number</th>") +
           "<th>Outcome</th><th>Length</th></tr>";
         rows.forEach(function (r) {
-          var withCell = showBoth
-            ? "<td>" + esc(r.from_email) + "</td><td>" + esc(r.to_email) + "</td>"
-            : "<td>" + esc(r.from_email === MY_EMAIL ? r.to_email : r.from_email) + "</td>";
+          var withCell;
+          if (showBoth) {
+            withCell = "<td>" + esc(r.from_email) +
+              (r.from_phone ? "<br>" + esc(r.from_phone) : "") + "</td><td>" +
+              esc(r.to_email) +
+              (r.to_phone ? "<br>" + esc(r.to_phone) : "") + "</td>";
+          } else {
+            // The other party on this call, and their number.
+            var other = r.from_email === MY_EMAIL
+              ? {label: r.to_email, phone: r.to_phone}
+              : {label: r.from_email, phone: r.from_phone};
+            withCell = "<td>" + esc(other.label) + "</td><td>" +
+              esc(other.phone || "") + "</td>";
+          }
           html += "<tr><td>" + fmtTime(r.initiated_at) + "</td>" + withCell +
             "<td>" + esc(r.outcome) + "</td><td>" + fmtDur(r.duration_seconds) + "</td></tr>";
         });
