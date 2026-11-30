@@ -1,0 +1,147 @@
+name: route53-prototypes
+
+# DNS for the Apple Air Prototypes microsite (2026-11-30 —
+# Taylor: "Remove the prototypes from the member store and launch
+# a standalone microsite for purchasing them"): point
+# prototypes.911transedu.net at the fleet gateway (52.41.84.116)
+# so the gateway's prototypes vhost can serve it. Mirrors
+# route53-ems.yml. Uses the ZILLION_AWS_* repo secrets (management
+# account 392349106458, the account that owns the 911transedu.net
+# hosted zone).
+# Stages: check = read-only identity + current prototypes record
+#         + zone count.
+#         apply = CREATE the A record (deleting an exact current
+#         CNAME first if one is in the way, built from a live
+#         read, never guessed), then wait for INSYNC and re-read.
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Stage to run"
+        type: choice
+        options:
+          - check
+          - apply
+        default: check
+
+permissions:
+  contents: read
+
+env:
+  ZONE_ID: Z05105401W9RUENM6AM1F
+  PROTO_NAME: prototypes.911transedu.net
+  PROTO_TARGET_IP: 52.41.84.116
+  PROTO_TTL: "300"
+
+jobs:
+  route53-prototypes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.ZILLION_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.ZILLION_AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Caller identity
+        run: aws sts get-caller-identity
+
+      - name: Read current prototypes record and zone count
+        run: |
+          aws route53 list-resource-record-sets \
+            --hosted-zone-id "$ZONE_ID" --output json > rr.json
+          python3 - <<'EOF'
+          import json, os
+          d = json.load(open('rr.json'))
+          rrs = d['ResourceRecordSets']
+          print(f"total records in zone: {len(rrs)}")
+          mine = [r for r in rrs if r['Name'].rstrip('.') == os.environ['PROTO_NAME']]
+          for r in mine:
+              print('PROTOTYPES RECORD:', json.dumps(r))
+          if not mine:
+              print('PROTOTYPES RECORD: none found')
+          EOF
+
+      - name: Apply the prototypes change
+        if: inputs.action == 'apply'
+        run: |
+          python3 - <<'EOF'
+          import json, os, subprocess, sys, time
+
+          zone = os.environ['ZONE_ID']
+          name = os.environ['PROTO_NAME']
+          ip = os.environ['PROTO_TARGET_IP']
+          ttl = int(os.environ['PROTO_TTL'])
+
+          def aws(*args):
+              out = subprocess.run(['aws', 'route53'] + list(args),
+                                   capture_output=True, text=True)
+              if out.returncode != 0:
+                  print(out.stdout)
+                  print(out.stderr, file=sys.stderr)
+                  sys.exit(out.returncode)
+              return json.loads(out.stdout) if out.stdout.strip() else {}
+
+          d = aws('list-resource-record-sets', '--hosted-zone-id', zone,
+                  '--output', 'json')
+          rrs = d['ResourceRecordSets']
+          print(f"zone count before: {len(rrs)}")
+          mine = [r for r in rrs if r['Name'].rstrip('.') == name]
+          cnames = [r for r in mine if r['Type'] == 'CNAME']
+          arecs = [r for r in mine if r['Type'] == 'A'
+                   and any(v['Value'] == ip for v in r.get('ResourceRecords', []))]
+          if arecs and not cnames:
+              print('prototypes already an A record to the target IP; nothing to do.')
+              sys.exit(0)
+          changes = []
+          if cnames:
+              if len(cnames) != 1:
+                  print(f'Expected at most one prototypes CNAME, found {len(cnames)}: {mine}')
+                  sys.exit(1)
+              cur = cnames[0]
+              changes.append({
+                  'Action': 'DELETE',
+                  'ResourceRecordSet': {
+                      'Name': cur['Name'],
+                      'Type': 'CNAME',
+                      'TTL': cur['TTL'],
+                      'ResourceRecords': cur['ResourceRecords'],
+                  },
+              })
+          elif mine:
+              print(f'Unexpected existing records for {name}: {mine}')
+              sys.exit(1)
+          changes.append({
+              'Action': 'CREATE',
+              'ResourceRecordSet': {
+                  'Name': name + '.',
+                  'Type': 'A',
+                  'TTL': ttl,
+                  'ResourceRecords': [{'Value': ip}],
+              },
+          })
+          batch = {'Comment': 'prototypes microsite to fleet gateway (Taylor, 2026-11-30)',
+                   'Changes': changes}
+          json.dump(batch, open('batch.json', 'w'))
+          print('change batch:', json.dumps(batch))
+          res = aws('change-resource-record-sets', '--hosted-zone-id', zone,
+                    '--change-batch', 'file://batch.json', '--output', 'json')
+          change_id = res['ChangeInfo']['Id']
+          print('change submitted:', change_id, res['ChangeInfo']['Status'])
+          for _ in range(30):
+              info = aws('get-change', '--id', change_id, '--output', 'json')
+              status = info['ChangeInfo']['Status']
+              print('change status:', status)
+              if status == 'INSYNC':
+                  break
+              time.sleep(10)
+          d = aws('list-resource-record-sets', '--hosted-zone-id', zone,
+                  '--output', 'json')
+          rrs = d['ResourceRecordSets']
+          print(f"zone count after: {len(rrs)}")
+          for r in rrs:
+              if r['Name'].rstrip('.') == name:
+                  print('PROTOTYPES RECORD AFTER:', json.dumps(r))
+          EOF

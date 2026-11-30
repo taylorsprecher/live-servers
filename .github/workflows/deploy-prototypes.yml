@@ -1,0 +1,48 @@
+name: Deploy prototypes microsite only
+
+# Targeted deploy: rsync the repo (same as deploy.yml), then build
+# and start ONLY the prototypes microsite service on the host and
+# recreate ONLY the gateway so it picks up the
+# prototypes.911transedu.net vhost. Used for the 2026-11-30
+# microsite launch (Taylor: "Remove the prototypes from the member
+# store and launch a standalone microsite for purchasing them").
+# See ops/deploy-prototypes.sh for the reasoning and its TLS
+# prerequisite (run the tls workflow, action=setup, first).
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy-prototypes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Rsync repo to host
+        run: |
+          rsync -az --delete \
+            --exclude '.git/' \
+            --exclude '.env' \
+            --exclude 'secrets/' \
+            --exclude 'tls-state/' \
+            --exclude '.venv' \
+            --exclude 'venv' \
+            --exclude 'node_modules' \
+            --exclude '__pycache__' \
+            --exclude 'demo/' \
+            -e "ssh -i ~/.ssh/id_deploy" \
+            ./ "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/live-servers/"
+
+      - name: Build + up prototypes microsite only on host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/live-servers/ops/deploy-prototypes.sh'

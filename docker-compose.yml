@@ -446,6 +446,25 @@ services:
     ports:
       - "127.0.0.1:18127:8000"
 
+  # Apple Air Prototypes microsite (added 2026-11-30 — Taylor:
+  # "Remove the prototypes from the member store and launch a
+  # standalone microsite for purchasing them"). A stdlib-only
+  # one-page service with its own subdomain
+  # (prototypes.911transedu.net, gateway vhost + its own Let's
+  # Encrypt cert, tls name "prototypes"). It processes no
+  # payments: the purchase rail is manual Cash App and delivery
+  # stays the member site's gated download.
+  prototypes:
+    build:
+      context: ./services/prototypes-site
+    container_name: live-prototypes
+    restart: unless-stopped
+    mem_limit: 64m
+    environment:
+      PORT: 8000
+    ports:
+      - "127.0.0.1:18130:8000"
+
   gateway:
     image: nginx:alpine
     container_name: live-gateway
@@ -479,6 +498,7 @@ services:
       - flutter
       - zillion
       - fastapi-app
+      - prototypes
 
   # Public gateway for the jasmine EC2 instance ONLY (added
   # 2026-11-17, Taylor: "Go public"). Behind the "jasmine" compose
