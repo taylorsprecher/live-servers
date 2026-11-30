@@ -140,6 +140,8 @@ def _log_finish(call_id, outcome, now, connected_at=None):
 def _row_dict(r):
     return {
         "call_id": r["call_id"],
+        "rail": r["rail"] or "site",
+        "dialed_number": r["dialed_number"] or "",
         "from_email": r["from_email"],
         "from_phone": r["from_phone"] or "",
         "to_email": r["to_email"],
@@ -150,6 +152,31 @@ def _row_dict(r):
         "duration_seconds": r["duration_seconds"],
         "outcome": r["outcome"] or "in progress",
     }
+
+
+def log_pstn_attempt(member, dialed_number, outcome):
+    """One obligation-log row for a Route A dialer attempt
+    (app_pkg/pstn.py). The callee is not a member: to_member_id
+    is 0, to_email '', and the dialed number itself is the record
+    (dialed_number, mirrored into to_phone). The provider carries
+    the media, so the server never learns a duration — the row is
+    complete at insert (initiated = ended = now, no duration).
+    Outcomes: initiated (session minted), blocked (PSTN not
+    configured), failed (provider error). Returns the call_id."""
+    now = int(time.time())
+    call_id = "pstn-" + secrets.token_urlsafe(9)
+    with _db_lock, _db:
+        _db.execute(
+            "INSERT INTO phone_calls (call_id, rail, from_member_id, "
+            "from_email, from_phone, to_member_id, to_email, "
+            "to_phone, dialed_number, initiated_at, ended_at, "
+            "outcome) VALUES (?, 'pstn', ?, ?, ?, 0, '', ?, ?, ?, "
+            "?, ?)",
+            (call_id, member["id"], member["email"],
+             _member_phone(member), dialed_number, dialed_number,
+             now, now, outcome),
+        )
+    return call_id
 
 
 def recent_calls(member_id, limit=20):

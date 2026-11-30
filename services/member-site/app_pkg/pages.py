@@ -670,11 +670,45 @@ def phone_page(member):
             "(owner only)</h2>"
             '<div id="ownerLog"><p class="note">Loading…</p></div></div>'
         )
+    # Route A dialer section (2026-11-30): rendered by the
+    # PHONE_PSTN_READY gate — while the provider is not configured
+    # the dialer shows its not-switched-on state and its controls
+    # are disabled; only the boolean state is rendered here,
+    # never any provider value.
+    from .pstn import pstn_ready
+    if pstn_ready():
+        pstn_section = (
+            '<div class="card"><h2>Call any phone number</h2>'
+            '<p class="note">Dial any real number — the call '
+            "leaves the website through the connected phone "
+            "network, from the site's caller number. Any "
+            "per-minute cost belongs to your account. Calls are "
+            "never recorded.</p>"
+            '<input type="tel" id="dialInput" '
+            'placeholder="+1 503 555 0100" autocomplete="off" />'
+            '<button class="btn" id="dialBtn">Call</button>'
+            '<p class="note" id="dialStatus"></p></div>'
+        )
+    else:
+        pstn_section = (
+            '<div class="card"><h2>Call any phone number</h2>'
+            '<p class="note"><strong>Website-to-any-number '
+            "calling is not switched on yet.</strong> When the "
+            "owner connects the phone-network provider, this is "
+            "where you will dial any real number. For now, "
+            "Website Phone reaches members who have this page "
+            "open.</p>"
+            '<input type="tel" id="dialInput" '
+            'placeholder="+1 503 555 0100" disabled />'
+            '<button class="btn" id="dialBtn" disabled>Call'
+            "</button></div>"
+        )
     return (
         page.replace(
             "<!-- FLEET-CSS -->",
             f'<link rel="stylesheet" href="{BASE}/assets/fleet.css">',
         )
+        .replace("<!-- PSTN-SECTION -->", pstn_section)
         .replace("/*BASE*/", BASE)
         .replace("<!-- MEMBER-NAME -->", esc(member["name"]))
         .replace("<!-- MEMBER-EMAIL -->", esc(member["email"]))

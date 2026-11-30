@@ -81,6 +81,8 @@
         Phone page is open.</p>
       </div>
 
+      <!-- PSTN-SECTION -->
+
       <div class="card">
         <h2>Your recent calls</h2>
         <div id="recent"><p class="note">Loading…</p></div>
@@ -107,7 +109,7 @@
       </div>
 
       <audio id="remoteAudio" autoplay></audio>
-      <footer>Website Phone (Route B) — added Nov 30, 2026 at Taylor&rsquo;s direction. Site-to-site only; calling real phone numbers is a later phase.</footer>
+      <footer>Website Phone — added Nov 30, 2026 at Taylor&rsquo;s direction. Member-to-member calling (Route B) plus the any-number dialer (Route A), which switches on when the owner connects the phone-network provider.</footer>
     </div>
     <script>
     (function () {
@@ -323,6 +325,37 @@
         if (email) { placeCall(email); }
       });
 
+      // Route A dialer: present only when the server rendered it
+      // (the section is omitted-state aware — a disabled button
+      // means calling any number is not switched on).
+      var dialBtn = document.getElementById("dialBtn");
+      if (dialBtn && !dialBtn.disabled) {
+        dialBtn.addEventListener("click", function () {
+          var num = document.getElementById("dialInput").value.trim();
+          var st = document.getElementById("dialStatus");
+          if (!num) { return; }
+          st.textContent = "Setting up the call…";
+          api("/dial", {to: num}).then(function (res) {
+            if (res.body.ok) {
+              // The provider session token is minted; the
+              // Bandwidth browser SDK completes the media leg
+              // with it when the account goes live.
+              st.textContent = "Provider session ready for " +
+                res.body.dialed + " — connecting…";
+              loadRecent();
+            } else if (res.body.error === "pstn_not_configured") {
+              st.textContent = "Website-to-any-number calling is not switched on yet.";
+            } else if (res.body.error === "bad_number") {
+              st.textContent = "That number does not look complete — use country code + number, e.g. +1 503 555 0100.";
+            } else {
+              st.textContent = "The call could not be set up (" + res.body.error + ").";
+            }
+          }).catch(function () {
+            st.textContent = "The call could not be set up.";
+          });
+        });
+      }
+
       var myPhoneEl = document.getElementById("myPhone");
       var phoneSaveStatus = document.getElementById("phoneSaveStatus");
       document.getElementById("savePhoneBtn").addEventListener("click", function () {
@@ -411,7 +444,15 @@
           "<th>Outcome</th><th>Length</th></tr>";
         rows.forEach(function (r) {
           var withCell;
-          if (showBoth) {
+          if (r.rail === "pstn") {
+            // Route A: the other end was a real phone number.
+            withCell = showBoth
+              ? "<td>" + esc(r.from_email) +
+                (r.from_phone ? "<br>" + esc(r.from_phone) : "") +
+                "</td><td>" + esc(r.dialed_number || "") + "</td>"
+              : "<td>" + esc(r.dialed_number || "") +
+                "</td><td></td>";
+          } else if (showBoth) {
             withCell = "<td>" + esc(r.from_email) +
               (r.from_phone ? "<br>" + esc(r.from_phone) : "") + "</td><td>" +
               esc(r.to_email) +

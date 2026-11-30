@@ -182,6 +182,21 @@ def init_db():
                 "ALTER TABLE phone_calls "
                 "ADD COLUMN to_phone TEXT NOT NULL DEFAULT ''"
             )
+        # Route A columns (2026-11-30, PSTN dialer): rail marks
+        # which network carried the call ('site' for Route B
+        # member-to-member, 'pstn' for dialer calls to real
+        # numbers); dialed_number records the PSTN destination
+        # (the callee is not a member on that rail).
+        if _call_cols and "rail" not in _call_cols:
+            _db.execute(
+                "ALTER TABLE phone_calls "
+                "ADD COLUMN rail TEXT NOT NULL DEFAULT 'site'"
+            )
+        if _call_cols and "dialed_number" not in _call_cols:
+            _db.execute(
+                "ALTER TABLE phone_calls "
+                "ADD COLUMN dialed_number TEXT NOT NULL DEFAULT ''"
+            )
 
 
 def _setting(key):

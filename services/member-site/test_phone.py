@@ -389,6 +389,122 @@ def main():
         tiles = fh.read().count('class="app" href')
     check("apps.html tile count is 49", tiles == 49)
 
+    # -- Route A dialer, gate closed -------------------------------------
+    # (No PHONE_PSTN_* env in this process, so the gate is closed —
+    # the same state as the live deploy until Taylor configures it.)
+    status, _ = req(anon, "POST", "/phone/api/dial",
+                    {"to": "+15035550100"}, raw_json=True)
+    check("anon POST /phone/api/dial is 401", status == 401)
+    status, text = req(alice, "GET", "/phone")
+    check("dialer renders not-configured while the gate is closed",
+          status == 200 and "not switched on yet" in text
+          and 'id="dialBtn" disabled' in text)
+    status, text = req(alice, "POST", "/phone/api/dial",
+                       {"to": "503-555-0100"}, raw_json=True)
+    check("gate closed: dial refused 403 pstn_not_configured",
+          status == 403
+          and json.loads(text).get("error") == "pstn_not_configured")
+    status, text = req(alice, "GET", "/phone/api/recent")
+    pstn_rows = [r for r in json.loads(text)["calls"]
+                 if r.get("rail") == "pstn"]
+    check("blocked attempt is obligation-logged (rail pstn)",
+          len(pstn_rows) == 1
+          and pstn_rows[0]["outcome"] == "blocked"
+          and pstn_rows[0]["dialed_number"] == "+15035550100"
+          and pstn_rows[0]["from_phone"] == "+15039391031")
+    status, text = req(alice, "POST", "/phone/api/dial",
+                       {"to": "123"}, raw_json=True)
+    check("gate closed: undialable number is 400 bad_number",
+          status == 400
+          and json.loads(text).get("error") == "bad_number")
+    call_cols = {r["name"] for r in
+                 _store_db.execute("PRAGMA table_info(phone_calls)")}
+    check("migration: rail + dialed_number columns exist",
+          "rail" in call_cols and "dialed_number" in call_cols)
+
+    # -- Route A dialer, gate open over a fake transport ------------------
+    # Dummy values exist only inside this test process; the fake
+    # transport stands in for Bandwidth so no provider call is made.
+    import base64 as _b64
+
+    import app_pkg.config as _cfg
+    import app_pkg.pstn as _pstn
+    provider_calls = []
+
+    def fake_transport(method, url, headers, body):
+        provider_calls.append((method, url, headers, body))
+        if url.endswith("/sessions"):
+            return 201, {"id": "sess-fixture"}
+        if url.endswith("/participants"):
+            return 201, {"participant": {"id": "part-fixture"},
+                         "token": "fixture-token"}
+        if "/participants/" in url:
+            return 200, {}
+        return 404, {}
+
+    _pstn._transport = fake_transport
+    saved_gate = (
+        _cfg.PHONE_PSTN_READY, _cfg.BANDWIDTH_ACCOUNT_ID,
+        _cfg.BANDWIDTH_API_TOKEN, _cfg.BANDWIDTH_API_SECRET,
+        _cfg.BANDWIDTH_APPLICATION_ID, _cfg.BANDWIDTH_CALLER_ID)
+    _cfg.PHONE_PSTN_READY = True
+    _cfg.BANDWIDTH_ACCOUNT_ID = "acct-fixture"
+    _cfg.BANDWIDTH_API_TOKEN = "token-fixture"
+    _cfg.BANDWIDTH_API_SECRET = "secret-fixture"
+    _cfg.BANDWIDTH_APPLICATION_ID = "app-fixture"
+    _cfg.BANDWIDTH_CALLER_ID = "+15035550199"
+    try:
+        status, text = req(alice, "GET", "/phone")
+        check("gate open: dialer renders live, no secret rendered",
+              status == 200 and 'id="dialStatus"' in text
+              and "secret-fixture" not in text
+              and "token-fixture" not in text)
+        status, text = req(alice, "POST", "/phone/api/dial",
+                           {"to": "(503) 555-0100"}, raw_json=True)
+        body = json.loads(text)
+        check("gate open: dial mints a session token",
+              status == 200 and body.get("ok")
+              and body.get("token") == "fixture-token"
+              and body.get("session_id") == "sess-fixture"
+              and body.get("dialed") == "+15035550100"
+              and body.get("caller_id") == "+15035550199")
+        urls = [u for _m, u, _h, _b in provider_calls]
+        check("provider flow: session, participant, add-to-session",
+              len(provider_calls) == 3
+              and urls[0].endswith("/accounts/acct-fixture/sessions")
+              and urls[1].endswith(
+                  "/accounts/acct-fixture/participants")
+              and urls[2].endswith(
+                  "/sessions/sess-fixture/participants/part-fixture"))
+        auth = provider_calls[0][2].get("Authorization", "")
+        check("provider auth header is Basic token:secret",
+              auth == "Basic " + _b64.b64encode(
+                  b"token-fixture:secret-fixture").decode())
+        status, text = req(alice, "GET", "/phone/api/recent")
+        pstn_rows = [r for r in json.loads(text)["calls"]
+                     if r.get("rail") == "pstn"]
+        initiated = [r for r in pstn_rows
+                     if r["outcome"] == "initiated"]
+        check("simulated PSTN call is obligation-logged",
+              len(initiated) == 1
+              and initiated[0]["dialed_number"] == "+15035550100")
+        status, text = req(owner, "GET", "/phone/api/log")
+        pstn_rows = [r for r in json.loads(text)["calls"]
+                     if r.get("rail") == "pstn"]
+        check("owner log carries the pstn rows (blocked + initiated)",
+              len(pstn_rows) == 2)
+    finally:
+        (_cfg.PHONE_PSTN_READY, _cfg.BANDWIDTH_ACCOUNT_ID,
+         _cfg.BANDWIDTH_API_TOKEN, _cfg.BANDWIDTH_API_SECRET,
+         _cfg.BANDWIDTH_APPLICATION_ID,
+         _cfg.BANDWIDTH_CALLER_ID) = saved_gate
+        _pstn._transport = None
+    status, text = req(alice, "POST", "/phone/api/dial",
+                       {"to": "+15035550100"}, raw_json=True)
+    check("gate restored closed after the fake-transport tests",
+          status == 403
+          and json.loads(text).get("error") == "pstn_not_configured")
+
     failed = [n for n, ok in results if not ok]
     print(f"test_phone: {len(results) - len(failed)}/{len(results)} passed")
     if failed:

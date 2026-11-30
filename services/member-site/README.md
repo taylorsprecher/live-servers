@@ -132,9 +132,33 @@ host port 18109, loopback only; the gateway is the public entry point).
   Desk roster card) — present members' numbers show in the page
   directory (signed-in members only, never public), and every
   `phone_calls` row snapshots `from_phone`/`to_phone` as they stood
-  at call time, binding the obligation to the phone. Calling real
-  phone numbers (Route A, PSTN) is a later phase, not built. Tests:
-  `test_phone.py` (54 in-process checks).
+  at call time, binding the obligation to the phone. Route A —
+  calling ANY real number (added later 2026-11-30 at Taylor's
+  "Allow any number to be called"; provider: Bandwidth, Taylor's
+  choice): the phone page carries a dialer and
+  `app_pkg/pstn.py` mints a Bandwidth WebRTC session/participant
+  token for the signed-in member; the browser SDK would place
+  the call and Bandwidth bridges to the phone network. The
+  whole rail sits behind the fleet's "exists only while
+  configured" gate (`PHONE_PSTN_READY` in `app_pkg/config.py`):
+  it activates only when ALL of these are present in the host
+  .env — `PHONE_PSTN_ENABLED=1`, `PHONE_PSTN_PROVIDER=bandwidth`,
+  `BANDWIDTH_ACCOUNT_ID`, `BANDWIDTH_API_TOKEN`,
+  `BANDWIDTH_API_SECRET`, `BANDWIDTH_APPLICATION_ID`,
+  `BANDWIDTH_CALLER_ID`. Secrets are never rendered, logged, or
+  committed. No Bandwidth account exists yet, so the live state
+  is NOT CONFIGURED: the dialer renders "not switched on yet",
+  dial attempts are refused server-side (403) and still
+  obligation-logged (`phone_calls` rows with rail 'pstn', the
+  dialed number, outcome blocked/initiated/failed). Per-minute
+  costs, once configured, belong to the initiating account; no
+  billing is built, and no call is ever recorded. The adapter's
+  request shapes follow Bandwidth's published WebRTC API
+  pattern but have not been exercised against a live account —
+  the first real dial after configuration is the proof (the
+  account must also be WebRTC-activated by Bandwidth). Tests:
+  `test_phone.py` (67 in-process checks, fake provider transport
+  only — no real calls).
 - **Connection step (Taylor's app standard, 2026-11-08)**: account
   creation asks for Cellular, Wi-Fi (Local Network), and Bluetooth up
   front. A web page cannot raise iOS native permission prompts, so the

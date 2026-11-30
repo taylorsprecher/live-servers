@@ -70,6 +70,42 @@ ACCEPT_JS_URL = (
 )
 
 
+# Website Phone Route A — calling ANY real phone number through a
+# provider (Taylor, 2026-11-30: "Allow any number to be called";
+# provider chosen by Taylor: Bandwidth). Same "exists only while
+# configured" discipline as the ACH gate above: the dialer renders
+# live and the server will mint a provider session ONLY when the
+# switch is on, the provider names Bandwidth, AND every Bandwidth
+# value is present in the host .env. The API token/secret are
+# secrets — they are read here and used only inside
+# app_pkg/pstn.py's provider calls; they are never rendered,
+# logged, or committed. With any value missing the feature is
+# simply not configured and the dialer shows its not-switched-on
+# state. No credentials exist yet (2026-11-30), so the live state
+# is NOT CONFIGURED until Taylor creates the Bandwidth account and
+# the values land in the host .env via the Secure Vault flow.
+PHONE_PSTN_ENABLED = (os.environ.get("PHONE_PSTN_ENABLED") or "") == "1"
+PHONE_PSTN_PROVIDER = (
+    os.environ.get("PHONE_PSTN_PROVIDER") or ""
+).strip().lower()
+BANDWIDTH_ACCOUNT_ID = (os.environ.get("BANDWIDTH_ACCOUNT_ID") or "").strip()
+BANDWIDTH_API_TOKEN = (os.environ.get("BANDWIDTH_API_TOKEN") or "").strip()
+BANDWIDTH_API_SECRET = (os.environ.get("BANDWIDTH_API_SECRET") or "").strip()
+BANDWIDTH_APPLICATION_ID = (
+    os.environ.get("BANDWIDTH_APPLICATION_ID") or ""
+).strip()
+BANDWIDTH_CALLER_ID = (os.environ.get("BANDWIDTH_CALLER_ID") or "").strip()
+PHONE_PSTN_READY = bool(
+    PHONE_PSTN_ENABLED
+    and PHONE_PSTN_PROVIDER == "bandwidth"
+    and BANDWIDTH_ACCOUNT_ID
+    and BANDWIDTH_API_TOKEN
+    and BANDWIDTH_API_SECRET
+    and BANDWIDTH_APPLICATION_ID
+    and BANDWIDTH_CALLER_ID
+)
+
+
 # Sales tracker CSV (owner desk download, Taylor 2026-11-29:
 # "Make trackable through CSV"). Manual-rail orders live in this
 # service's own database, but card/ACH charges live only in the

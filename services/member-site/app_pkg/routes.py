@@ -67,6 +67,9 @@ from .phone_store import (
     start_call as phone_start_call,
     touch_presence as phone_touch,
 )
+from .pstn import (
+    dial as pstn_dial,
+)
 from .pages import (
     PAGE,
     buy_page,
@@ -1050,7 +1053,7 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                 return self.send_json({"text": epcr_hyperkalemia(fields)})
             return self.send_json({"error": "unknown kind"}, status=400)
         if path in (BASE + "/phone/api/call", BASE + "/phone/api/signal",
-                    BASE + "/phone/api/number"):
+                    BASE + "/phone/api/number", BASE + "/phone/api/dial"):
             # Website Phone signaling (Route B, 2026-11-30): JSON
             # bodies, signed-in members only, and a member may only
             # signal on a call they are a party to (phone_store
@@ -1074,6 +1077,21 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                         {"ok": True, "phone_number": result})
                 return self.send_json(
                     {"ok": False, "error": result}, status=400)
+            if path == BASE + "/phone/api/dial":
+                # Route A dialer (2026-11-30, Taylor: "Allow any
+                # number to be called"): pstn.dial enforces the
+                # configuration gate itself and obligation-logs
+                # every attempt; while unconfigured the attempt is
+                # refused 403 and no provider call is made.
+                ok, result = pstn_dial(member, payload.get("to", ""))
+                if ok:
+                    return self.send_json(dict({"ok": True}, **result))
+                status = {
+                    "bad_number": 400,
+                    "pstn_not_configured": 403,
+                }.get(result, 502)
+                return self.send_json(
+                    {"ok": False, "error": result}, status=status)
             if path == BASE + "/phone/api/call":
                 ok, result = phone_start_call(
                     member,
