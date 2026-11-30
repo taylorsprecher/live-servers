@@ -426,12 +426,11 @@ class Handler(BaseHTTPRequestHandler):
         # Flex Legal Record — the PDFs are AMR internal test
         # material, members-only record material.
         # NPI Profiles (2026-11-30, Taylor: "Upload two new
-        # ones"): two NPI registry profile captures. Page and PDFs
-        # are sign-in only, like the Protocol Test Questions.
+        # ones"; then "Allow to view without making. An
+        # account"): two NPI registry profile captures. Page and
+        # PDFs are PUBLIC — no sign-in — at Taylor's direction;
+        # both are public registry data.
         if path == BASE + "/npi-profiles":
-            member, _ = self.current_member()
-            if not member:
-                return self.redirect(BASE + "/")
             return self.send_html(npiprofiles_page())
         _npi_files = {
             "npi-robert-vela.pdf",
@@ -440,9 +439,6 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith(BASE + "/npi-profiles/"):
             _npi_name = path[len(BASE + "/npi-profiles/"):]
             if _npi_name in _npi_files:
-                member, _ = self.current_member()
-                if not member:
-                    return self.redirect(BASE + "/")
                 return self.stream_file(
                     os.path.join(
                         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),

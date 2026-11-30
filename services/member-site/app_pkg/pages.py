@@ -660,7 +660,9 @@ def npiprofiles_page():
     """NPI Profiles — two NPI registry profile captures from
     Taylor's files (Robert Vela, 248 pp.; Dr. Ritu Sahni whole-page
     capture, 146 pp.), uploaded to the member site at Taylor's
-    direction 2026-11-30 ("Upload two new ones"). Sign-in only.
+    direction 2026-11-30 ("Upload two new ones"), then opened for
+    viewing without an account the same day ("Allow to view
+    without making. An account") — page and PDFs are public.
     The PDFs are served byte-identical from beside app.py."""
     return _bundle_page("npiprofiles.html", "NPI Profiles")
 
