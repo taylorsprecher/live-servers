@@ -643,6 +643,19 @@ def vahealth_page():
     return _bundle_page("vahealth.html", "VA HEALTH")
 
 
+def flexlegal_page():
+    """Flex Legal Record — Taylor's Nov 30, 2026 statement chain
+    (1132-1141 PST, verbatim, unverified), the fraud /
+    brand-integrity audit summary it refers to, the Paul Savas
+    mark record, and the checked findings on the Clackamas
+    County protocols file, all in one place at Taylor's
+    direction ("Post to member site" -> "All in one place").
+    Statements and verified document checks are kept in separate
+    sections on the page, never merged. Tags: Flex, Lawyer.
+    Posted 2026-11-30."""
+    return _bundle_page("flexlegal.html", "Flex Legal Record")
+
+
 def optuna_page():
     """Optuna Study — optimization logging to SQLite with styled
     Excel exports. Verified end-to-end 2026-11-29 (a real 5-trial

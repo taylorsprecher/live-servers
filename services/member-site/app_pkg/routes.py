@@ -101,6 +101,7 @@ from .pages import (
     playstation_page,
     linelock_page,
     vahealth_page,
+    flexlegal_page,
     optuna_page,
     soullineage_page,
     bitkey_page,
@@ -404,6 +405,18 @@ class Handler(BaseHTTPRequestHandler):
         # exists in DNS.
         if path == BASE + "/prototypes-store":
             return self.send_html(prototypes_store_page())
+        # Flex Legal Record (2026-11-30, Taylor: "Post to member
+        # site" -> "All in one place"): Taylor's Nov 30 statement
+        # chain, the Savas mark record, and the Clackamas
+        # protocols findings on one page. Sign-in only, like the
+        # Website Phone page — anonymous visitors get the sign-in
+        # redirect; the statements are members-only record
+        # material, not a public page.
+        if path == BASE + "/flex-legal-record":
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(flexlegal_page())
         # Website Phone (Route B, 2026-11-30): member-to-member
         # WebRTC calling through the site. The page and every API
         # route are sign-in only — anonymous visitors get the

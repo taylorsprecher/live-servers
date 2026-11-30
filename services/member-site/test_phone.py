@@ -131,6 +131,13 @@ def main():
     status, _ = req(anon, "POST", "/phone/api/number",
                     {"phone_number": "5035550100"}, raw_json=True)
     check("anon POST /phone/api/number is 401", status == 401)
+    try:
+        noredir.open(BASE + "/flex-legal-record", timeout=10)
+        anon_flex = (None, "")
+    except urllib.error.HTTPError as e:
+        anon_flex = (e.code, e.headers.get("Location", ""))
+    check("anon GET /flex-legal-record redirects to sign-in",
+          anon_flex[0] == 303 and anon_flex[1].endswith("/members/"))
 
     # -- accounts ------------------------------------------------------
     owner, alice, bob, carol = client(), client(), client(), client()
@@ -142,6 +149,11 @@ def main():
     status, text = req(alice, "GET", "/phone")
     check("signed-in GET /phone is 200 with own identity",
           status == 200 and ALICE in text and "Website Phone" in text)
+    flex_status, flex_text = req(alice, "GET", "/flex-legal-record")
+    check("signed-in GET /flex-legal-record is 200 with the record",
+          flex_status == 200 and "Flex Legal Record" in flex_text
+          and "Paul Savas" in flex_text and "107.570" in flex_text
+          and "organophosphate" in flex_text)
     check("phone page carries the your-number field",
           'id="myPhone"' in text and 'id="savePhoneBtn"' in text)
 
@@ -387,7 +399,12 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "apps.html"), encoding="utf-8") as fh:
         tiles = fh.read().count('class="app" href')
-    check("apps.html tile count is 49", tiles == 49)
+    check("apps.html tile count is 50", tiles == 50)
+    check("apps hub serves the Flex Legal Record tile",
+          "Flex Legal Record" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read()
+          and "/members/flex-legal-record" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read())
 
     # -- Route A dialer, gate closed -------------------------------------
     # (No PHONE_PSTN_* env in this process, so the gate is closed —
