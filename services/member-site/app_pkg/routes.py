@@ -25,7 +25,9 @@ from .catalog import (
     COURSE_BY_KEY,
     COURSE_KEYS,
     COURSES,
+    PROTOTYPES_MICROSITE_URL,
     UPLOAD_TARGETS,
+    course_for_sale,
 )
 from .config import (
     BASE,
@@ -594,6 +596,15 @@ class Handler(BaseHTTPRequestHandler):
             course = COURSE_BY_KEY.get(path[len(BASE + "/buy/"):])
             if course is None:
                 return self.send_html("<h1>Not found</h1>", status=404)
+            if not course_for_sale(course):
+                # Retired from this storefront (prototypes,
+                # 2026-11-30): the buy page moved permanently to
+                # the product's own microsite. Existing owners are
+                # unaffected — their download lives under
+                # /members/content/, not here.
+                return self.send_html(
+                    "", status=301,
+                    extra_headers=[("Location", PROTOTYPES_MICROSITE_URL)])
             member, _ = self.current_member()
             return self.send_html(buy_page(course, member))
         if path == BASE + "/":
@@ -1252,6 +1263,15 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                 return self.send_html("<h1>Bad request</h1>", status=400)
             if course["key"] in member_access(member["id"]):
                 return self.send_html(desk_page(member, "You already have access to this.", ok=True))
+            if not course_for_sale(course):
+                # Retired from this storefront (prototypes,
+                # 2026-11-30): no new order on any rail. Owners
+                # never reach this line (access check above).
+                return self.send_html(desk_page(
+                    member,
+                    "That product is no longer sold on this site — "
+                    "it has its own site now: "
+                    "prototypes.911transedu.net. Nothing was ordered."))
             btc_amount, _rate = btc_quote(course["cents"])
             if btc_amount is None:
                 return self.send_html(
@@ -1286,6 +1306,15 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                 return self.send_html("<h1>Bad request</h1>", status=400)
             if course["key"] in member_access(member["id"]):
                 return self.send_html(desk_page(member, "You already have access to this.", ok=True))
+            if not course_for_sale(course):
+                # Retired from this storefront (prototypes,
+                # 2026-11-30): no new order on any rail. Owners
+                # never reach this line (access check above).
+                return self.send_html(desk_page(
+                    member,
+                    "That product is no longer sold on this site — "
+                    "it has its own site now: "
+                    "prototypes.911transedu.net. Nothing was ordered."))
             amount_text = f"${course['cents'] / 100:.2f}"
             with _lock, _db:
                 _db.execute(
@@ -1314,6 +1343,15 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                 return self.send_html("<h1>Bad request</h1>", status=400)
             if course["key"] in member_access(member["id"]):
                 return self.send_html(desk_page(member, "You already have access to this.", ok=True))
+            if not course_for_sale(course):
+                # Retired from this storefront (prototypes,
+                # 2026-11-30): no new order on any rail. Owners
+                # never reach this line (access check above).
+                return self.send_html(desk_page(
+                    member,
+                    "That product is no longer sold on this site — "
+                    "it has its own site now: "
+                    "prototypes.911transedu.net. Nothing was ordered."))
             amount_text = f"${course['cents'] / 100:.2f}"
             with _lock, _db:
                 _db.execute(

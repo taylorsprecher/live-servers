@@ -8,7 +8,14 @@ import os
 import time
 import uuid
 
-from .catalog import COLLECTIONS, COURSES, price_line
+from .catalog import (
+    COLLECTIONS,
+    COURSES,
+    PROTOTYPES_MICROSITE_URL,
+    SELLABLE_COURSES,
+    course_for_sale,
+    price_line,
+)
 from .config import (
     ACCEPT_JS_URL,
     ACH_CHECKOUT_READY,
@@ -83,8 +90,12 @@ def esc(s):
 
 
 def catalog_cards():
+    # Storefront listing: only products still sold on this site.
+    # A retired product (prototypes — moved to its own microsite,
+    # 2026-11-30) drops out of the cards entirely; its owners
+    # reach it from their profile/desk, not from the storefront.
     out = ""
-    for c in COURSES:
+    for c in SELLABLE_COURSES:
         out += (
             f'<div class="card"><strong>{esc(c["name"])}</strong><br>'
             f'<span class="small">{esc(price_line(c))}</span><br>'
@@ -296,8 +307,15 @@ def apps_account_card(member):
                 right = f'<a href="{BASE}/content/{c["key"]}">Download</a>'
             else:
                 right = "<strong>Access granted</strong>"
-        else:
+        elif course_for_sale(c):
             right = f'<a href="{BASE}/buy/{c["key"]}">Buy — {esc(c["price"])}</a>'
+        else:
+            # Retired from this storefront (prototypes, 2026-11-30):
+            # the buy link goes to the product's own microsite.
+            right = (
+                f'<a href="{PROTOTYPES_MICROSITE_URL}">Buy — '
+                f'{esc(c["price"])} (its own site)</a>'
+            )
         rows += (
             f'<li><span>{esc(c["short"])}</span>{right}</li>'
         )
@@ -1688,6 +1706,26 @@ def desk_page(member, message="", ok=False):
                         "matched.<br>Access unlocks when the owner confirms "
                         "receipt.</p>"
                     )
+            if not course_for_sale(c):
+                # Retired from this storefront (prototypes,
+                # 2026-11-30): no new order starts here — the
+                # product is sold on its own microsite now. A
+                # pending order recorded before the move still
+                # shows above and can still be confirmed by the
+                # owner; it is an existing obligation, not a new
+                # purchase.
+                parts.append(
+                    '<p class="small">This product is no longer sold '
+                    "on this site — it has its own site now: "
+                    f'<a href="{PROTOTYPES_MICROSITE_URL}">'
+                    "prototypes.911transedu.net</a>.</p>"
+                )
+                rows += (
+                    f'<div class="card"><strong>{esc(c["name"])}</strong><br>'
+                    f'<span class="small">{esc(price_line(c))}</span><br>'
+                    f'{"".join(parts)}</div>'
+                )
+                continue
             # Cash App is the operative purchase path (2026-11-12 sales
             # decision) and is presented first, as the primary action,
             # with the full instructions inline: exact amount, cashtag,

@@ -41,21 +41,31 @@ host port 18109, loopback only; the gateway is the public entry point).
   unlock. Manual orders (Bitcoin + Cash App + GoDaddy) share one
   log, and Cash App is the standing no-fee payment method.
 - **Purchase pages** (`/members/buy/ccce`, `/members/buy/emspr`,
-  `/members/buy/packet`, `/members/buy/prototypes`,
-  `/members/buy/emspackage`, `/members/buy/phonolium`, public):
+  `/members/buy/packet`, `/members/buy/emspackage`,
+  `/members/buy/phonolium`, public):
   stable per-product buy pages showing the price, the cashtag, the
   note guidance (put your account email in the Cash App payment
   note), and the owner-confirmation unlock; signed-in members get
   the order button on the page. The public training site's buy
   buttons point at these URLs (2026-11-12 sales decision). The
-  packet (EMS Training Packet), prototypes (Apple Air Prototypes
-  set), emspackage (EMS Package), and phonolium (Phonolium Package
-  — Complete Reference and Study Guide) are $15 one-time purchases
-  added 2026-11-29 — no billing cadence and no auto-renewal; their
-  downloads unlock on the Member Desk after a confirmed purchase,
-  exactly like the courses. The emspackage and phonolium bundles
-  also present summary pages at `/members/emspackage` and
-  `/members/phonolium`.
+  packet (EMS Training Packet), emspackage (EMS Package), and
+  phonolium (Phonolium Package — Complete Reference and Study
+  Guide) are $15 one-time purchases added 2026-11-29 — no billing
+  cadence and no auto-renewal; their downloads unlock on the
+  Member Desk after a confirmed purchase, exactly like the
+  courses. The emspackage and phonolium bundles also present
+  summary pages at `/members/emspackage` and `/members/phonolium`.
+  **Prototypes left this storefront 2026-11-30** (Taylor: "Remove
+  the prototypes from the member store and launch a standalone
+  microsite for purchasing them"): the catalog record carries
+  `"for_sale": False`, so the home catalog and Member Desk offer
+  no purchase path for it, every manual-rail order POST refuses
+  it, the ledger's ACH checkout refuses it, and
+  `/members/buy/prototypes` answers 301 to
+  https://prototypes.911transedu.net/ (services/prototypes-site).
+  Existing owners are untouched: their grants and the gated
+  download at `/members/content/prototypes` work exactly as
+  before, and the free showcase at `/members/prototypes` stays.
 - **ACH (eCheck) — built 2026-11-21, not yet live**: an "Or pay by
   bank account — ACH" section (the GoDaddy section's
   exists-only-while-configured pattern) renders only when

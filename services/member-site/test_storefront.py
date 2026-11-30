@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""In-process tests for the prototypes storefront retirement —
+run: python3 test_storefront.py
+
+Taylor, 2026-11-30: "Remove the prototypes from the member store
+and launch a standalone microsite for purchasing them." Stands the
+real app up on an ephemeral port against a throwaway SQLite DB
+(the test_phone.py pattern) and proves:
+
+  * the home-page catalog no longer lists prototypes for sale,
+    while the other five products still list;
+  * GET /members/buy/prototypes is a 301 to the microsite;
+  * the other buy pages still render;
+  * no manual-rail order (cashapp / godaddy / bitcoin) can be
+    created for prototypes by a member without access, and the
+    refusal writes no manual_orders row;
+  * another product's Cash App order still records fine;
+  * an existing prototypes access grant still downloads the set
+    zip from /members/content/prototypes, and a member without
+    the grant still gets 403;
+  * the /members/prototypes showcase page still serves;
+  * a non-owner's Member Desk shows the microsite link for
+    prototypes and no order form for it.
+"""
+
+import http.cookiejar
+import json
+import os
+import sys
+import tempfile
+import threading
+import urllib.error
+import urllib.parse
+import urllib.request
+from http.server import ThreadingHTTPServer
+
+_TMP = tempfile.mkdtemp(prefix="storefront-test-")
+os.environ["MEMBERS_DB_PATH"] = os.path.join(_TMP, "members.db")
+os.environ["CONTENT_DIR"] = os.path.join(_TMP, "content")
+os.environ["UPLOADS_DIR"] = os.path.join(_TMP, "uploads")
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from app_pkg.routes import Handler  # noqa: E402
+from app_pkg.store import _db, init_db  # noqa: E402
+
+init_db()
+_SERVER = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+_PORT = _SERVER.server_address[1]
+threading.Thread(target=_SERVER.serve_forever, daemon=True).start()
+BASE = f"http://127.0.0.1:{_PORT}/members"
+MICROSITE = "https://prototypes.911transedu.net/"
+
+OWNER = "taylorsprecher@gmail.com"
+BUYER = "buyer@example.com"
+
+# Stage the prototypes set zip exactly where the content resolver
+# looks for it (CONTENT_DIR/prototypes/<canonical name>).
+ZIP_BYTES = b"PK\x03\x04 storefront-test prototypes set"
+_proto_dir = os.path.join(os.environ["CONTENT_DIR"], "prototypes")
+os.makedirs(_proto_dir, exist_ok=True)
+with open(os.path.join(_proto_dir, "apple-air-prototypes.zip"), "wb") as fh:
+    fh.write(ZIP_BYTES)
+
+results = []
+
+
+def check(name, cond):
+    results.append((name, bool(cond)))
+    print(("PASS " if cond else "FAIL ") + name)
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
+def client():
+    jar = http.cookiejar.CookieJar()
+    return urllib.request.build_opener(
+        urllib.request.HTTPCookieProcessor(jar))
+
+
+def req(opener, method, path, body=None):
+    url = BASE + path
+    data = None
+    headers = {}
+    if body is not None:
+        data = urllib.parse.urlencode(body).encode()
+        headers["Content-Type"] = "application/x-www-form-urlencoded"
+    r = urllib.request.Request(url, data=data, headers=headers,
+                               method=method)
+    try:
+        with opener.open(r, timeout=20) as resp:
+            return resp.status, resp.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+
+
+def text(opener, method, path, body=None):
+    status, raw = req(opener, method, path, body)
+    return status, raw.decode("utf-8", "replace")
+
+
+def signup(opener, name, email):
+    status, _ = req(opener, "POST", "/signup",
+                    {"name": name, "email": email,
+                     "password": "test-password-1"})
+    assert status == 200, (email, status)
+
+
+def order_rows(course_key):
+    return _db.execute(
+        "SELECT * FROM manual_orders WHERE course_key = ?",
+        (course_key,)).fetchall()
+
+
+def main():
+    anon = client()
+    noredir = urllib.request.build_opener(NoRedirect())
+
+    # -- storefront listings --------------------------------------
+    status, home = text(anon, "GET", "/")
+    check("home page renders", status == 200)
+    check("home catalog drops the prototypes buy card",
+          "/buy/prototypes" not in home)
+    for key in ("ccce", "emspr", "packet", "emspackage", "phonolium"):
+        check(f"home catalog still lists {key}",
+              f"/buy/{key}" in home)
+
+    # -- the moved buy page ----------------------------------------
+    try:
+        noredir.open(BASE + "/buy/prototypes", timeout=10)
+        moved = (None, "")
+    except urllib.error.HTTPError as e:
+        moved = (e.code, e.headers.get("Location", ""))
+    check("GET /buy/prototypes is a 301 to the microsite",
+          moved[0] == 301 and moved[1] == MICROSITE)
+    status, packet_page = text(anon, "GET", "/buy/packet")
+    check("GET /buy/packet still renders its buy page",
+          status == 200 and "EMS Training Packet" in packet_page)
+
+    # -- accounts ---------------------------------------------------
+    owner, buyer = client(), client()
+    signup(owner, "Owner", OWNER)
+    signup(buyer, "Buyer", BUYER)
+
+    # -- no new order on any manual rail ----------------------------
+    for rail in ("cashapp", "godaddy", "bitcoin"):
+        status, page = text(buyer, "POST", f"/{rail}/order",
+                            {"course_key": "prototypes"})
+        check(f"POST /{rail}/order for prototypes is refused",
+              status == 200 and "no longer sold on this site" in page)
+    check("refusals wrote no prototypes manual_orders rows",
+          len(order_rows("prototypes")) == 0)
+
+    # -- another product still sells --------------------------------
+    status, page = text(buyer, "POST", "/cashapp/order",
+                        {"course_key": "packet"})
+    check("POST /cashapp/order for packet still records",
+          status == 200 and "Cash App order created" in page
+          and len(order_rows("packet")) == 1)
+
+    # -- desk: no order form for prototypes, microsite link instead -
+    status, desk = text(buyer, "GET", "/desk")
+    check("desk links prototypes to the microsite",
+          MICROSITE in desk)
+    check("desk carries no order form for prototypes",
+          'name="course_key" value="prototypes"' not in desk)
+
+    # -- gated download: locked before the grant --------------------
+    status, _ = req(buyer, "GET", "/content/prototypes")
+    check("content download is 403 before the grant", status == 403)
+
+    # -- grant (owner tool) and download -----------------------------
+    buyer_id = _db.execute(
+        "SELECT id FROM members WHERE email = ?", (BUYER,)
+    ).fetchone()["id"]
+    status, _ = req(owner, "POST", "/access",
+                    {"member_id": str(buyer_id),
+                     "course_key": "prototypes", "action": "grant"})
+    check("owner grant for prototypes still applies", status == 200)
+    status, raw = req(buyer, "GET", "/content/prototypes")
+    check("existing prototypes access still downloads the set zip",
+          status == 200 and raw == ZIP_BYTES)
+
+    # -- showcase untouched ------------------------------------------
+    status, showcase = text(anon, "GET", "/prototypes")
+    check("prototypes showcase page still serves",
+          status == 200 and "Apple Air Prototypes" in showcase)
+
+    failed = [n for n, ok in results if not ok]
+    print(f"\n{len(results) - len(failed)}/{len(results)} passed")
+    if failed:
+        print("FAILURES:", *failed, sep="\n  ")
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

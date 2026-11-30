@@ -487,6 +487,26 @@ try:
     except ValueError as exc:
         check("checkout refuses an unknown product", "unknown product" in str(exc))
 
+    # Retired product (prototypes, 2026-11-30 — moved to its own
+    # microsite): the checkout refuses it before any intent or
+    # gateway call, while the catalog entry itself survives so
+    # historical PROTOTYPES- invoices still resolve in sales.py.
+    try:
+        authnet.checkout_echeck(
+            cur2, {"product": "prototypes", "nonce": "bank-nonce-9",
+                   "email": "buyer@example.com", "authorization": True,
+                   "idempotency_key": "co-retired"},
+            cfg=cfg_from(ECHECK_ENV), transport=transport_forbidden)
+        check("checkout refuses the retired prototypes product",
+              False, "no exception")
+    except ValueError as exc:
+        check("checkout refuses the retired prototypes product",
+              "no longer sold" in str(exc)
+              and "authnet:co-retired" not in cur2.intents)
+    check("retired prototypes entry keeps its invoice prefix (sales history)",
+          authnet.ECHECK_PRODUCTS["prototypes"]["invoice_prefix"] == "PROTOTYPES"
+          and authnet.ECHECK_PRODUCTS["prototypes"].get("retired") is True)
+
     try:
         authnet.checkout_echeck(
             cur2, {"product": "ccce", "nonce": "bank-nonce-9",

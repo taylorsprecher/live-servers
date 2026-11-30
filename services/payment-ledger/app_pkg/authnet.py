@@ -683,6 +683,14 @@ ECHECK_PRODUCTS = {
         "description": "Apple Air Prototypes — full set of 7",
         # Taylor, 2026-11-29: "And prototypes" at the same $15.
         # One-time purchase: no "renewal_years" — see packet note.
+        # RETIRED from sale (Taylor, 2026-11-30): the product
+        # moved to its own microsite (prototypes.911transedu.net)
+        # and is sold there on the manual Cash App rail only.
+        # checkout_echeck refuses retired products. The entry
+        # itself stays: sales.py resolves historical PROTOTYPES-
+        # invoices through it, and the sales history must keep
+        # naming the product.
+        "retired": True,
     },
     "emspackage": {
         "amount_minor": 1500,
@@ -801,6 +809,15 @@ def checkout_echeck(cur, data, cfg=None, transport=None):
             "unknown product for ACH checkout: "
             f"{product_key or '(missing)'} — expected one of: "
             + ", ".join(sorted(ECHECK_PRODUCTS)))
+    if product.get("retired"):
+        # Retired from sale (prototypes, 2026-11-30): it is sold
+        # only on its own microsite, on the manual Cash App rail —
+        # never through this checkout. Refused before any intent
+        # or charge exists.
+        raise ValueError(
+            f"{product_key} is no longer sold through ACH checkout "
+            "— it moved to its own site (prototypes.911transedu.net); "
+            "nothing was charged")
     email = (data.get("email") or "").strip()
     if not email or "@" not in email:
         raise ValueError("the buyer's account email is required")

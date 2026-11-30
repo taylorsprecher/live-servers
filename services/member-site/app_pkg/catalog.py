@@ -61,6 +61,16 @@ COURSES = [
         # to the buyer's member account. No auto-renewal.
         "cadence": "one-time purchase",
         "per": "",
+        # NOT sold on this site (Taylor, 2026-11-30: "Remove the
+        # prototypes from the member store and launch a
+        # standalone microsite for purchasing them"). The record
+        # stays in the catalog because it is also the content
+        # record: existing owners' access grants and their gated
+        # download resolve through it, and the sales history
+        # names it. "for_sale" gates ONLY the storefront — the
+        # buy listings, the buy page (which redirects to the
+        # microsite), and every purchase order rail.
+        "for_sale": False,
     },
     {
         "key": "emspackage",
@@ -104,6 +114,25 @@ COURSE_KEYS = {c["key"] for c in COURSES}
 
 
 COURSE_BY_KEY = {c["key"]: c for c in COURSES}
+
+
+def course_for_sale(course):
+    """Storefront gate: every catalog product is for sale unless
+    its record says otherwise (today only "prototypes", which
+    moved to its own microsite — see the entry's note). Access
+    grants, content downloads, and sales history never consult
+    this; it exists only where a NEW purchase could start."""
+    return bool(course.get("for_sale", True))
+
+
+SELLABLE_COURSES = [c for c in COURSES if course_for_sale(c)]
+
+
+# Where the prototypes product is sold now (Taylor, 2026-11-30):
+# its own standalone microsite. The member-store buy page for
+# prototypes redirects here, and member listings that would have
+# linked the old buy page link here instead.
+PROTOTYPES_MICROSITE_URL = "https://prototypes.911transedu.net/"
 
 
 def price_line(course):
