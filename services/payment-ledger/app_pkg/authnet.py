@@ -859,3 +859,101 @@ def checkout_echeck(cur, data, cfg=None, transport=None):
             "settlement_state": None,
         })
     return out
+
+
+# ---------------------------------------------------------------- card checkout
+
+# The buy-page checkouts sell one shared catalog: ECHECK_PRODUCTS
+# is the original name (sales.py imports it to resolve historical
+# invoices), and the card checkout reads the same table through
+# this alias — one price list, never two that could drift.
+CHECKOUT_PRODUCTS = ECHECK_PRODUCTS
+
+
+def checkout_card(cur, data, cfg=None, transport=None):
+    """Public buy-page card checkout: POST /ledger/checkout/card.
+
+    data: product (catalog key), nonce, descriptor?, email,
+    idempotency_key?.
+
+    The card twin of checkout_echeck, with the differences the
+    rails honestly carry:
+
+    * The gate is the base processor gate (require_enabled):
+      card charges never needed the eCheck switch, and this
+      checkout refuses while the processor itself is off.
+    * No debit-authorization assertion and no account_type: a
+      card nonce is spent as an authCaptureTransaction, exactly
+      the authnet_charge path.
+    * No auto-renewal enrollment: the renewal platform enrolls
+      from, and charges as, eCheck debits (see renewal.py), so
+      the card checkout never offers or attempts it. Card buyers
+      who want renewal use the ACH rail's opt-in, as before.
+    * An approved card charge is captured immediately (no
+      pending-settlement state): the canonical captured event
+      posts at charge time and the intent lands CAPTURED, so the
+      sale appears in the sales feed (rail "card", resolved from
+      the attempt's CARD_NOT_PRESENT entry mode) and the buyer's
+      access is granted by the same automatic pipeline that
+      grants ACH purchases — no owner confirmation anywhere.
+
+    The amount comes from the server-side catalog, never from
+    the request. Returns a buyer-safe result dict.
+    """
+    cfg = cfg or AuthNetConfig()
+    require_enabled(cfg)
+    product_key = (data.get("product") or "").strip().lower()
+    product = CHECKOUT_PRODUCTS.get(product_key)
+    if product is None:
+        raise ValueError(
+            "unknown product for card checkout: "
+            f"{product_key or '(missing)'} — expected one of: "
+            + ", ".join(sorted(CHECKOUT_PRODUCTS)))
+    if product.get("retired"):
+        # Retired from sale (prototypes, 2026-11-30): sold only
+        # on its own microsite, on the manual Cash App rail —
+        # never through this checkout. Refused before any intent
+        # or charge exists.
+        raise ValueError(
+            f"{product_key} is no longer sold through card checkout "
+            "— it moved to its own site (prototypes.911transedu.net); "
+            "nothing was charged")
+    email = (data.get("email") or "").strip()
+    if not email or "@" not in email:
+        raise ValueError("the buyer's account email is required")
+    dedupe = (data.get("idempotency_key") or "").strip() or _new_uuid()
+    invoice = f"{product['invoice_prefix']}-{dedupe[:8]}"
+    charge_data = {
+        "amount": product["amount_minor"],
+        "nonce": data.get("nonce") or data.get("data_value") or "",
+        "descriptor": data.get("descriptor") or DEFAULT_DESCRIPTOR,
+        "invoice": invoice,
+        "description": product["description"],
+        "email": email,
+        "idempotency_key": dedupe,
+    }
+    result = authnet_charge(cur, charge_data, cfg=cfg, transport=transport)
+    out = {
+        "product": product_key,
+        "amount_minor": product["amount_minor"],
+        "deduplicated": result["deduplicated"],
+        "charged": result["charged"],
+    }
+    if result["charged"]:
+        out.update({
+            "approved": result["approved"],
+            "trans_id": result["trans_id"],
+            "message": result["message"],
+            "payment_method": "CARD",
+            "settlement_state": None,
+        })
+    else:
+        out.update({
+            "approved": None,
+            "trans_id": None,
+            "message": "this payment was already submitted — it is not "
+                       "being charged twice",
+            "payment_method": "CARD",
+            "settlement_state": None,
+        })
+    return out

@@ -233,6 +233,39 @@ exactly like card numbers.
   Settings → Security Settings → Manage Public Client Key) into
   the host `.env`, redeploy members.
 
+## Card checkout (built 2026-11-30)
+
+Taylor, 2026-11-30: "Or Card ACH" — card purchases process and
+grant access automatically, like ACH. `checkout_card`
+(`app_pkg/authnet.py`) is the card twin of `checkout_echeck`:
+same shared catalog (`CHECKOUT_PRODUCTS` is `ECHECK_PRODUCTS` —
+one price list; the retired prototypes entry stays refused),
+same opaqueData nonce spend, same canonical captured-event
+recording, same buyer-safe result shape. Differences, all
+deliberate:
+
+- **Gate:** the base processor switch only (`AUTHNET_ENABLED` +
+  credentials) — no second switch; card was the processor's
+  original rail. The public route `POST /ledger/checkout/card`
+  mirrors the eCheck route's discipline exactly (not
+  admin-gated; 503 disabled / 400 bad request / 502 processor
+  error; idempotency key; vault receipt after commit).
+- **No renewal enrollment:** the renewal platform enrolls from,
+  and charges as, eCheck debits only — card purchases are
+  one-time, like the GoDaddy Pay Link card rail before them.
+- **Buy pages:** the member site renders an "Or pay by card —
+  right here" section only while configured: its own switch
+  `AUTHNET_CARD_ENABLED=1` (armed by `deploy-members.yml`'s
+  `enable_card` input, `ops/set-card-enabled.sh`) plus the API
+  Login ID plus the Public Client Key. Card numbers never
+  reach either service (Accept.js tokenizes in the browser).
+- **Grants:** an approved charge is recorded through the
+  canonical captured event, so the member site's automatic
+  grant pipeline (the sales feed + grant watch) grants the
+  buyer exactly as it does for ACH; the sale reads back on the
+  feed as rail `card`. The first real card charge remains the
+  end-to-end proof — tests use fake transports only.
+
 ## SecureStore checkout-receipt vault (added 2026-11-21, dark)
 
 `app_pkg/vault.py` applies the owner's SecureStore engine

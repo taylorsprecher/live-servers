@@ -519,6 +519,93 @@ try:
 finally:
     authnet._ledger = real_ledger
 
+# ------------------------------------------------------------------ card checkout
+
+# The card checkout (Taylor, 2026-11-30: "Or Card ACH" — card
+# purchases process and grant automatically, no confirmation):
+# gated on the BASE processor switch only (never the eCheck
+# switch), catalog-priced, recorded through the same canonical
+# captured event, and mapped by the sales feed as rail "card"
+# (entry_mode CARD_NOT_PRESENT + the invoice prefix).
+cur3 = FakeCursor()
+fake3 = FakeLedger(cur3)
+authnet._ledger = lambda: fake3  # noqa: E731
+try:
+    calls = []
+    out = authnet.checkout_card(
+        cur3, {"product": "packet", "nonce": "card-nonce-1",
+               "email": "buyer@example.com", "amount": 1,
+               "idempotency_key": "card-1"},
+        cfg=cfg_from(DUMMY_ENV), transport=transport_returning(CHARGE_OK, calls))
+    sent = calls[0]["createTransactionRequest"]["transactionRequest"]
+    check("card checkout approves WITHOUT the eCheck switch (base gate only)",
+          out["approved"] is True and out["payment_method"] == "CARD")
+    check("card checkout charges the catalog price, not the requested amount",
+          out["amount_minor"] == 1500 and sent["amount"] == "15.00")
+    check("card checkout spends the nonce as opaqueData, never a card number",
+          sent["payment"]["opaqueData"]["dataValue"] == "card-nonce-1"
+          and "creditCard" not in json.dumps(calls[0]))
+    check("approved card charge records CAPTURED via the canonical event",
+          len(fake3.events) == 1
+          and fake3.events[0]["payload"]["kind"] == "captured"
+          and out["trans_id"] == "1234567890")
+    feats = json.loads(list(cur3.attempts.values())[0]["features"])
+    check("card attempt features feed the sales rail/product mapping",
+          feats["entry_mode"] == "CARD_NOT_PRESENT"
+          and feats["invoice"].startswith("PACKET-"))
+    check("card checkout result is buyer-safe: no intent internals",
+          "intent" not in out and out["settlement_state"] is None)
+
+    out = authnet.checkout_card(
+        cur3, {"product": "packet", "nonce": "card-nonce-2",
+               "email": "buyer@example.com", "idempotency_key": "card-2"},
+        cfg=cfg_from(DUMMY_ENV), transport=transport_returning(CHARGE_DECLINE))
+    check("declined card charge: not approved, intent FAILED, no journal event",
+          out["approved"] is False and len(fake3.events) == 1
+          and cur3.intent_by_id(out and list(cur3.intents.values())[-1]["id"])["status"] == "FAILED")
+
+    out = authnet.checkout_card(
+        cur3, {"product": "packet", "nonce": "card-nonce-1",
+               "email": "buyer@example.com", "idempotency_key": "card-1"},
+        cfg=cfg_from(DUMMY_ENV), transport=transport_forbidden)
+    check("card checkout deduplicates a retried submission (no second charge)",
+          out["deduplicated"] is True and len(fake3.events) == 1)
+
+    try:
+        authnet.checkout_card(
+            cur3, {"product": "ccce", "nonce": "card-nonce-3",
+                   "email": "buyer@example.com", "idempotency_key": "card-3"},
+            cfg=cfg_from({}), transport=transport_forbidden)
+        check("card checkout refuses while the processor is disabled",
+              False, "no exception")
+    except ProcessorDisabled:
+        check("card checkout refuses while the processor is disabled",
+              "authnet:card-3" not in cur3.intents)
+
+    try:
+        authnet.checkout_card(
+            cur3, {"product": "prototypes", "nonce": "card-nonce-4",
+                   "email": "buyer@example.com", "idempotency_key": "card-4"},
+            cfg=cfg_from(DUMMY_ENV), transport=transport_forbidden)
+        check("card checkout refuses the retired prototypes product",
+              False, "no exception")
+    except ValueError as exc:
+        check("card checkout refuses the retired prototypes product",
+              "no longer sold" in str(exc)
+              and "authnet:card-4" not in cur3.intents)
+
+    try:
+        authnet.checkout_card(
+            cur3, {"product": "nope", "nonce": "card-nonce-5",
+                   "email": "buyer@example.com"},
+            cfg=cfg_from(DUMMY_ENV), transport=transport_forbidden)
+        check("card checkout refuses an unknown product", False, "no exception")
+    except ValueError as exc:
+        check("card checkout refuses an unknown product",
+              "unknown product" in str(exc))
+finally:
+    authnet._ledger = real_ledger
+
 # ------------------------------------------------------------------ summary
 
 if failures:
