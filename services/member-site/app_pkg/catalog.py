@@ -132,7 +132,22 @@ SELLABLE_COURSES = [c for c in COURSES if course_for_sale(c)]
 # its own standalone microsite. The member-store buy page for
 # prototypes redirects here, and member listings that would have
 # linked the old buy page link here instead.
-PROTOTYPES_MICROSITE_URL = "https://prototypes.911transedu.net/"
+#
+# The microsite was built for prototypes.911transedu.net (fleet
+# service + gateway vhost + TLS name all committed), but that
+# subdomain could not be brought live from the fleet's tooling:
+# the only AWS credential available to the pipeline
+# (zillion-service-user) is denied route53:ListResourceRecordSets
+# and route53:ChangeResourceRecordSets on the 911transedu.net
+# zone (AccessDenied proven in the route53-prototypes workflow,
+# 2026-11-30; the same denial killed route53-ems on 2026-11-26).
+# Until the A record exists, the microsite serves as a standalone
+# page tree on this service at /members/prototypes-store. When
+# the record lands and the subdomain goes live, flip this one
+# constant to "https://prototypes.911transedu.net/" — every
+# redirect and link follows it.
+PROTOTYPES_MICROSITE_URL = (
+    "https://members.911transedu.net/members/prototypes-store")
 
 
 def price_line(course):

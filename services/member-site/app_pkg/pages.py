@@ -781,6 +781,26 @@ def phonolium_page():
     return _bundle_page("phonolium.html", "Phonolium Package")
 
 
+def prototypes_store_page():
+    """Apple Air Prototypes — the product's own purchase page
+    (the microsite), served here as a standalone page tree
+    outside the store catalog (2026-11-30). Taylor directed a
+    standalone microsite at prototypes.911transedu.net; that
+    subdomain's Route 53 record could not be created from the
+    fleet's tooling (the only AWS credential in the pipeline,
+    zillion-service-user, is denied route53:List and
+    route53:Change on the zone), so the microsite ships on this
+    path until the record exists. The fleet-side service,
+    vhost, and TLS name for the subdomain are committed and
+    ready (services/prototypes-site); when the DNS lands, this
+    page's content moves there unchanged and
+    catalog.PROTOTYPES_MICROSITE_URL flips to the subdomain.
+    The page presents the product and the Cash App purchase
+    steps; delivery stays the purchase-gated
+    /content/prototypes download."""
+    return _bundle_page("prototypes-store.html", "Apple Air Prototypes")
+
+
 def bodypalace_shell():
     """Body Palace Tracker — the app shell for Taylor's recovered
     Replit project (pulled and deleted from Replit 2026-11-26 at

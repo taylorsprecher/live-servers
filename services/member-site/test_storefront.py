@@ -40,6 +40,7 @@ os.environ["CONTENT_DIR"] = os.path.join(_TMP, "content")
 os.environ["UPLOADS_DIR"] = os.path.join(_TMP, "uploads")
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from app_pkg.catalog import PROTOTYPES_MICROSITE_URL  # noqa: E402
 from app_pkg.routes import Handler  # noqa: E402
 from app_pkg.store import _db, init_db  # noqa: E402
 
@@ -48,7 +49,7 @@ _SERVER = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
 _PORT = _SERVER.server_address[1]
 threading.Thread(target=_SERVER.serve_forever, daemon=True).start()
 BASE = f"http://127.0.0.1:{_PORT}/members"
-MICROSITE = "https://prototypes.911transedu.net/"
+MICROSITE = PROTOTYPES_MICROSITE_URL
 
 OWNER = "taylorsprecher@gmail.com"
 BUYER = "buyer@example.com"
@@ -187,6 +188,14 @@ def main():
     status, showcase = text(anon, "GET", "/prototypes")
     check("prototypes showcase page still serves",
           status == 200 and "Apple Air Prototypes" in showcase)
+
+    # -- the microsite page (fallback home until the subdomain
+    #    exists in DNS) ----------------------------------------------
+    status, micro = text(anon, "GET", "/prototypes-store")
+    check("microsite page serves with product, price, Cash App rail",
+          status == 200 and "Apple Air Prototypes" in micro
+          and "$15" in micro and "$taylorsprecher2026" in micro
+          and "one-time purchase, no auto-renewal" in micro)
 
     failed = [n for n, ok in results if not ok]
     print(f"\n{len(results) - len(failed)}/{len(results)} passed")

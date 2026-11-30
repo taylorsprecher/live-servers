@@ -61,11 +61,19 @@ host port 18109, loopback only; the gateway is the public entry point).
   `"for_sale": False`, so the home catalog and Member Desk offer
   no purchase path for it, every manual-rail order POST refuses
   it, the ledger's ACH checkout refuses it, and
-  `/members/buy/prototypes` answers 301 to
-  https://prototypes.911transedu.net/ (services/prototypes-site).
-  Existing owners are untouched: their grants and the gated
-  download at `/members/content/prototypes` work exactly as
-  before, and the free showcase at `/members/prototypes` stays.
+  `/members/buy/prototypes` answers 301 to the microsite
+  (catalog.PROTOTYPES_MICROSITE_URL). The microsite was built
+  for prototypes.911transedu.net, but that subdomain's Route 53
+  record could not be created from the fleet's tooling (the
+  pipeline's only AWS credential is denied route53:List and
+  route53:Change on the zone), so it serves for now as a
+  standalone page at `/members/prototypes-store`; the fleet
+  service, vhost, and TLS name for the subdomain are committed
+  and ready (services/prototypes-site) for when the record
+  exists. Existing owners are untouched: their grants and the
+  gated download at `/members/content/prototypes` work exactly
+  as before, and the free showcase at `/members/prototypes`
+  stays.
 - **ACH (eCheck) — built 2026-11-21, not yet live**: an "Or pay by
   bank account — ACH" section (the GoDaddy section's
   exists-only-while-configured pattern) renders only when

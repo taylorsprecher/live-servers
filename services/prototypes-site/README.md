@@ -33,3 +33,24 @@ own Let's Encrypt cert (tls name `prototypes`, see tls/lib.sh).
 Deploy: `ops/deploy-prototypes.sh` via the deploy-prototypes
 workflow (targeted — the gateway is recreated to pick up the
 vhost; deploy.sh and its RAM gate are untouched).
+
+**Launch state (2026-11-30): the subdomain is NOT live yet.**
+Its Route 53 A record could not be created from the fleet's
+tooling: the only AWS credential in the pipeline
+(zillion-service-user, management account 392349106458) is
+denied both route53:ListResourceRecordSets and
+route53:ChangeResourceRecordSets on zone
+Z05105401W9RUENM6AM1F (AccessDenied in the route53-prototypes
+workflow runs of 2026-11-30; the identical denial killed
+route53-ems on 2026-11-26). The record — A
+prototypes.911transedu.net → 52.41.84.116, TTL 300 — needs
+Taylor in the Route 53 console (or an AWS session with route53
+rights on the zone). Until then the microsite serves as a
+standalone page on the member service at
+https://members.911transedu.net/members/prototypes-store (the
+same page, member-site/prototypes-store.html), and the member
+store's buy-page redirect points there. Once the record exists:
+run the tls workflow (setup, then issue), then
+deploy-prototypes, then flip
+member-site catalog.PROTOTYPES_MICROSITE_URL to
+https://prototypes.911transedu.net/ and redeploy members.

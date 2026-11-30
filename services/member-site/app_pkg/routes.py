@@ -107,6 +107,7 @@ from .pages import (
     lanicloud_page,
     emspackage_page,
     phonolium_page,
+    prototypes_store_page,
     phone_page,
     bodypalace_shell,
     words_page,
@@ -394,6 +395,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_html(emspackage_page())
         if path == BASE + "/phonolium":
             return self.send_html(phonolium_page())
+        # Apple Air Prototypes microsite (2026-11-30): the
+        # product's standalone purchase page, outside the store
+        # catalog — see pages.prototypes_store_page for why it
+        # lives on this path until prototypes.911transedu.net
+        # exists in DNS.
+        if path == BASE + "/prototypes-store":
+            return self.send_html(prototypes_store_page())
         # Website Phone (Route B, 2026-11-30): member-to-member
         # WebRTC calling through the site. The page and every API
         # route are sign-in only — anonymous visitors get the
