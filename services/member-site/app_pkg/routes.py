@@ -102,6 +102,7 @@ from .pages import (
     linelock_page,
     vahealth_page,
     flexlegal_page,
+    npiprofiles_page,
     protocoltests_page,
     optuna_page,
     soullineage_page,
@@ -424,6 +425,32 @@ class Handler(BaseHTTPRequestHandler):
         # Evaluation Test. Page and PDFs are sign-in only, like the
         # Flex Legal Record — the PDFs are AMR internal test
         # material, members-only record material.
+        # NPI Profiles (2026-11-30, Taylor: "Upload two new
+        # ones"): two NPI registry profile captures. Page and PDFs
+        # are sign-in only, like the Protocol Test Questions.
+        if path == BASE + "/npi-profiles":
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(npiprofiles_page())
+        _npi_files = {
+            "npi-robert-vela.pdf",
+            "npi-ritu-sahni.pdf",
+        }
+        if path.startswith(BASE + "/npi-profiles/"):
+            _npi_name = path[len(BASE + "/npi-profiles/"):]
+            if _npi_name in _npi_files:
+                member, _ = self.current_member()
+                if not member:
+                    return self.redirect(BASE + "/")
+                return self.stream_file(
+                    os.path.join(
+                        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        _npi_name,
+                    ),
+                    "application/pdf",
+                )
+            return self.send_html("<h1>Not found</h1>", status=404)
         if path == BASE + "/protocol-tests":
             member, _ = self.current_member()
             if not member:

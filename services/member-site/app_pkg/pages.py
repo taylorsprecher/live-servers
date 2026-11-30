@@ -656,6 +656,15 @@ def flexlegal_page():
     return _bundle_page("flexlegal.html", "Flex Legal Record")
 
 
+def npiprofiles_page():
+    """NPI Profiles — two NPI registry profile captures from
+    Taylor's files (Robert Vela, 248 pp.; Dr. Ritu Sahni whole-page
+    capture, 146 pp.), uploaded to the member site at Taylor's
+    direction 2026-11-30 ("Upload two new ones"). Sign-in only.
+    The PDFs are served byte-identical from beside app.py."""
+    return _bundle_page("npiprofiles.html", "NPI Profiles")
+
+
 def protocoltests_page():
     """Protocol Test Questions — three screen photos from the 2020
     AMR Clackamas County Protocol Review Evaluation Test (Questions
