@@ -656,6 +656,17 @@ def flexlegal_page():
     return _bundle_page("flexlegal.html", "Flex Legal Record")
 
 
+def dossier_page():
+    """Master Dossier — the three dossier documents Taylor
+    provided 2026-11-30 (Master Dossier "Proving My Truth",
+    Master Timeline Part III, T.E.C.T. Master Operations /
+    Clinical Protocol / Historical Ledger), added and installed
+    on the member site at Taylor's direction ("Add and jnstall"
+    [install]). Sign-in only. The documents are served
+    byte-identical from beside app.py as Word downloads."""
+    return _bundle_page("dossier.html", "Master Dossier")
+
+
 def npiprofiles_page():
     """NPI Profiles — two NPI registry profile captures from
     Taylor's files (Robert Vela, 248 pp.; Dr. Ritu Sahni whole-page

@@ -102,6 +102,7 @@ from .pages import (
     linelock_page,
     vahealth_page,
     flexlegal_page,
+    dossier_page,
     npiprofiles_page,
     protocoltests_page,
     optuna_page,
@@ -425,6 +426,34 @@ class Handler(BaseHTTPRequestHandler):
         # Evaluation Test. Page and PDFs are sign-in only, like the
         # Flex Legal Record — the PDFs are AMR internal test
         # material, members-only record material.
+        # Master Dossier (2026-11-30, Taylor: "Add and
+        # jnstall" [install]): the three dossier documents.
+        # Page and downloads are sign-in only — compiled record
+        # material, members-only like the Flex Legal Record.
+        if path == BASE + "/dossier":
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(dossier_page())
+        _dossier_files = {
+            "master-dossier.docx",
+            "master-timeline.docx",
+            "master-operations.docx",
+        }
+        if path.startswith(BASE + "/dossier/"):
+            _dossier_name = path[len(BASE + "/dossier/"):]
+            if _dossier_name in _dossier_files:
+                member, _ = self.current_member()
+                if not member:
+                    return self.redirect(BASE + "/")
+                return self.stream_file(
+                    os.path.join(
+                        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        _dossier_name,
+                    ),
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                )
+            return self.send_html("<h1>Not found</h1>", status=404)
         # NPI Profiles (2026-11-30, Taylor: "Upload two new
         # ones"; then "Allow to view without making. An
         # account"): two NPI registry profile captures. Page and
