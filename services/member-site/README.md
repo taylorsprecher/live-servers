@@ -109,6 +109,25 @@ host port 18109, loopback only; the gateway is the public entry point).
   in the roster area of the member desk. Uploading the same filename
   twice keeps both copies (`name-2.ext`, …). Deleting an account
   removes its upload rows and files.
+- **Website Phone — Route B** (`/members/phone`, signed-in members
+  only; added 2026-11-30 at Taylor's direction "Make phone through
+  website keep obligation under phone to website" → "Start with
+  Route B"): member-to-member voice calls through the site itself —
+  WebRTC media runs peer-to-peer between the two browsers over
+  data/Wi-Fi (public STUN only; no TURN yet, so a few NAT pairs can
+  ring without audio), and the server only brokers signaling
+  (`app_pkg/phone_store.py`: presence by page poll, offer/answer/ICE
+  relay, ring/accept/decline/hangup transitions) — no audio ever
+  touches or is stored on the server, and calls are never recorded.
+  The obligation stays under the account that placed the call: every
+  attempt lands in the append-only `phone_calls` table (from/to,
+  initiated/connected/ended, duration, outcome
+  answered/declined/missed/cancelled); members see their own recent
+  calls on the page, the full log is owner-only
+  (`/members/phone/api/log`, fail-closed 403). A member can only be
+  rung while their phone page is open. Calling real phone numbers
+  (Route A, PSTN) is a later phase, not built. Tests:
+  `test_phone.py` (34 in-process checks).
 - **Connection step (Taylor's app standard, 2026-11-08)**: account
   creation asks for Cellular, Wi-Fi (Local Network), and Bluetooth up
   front. A web page cannot raise iOS native permission prompts, so the

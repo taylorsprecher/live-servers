@@ -57,6 +57,15 @@ from .stream_store import (
     save_stream_chunk,
     stream_chunk_path,
 )
+from .phone_store import (
+    all_calls as phone_all_calls,
+    poll as phone_poll,
+    present_members as phone_present,
+    recent_calls as phone_recent,
+    signal as phone_signal,
+    start_call as phone_start_call,
+    touch_presence as phone_touch,
+)
 from .pages import (
     PAGE,
     buy_page,
@@ -92,6 +101,7 @@ from .pages import (
     lanicloud_page,
     emspackage_page,
     phonolium_page,
+    phone_page,
     bodypalace_shell,
     words_page,
     fsh_page,
@@ -376,6 +386,53 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_html(emspackage_page())
         if path == BASE + "/phonolium":
             return self.send_html(phonolium_page())
+        # Website Phone (Route B, 2026-11-30): member-to-member
+        # WebRTC calling through the site. The page and every API
+        # route are sign-in only — anonymous visitors get the
+        # sign-in redirect (page) or a 401 (APIs). The obligation
+        # log endpoint is owner-only, fail-closed like the other
+        # owner surfaces.
+        if path == BASE + "/phone":
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(phone_page(member))
+        if path == BASE + "/phone/api/directory":
+            member, _ = self.current_member()
+            if not member:
+                return self.send_json(
+                    {"error": "sign_in_required"}, status=401)
+            phone_touch(member)
+            return self.send_json(
+                {"members": phone_present(member["id"])})
+        if path == BASE + "/phone/api/poll":
+            member, _ = self.current_member()
+            if not member:
+                return self.send_json(
+                    {"error": "sign_in_required"}, status=401)
+            # Bounded long-poll: hold up to ~12s for a signaling
+            # message; every pass refreshes the member's presence,
+            # which is what makes them ringable.
+            deadline = time.time() + 12
+            messages = phone_poll(member)
+            while not messages and time.time() < deadline:
+                time.sleep(0.25)
+                messages = phone_poll(member)
+            return self.send_json({"messages": messages})
+        if path == BASE + "/phone/api/recent":
+            member, _ = self.current_member()
+            if not member:
+                return self.send_json(
+                    {"error": "sign_in_required"}, status=401)
+            return self.send_json(
+                {"calls": phone_recent(member["id"])})
+        if path == BASE + "/phone/api/log":
+            member, _ = self.current_member()
+            # Fail closed: the full obligation log is owner-only.
+            if not member or member["email"].lower() != OWNER_EMAIL:
+                return self.send_json(
+                    {"error": "forbidden"}, status=403)
+            return self.send_json({"calls": phone_all_calls()})
         # Apple Air Prototypes (published 2026-11-29 at Taylor's
         # "Publish prototypes" direction): an index page, the
         # full-set bundle zip, and the seven prototype files
@@ -989,6 +1046,46 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
             if kind == "hyperkalemia":
                 return self.send_json({"text": epcr_hyperkalemia(fields)})
             return self.send_json({"error": "unknown kind"}, status=400)
+        if path in (BASE + "/phone/api/call", BASE + "/phone/api/signal"):
+            # Website Phone signaling (Route B, 2026-11-30): JSON
+            # bodies, signed-in members only, and a member may only
+            # signal on a call they are a party to (phone_store
+            # enforces it). Media never passes through here — this
+            # is WebRTC setup metadata only.
+            member, _ = self.current_member()
+            if not member:
+                return self.send_json(
+                    {"error": "sign_in_required"}, status=401)
+            try:
+                payload = json.loads(self.raw_body() or b"{}")
+            except (ValueError, UnicodeDecodeError):
+                return self.send_json({"error": "bad json"}, status=400)
+            if path == BASE + "/phone/api/call":
+                ok, result = phone_start_call(
+                    member,
+                    str(payload.get("to", "")).strip(),
+                    payload.get("offer"),
+                )
+                if ok:
+                    return self.send_json(
+                        {"ok": True, "call_id": result})
+                status = {
+                    "not_found": 404, "self": 400, "bad_offer": 400,
+                    "busy": 409, "offline": 409,
+                }.get(result, 400)
+                return self.send_json(
+                    {"ok": False, "error": result}, status=status)
+            ok, err = phone_signal(
+                member,
+                str(payload.get("call_id", "")),
+                str(payload.get("kind", "")),
+                payload.get("payload"),
+            )
+            if ok:
+                return self.send_json({"ok": True})
+            status = {"not_found": 404, "forbidden": 403}.get(err, 400)
+            return self.send_json(
+                {"ok": False, "error": err}, status=status)
         form = self.form()
         if path == BASE + "/owner/paylinks":
             member, _ = self.current_member()

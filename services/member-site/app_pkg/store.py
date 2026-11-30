@@ -128,6 +128,19 @@ def init_db():
                 status TEXT NOT NULL DEFAULT 'pending',
                 created_at INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS phone_calls (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                call_id TEXT NOT NULL UNIQUE,
+                from_member_id INTEGER NOT NULL,
+                from_email TEXT NOT NULL,
+                to_member_id INTEGER NOT NULL,
+                to_email TEXT NOT NULL,
+                initiated_at INTEGER NOT NULL,
+                connected_at INTEGER,
+                ended_at INTEGER,
+                duration_seconds INTEGER,
+                outcome TEXT
+            );
             """
         )
         # Column migration: historical_sales was first deployed

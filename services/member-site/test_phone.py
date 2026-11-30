@@ -1,0 +1,309 @@
+#!/usr/bin/env python3
+"""In-process tests for Website Phone (Route B) — run:
+python3 test_phone.py
+
+Stands the real app up on an ephemeral port against a throwaway
+SQLite DB in a temp dir (the pwset-verify pattern) and exercises
+the signaling layer over HTTP: anonymous refusal, presence,
+call/answer/ICE/hangup, decline, cancel, missed (offline callee),
+non-party refusal, and the obligation log (per-account recent +
+owner-only full log). No real WebRTC media — SDP payloads are
+opaque fixtures, exactly as the server treats them."""
+
+import http.cookiejar
+import json
+import os
+import sys
+import tempfile
+import threading
+import urllib.error
+import urllib.parse
+import urllib.request
+from http.server import ThreadingHTTPServer
+
+_TMP = tempfile.mkdtemp(prefix="phone-test-")
+os.environ["MEMBERS_DB_PATH"] = os.path.join(_TMP, "members.db")
+os.environ["CONTENT_DIR"] = os.path.join(_TMP, "content")
+os.environ["UPLOADS_DIR"] = os.path.join(_TMP, "uploads")
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from app_pkg.routes import Handler  # noqa: E402
+from app_pkg.store import init_db  # noqa: E402
+
+init_db()
+_SERVER = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+_PORT = _SERVER.server_address[1]
+threading.Thread(target=_SERVER.serve_forever, daemon=True).start()
+BASE = f"http://127.0.0.1:{_PORT}/members"
+
+OWNER = "taylorsprecher@gmail.com"
+ALICE = "alice@example.com"
+BOB = "bob@example.com"
+CAROL = "carol@example.com"
+OFFER = {"type": "offer", "sdp": "v=0 fixture-offer"}
+ANSWER = {"type": "answer", "sdp": "v=0 fixture-answer"}
+ICE = {"candidate": "candidate:fixture", "sdpMid": "0"}
+
+results = []
+
+
+def check(name, cond):
+    results.append((name, bool(cond)))
+    print(("PASS " if cond else "FAIL ") + name)
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
+def client():
+    jar = http.cookiejar.CookieJar()
+    return urllib.request.build_opener(
+        urllib.request.HTTPCookieProcessor(jar))
+
+
+def req(opener, method, path, body=None, raw_json=False):
+    url = BASE + path
+    data = None
+    headers = {}
+    if body is not None:
+        if raw_json:
+            data = json.dumps(body).encode()
+            headers["Content-Type"] = "application/json"
+        else:
+            data = urllib.parse.urlencode(body).encode()
+            headers["Content-Type"] = "application/x-www-form-urlencoded"
+    r = urllib.request.Request(url, data=data, headers=headers,
+                               method=method)
+    try:
+        with opener.open(r, timeout=20) as resp:
+            text = resp.read().decode()
+            return resp.status, text
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode()
+
+
+def signup(opener, name, email):
+    status, _ = req(opener, "POST", "/signup",
+                    {"name": name, "email": email,
+                     "password": "test-password-1"})
+    assert status == 200, (email, status)
+
+
+def find_msg(messages, mtype, call_id=None):
+    for m in messages:
+        if m.get("type") == mtype and (
+                call_id is None or m.get("call_id") == call_id):
+            return m
+    return None
+
+
+def poll_msgs(opener):
+    status, text = req(opener, "GET", "/phone/api/poll")
+    assert status == 200, status
+    return json.loads(text)["messages"]
+
+
+def main():
+    anon = client()
+    noredir = urllib.request.build_opener(NoRedirect())
+
+    # -- anonymous refusal -------------------------------------------
+    try:
+        noredir.open(BASE + "/phone", timeout=10)
+        anon_page = (None, "")
+    except urllib.error.HTTPError as e:
+        anon_page = (e.code, e.headers.get("Location", ""))
+    check("anon GET /phone redirects to sign-in",
+          anon_page[0] == 303 and anon_page[1].endswith("/members/"))
+    status, _ = req(anon, "POST", "/phone/api/call",
+                    {"to": BOB, "offer": OFFER}, raw_json=True)
+    check("anon POST /phone/api/call is 401", status == 401)
+    status, _ = req(anon, "POST", "/phone/api/signal",
+                    {"call_id": "x", "kind": "hangup"}, raw_json=True)
+    check("anon POST /phone/api/signal is 401", status == 401)
+    status, _ = req(anon, "GET", "/phone/api/directory")
+    check("anon GET /phone/api/directory is 401", status == 401)
+    status, _ = req(anon, "GET", "/phone/api/log")
+    check("anon GET /phone/api/log is 403", status == 403)
+
+    # -- accounts ------------------------------------------------------
+    owner, alice, bob, carol = client(), client(), client(), client()
+    signup(owner, "Owner", OWNER)
+    signup(alice, "Alice", ALICE)
+    signup(bob, "Bob", BOB)
+    signup(carol, "Carol", CAROL)
+
+    status, text = req(alice, "GET", "/phone")
+    check("signed-in GET /phone is 200 with own identity",
+          status == 200 and ALICE in text and "Website Phone" in text)
+
+    # -- presence ------------------------------------------------------
+    status, text = req(bob, "GET", "/phone/api/directory")
+    check("bob registers presence via directory",
+          status == 200 and json.loads(text)["members"] == [])
+    status, text = req(alice, "GET", "/phone/api/directory")
+    members = json.loads(text)["members"]
+    check("alice's directory shows bob, not herself",
+          [m["email"] for m in members] == [BOB])
+
+    # -- offline callee: logged as missed ------------------------------
+    status, text = req(alice, "POST", "/phone/api/call",
+                       {"to": CAROL, "offer": OFFER}, raw_json=True)
+    body = json.loads(text)
+    check("call to offline member is refused (409 offline)",
+          status == 409 and body.get("error") == "offline")
+    status, text = req(alice, "GET", "/phone/api/recent")
+    rows = json.loads(text)["calls"]
+    check("offline attempt is in the obligation log as missed",
+          len(rows) == 1 and rows[0]["outcome"] == "missed"
+          and rows[0]["to_email"] == CAROL)
+
+    # -- unknown + self -------------------------------------------------
+    status, text = req(alice, "POST", "/phone/api/call",
+                       {"to": "ghost@example.com", "offer": OFFER},
+                       raw_json=True)
+    check("call to unknown email is 404", status == 404)
+    status, text = req(alice, "POST", "/phone/api/call",
+                       {"to": ALICE, "offer": OFFER}, raw_json=True)
+    check("call to self is 400", status == 400)
+
+    # -- a full answered call -------------------------------------------
+    status, text = req(alice, "POST", "/phone/api/call",
+                       {"to": BOB, "offer": OFFER}, raw_json=True)
+    body = json.loads(text)
+    check("alice calls bob: ok + call_id",
+          status == 200 and body.get("ok") and body.get("call_id"))
+    call_id = body["call_id"]
+
+    msgs = poll_msgs(bob)
+    offer_msg = find_msg(msgs, "offer", call_id)
+    check("bob's poll delivers the offer with caller identity",
+          offer_msg is not None
+          and offer_msg["from"]["email"] == ALICE
+          and offer_msg["sdp"] == OFFER)
+
+    status, _ = req(carol, "POST", "/phone/api/signal",
+                    {"call_id": call_id, "kind": "hangup"},
+                    raw_json=True)
+    check("non-party signal is 403", status == 403)
+    status, _ = req(alice, "POST", "/phone/api/signal",
+                    {"call_id": "no-such-call", "kind": "hangup"},
+                    raw_json=True)
+    check("signal on unknown call is 404", status == 404)
+
+    status, _ = req(bob, "POST", "/phone/api/signal",
+                    {"call_id": call_id, "kind": "answer",
+                     "payload": ANSWER}, raw_json=True)
+    check("bob answers", status == 200)
+    msgs = poll_msgs(alice)
+    check("alice's poll delivers the answer",
+          find_msg(msgs, "answer", call_id) is not None)
+
+    status, _ = req(alice, "POST", "/phone/api/signal",
+                    {"call_id": call_id, "kind": "ice", "payload": ICE},
+                    raw_json=True)
+    check("alice sends ICE", status == 200)
+    msgs = poll_msgs(bob)
+    ice_msg = find_msg(msgs, "ice", call_id)
+    check("bob's poll delivers alice's ICE",
+          ice_msg is not None and ice_msg["candidate"] == ICE)
+    status, _ = req(bob, "POST", "/phone/api/signal",
+                    {"call_id": call_id, "kind": "ice", "payload": ICE},
+                    raw_json=True)
+    msgs = poll_msgs(alice)
+    check("alice's poll delivers bob's ICE",
+          find_msg(msgs, "ice", call_id) is not None)
+
+    status, text = req(alice, "GET", "/phone/api/recent")
+    row = [r for r in json.loads(text)["calls"]
+           if r["call_id"] == call_id][0]
+    check("obligation row shows the call in progress + connected_at",
+          row["outcome"] == "in progress"
+          and row["connected_at"] is not None)
+
+    status, _ = req(alice, "POST", "/phone/api/signal",
+                    {"call_id": call_id, "kind": "hangup"},
+                    raw_json=True)
+    check("alice hangs up", status == 200)
+    msgs = poll_msgs(bob)
+    ended = find_msg(msgs, "ended", call_id)
+    check("bob's poll delivers the end (answered)",
+          ended is not None and ended["outcome"] == "answered")
+    status, text = req(alice, "GET", "/phone/api/recent")
+    row = [r for r in json.loads(text)["calls"]
+           if r["call_id"] == call_id][0]
+    check("obligation row finished: answered, ended, duration set",
+          row["outcome"] == "answered" and row["ended_at"] is not None
+          and row["duration_seconds"] is not None
+          and row["duration_seconds"] >= 0)
+
+    # -- declined call ----------------------------------------------------
+    req(bob, "GET", "/phone/api/directory")  # refresh bob's presence
+    status, text = req(alice, "POST", "/phone/api/call",
+                       {"to": BOB, "offer": OFFER}, raw_json=True)
+    call2 = json.loads(text)["call_id"]
+    poll_msgs(bob)  # drain the offer
+    status, _ = req(bob, "POST", "/phone/api/signal",
+                    {"call_id": call2, "kind": "decline"},
+                    raw_json=True)
+    check("bob declines", status == 200)
+    msgs = poll_msgs(alice)
+    ended = find_msg(msgs, "ended", call2)
+    check("alice's poll delivers the decline",
+          ended is not None and ended["outcome"] == "declined")
+    status, text = req(bob, "GET", "/phone/api/recent")
+    row = [r for r in json.loads(text)["calls"]
+           if r["call_id"] == call2][0]
+    check("obligation row: declined, no duration",
+          row["outcome"] == "declined"
+          and row["duration_seconds"] is None)
+
+    # -- cancelled call ---------------------------------------------------
+    req(bob, "GET", "/phone/api/directory")
+    status, text = req(alice, "POST", "/phone/api/call",
+                       {"to": BOB, "offer": OFFER}, raw_json=True)
+    call3 = json.loads(text)["call_id"]
+    poll_msgs(bob)
+    status, _ = req(alice, "POST", "/phone/api/signal",
+                    {"call_id": call3, "kind": "hangup"},
+                    raw_json=True)
+    check("alice cancels while ringing", status == 200)
+    status, text = req(alice, "GET", "/phone/api/recent")
+    row = [r for r in json.loads(text)["calls"]
+           if r["call_id"] == call3][0]
+    check("obligation row: cancelled",
+          row["outcome"] == "cancelled")
+
+    # -- owner-only full log ----------------------------------------------
+    status, _ = req(alice, "GET", "/phone/api/log")
+    check("non-owner GET /phone/api/log is 403", status == 403)
+    status, text = req(owner, "GET", "/phone/api/log")
+    rows = json.loads(text)["calls"]
+    outcomes = sorted(r["outcome"] for r in rows)
+    check("owner log lists every call with outcomes",
+          status == 200 and len(rows) == 4
+          and outcomes == ["answered", "cancelled", "declined",
+                           "missed"])
+
+    # -- apps hub -----------------------------------------------------------
+    status, text = req(anon, "GET", "/apps")
+    check("apps hub serves the Website Phone tile",
+          status == 200 and "Website Phone" in text
+          and "/members/phone" in text)
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "apps.html"), encoding="utf-8") as fh:
+        tiles = fh.read().count('class="app" href')
+    check("apps.html tile count is 49", tiles == 49)
+
+    failed = [n for n, ok in results if not ok]
+    print(f"test_phone: {len(results) - len(failed)}/{len(results)} passed")
+    if failed:
+        print("FAILED:", "; ".join(failed))
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

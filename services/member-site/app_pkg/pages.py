@@ -642,6 +642,47 @@ def bitkey_page():
     return _bundle_page("bitkey.html", "Bitkey")
 
 
+def phone_page(member):
+    """Website Phone (Route B, 2026-11-30, Taylor: "Make phone
+    through website keep obligation under phone to website" ->
+    "Start with Route B"): member-to-member WebRTC calling through
+    the site. Sign-in required (the route redirects anonymous
+    visitors); the page carries the member's own identity, the
+    call controls, their recent-calls list (filled by the
+    /phone/api endpoints), and — for the owner only — the full
+    obligation log section. Served from phone.html beside this
+    file, same pattern as the other bundle pages."""
+    try:
+        with open(
+            os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "phone.html"),
+            encoding="utf-8",
+        ) as fh:
+            page = fh.read()
+    except OSError:
+        return (
+            "<h1>Website Phone unavailable</h1>"
+            "<p>The Website Phone page is missing on the server.</p>"
+        )
+    owner_log = ""
+    if member["email"].lower() == OWNER_EMAIL:
+        owner_log = (
+            '<div class="card"><h2>Obligation log — all calls '
+            "(owner only)</h2>"
+            '<div id="ownerLog"><p class="note">Loading…</p></div></div>'
+        )
+    return (
+        page.replace(
+            "<!-- FLEET-CSS -->",
+            f'<link rel="stylesheet" href="{BASE}/assets/fleet.css">',
+        )
+        .replace("/*BASE*/", BASE)
+        .replace("<!-- MEMBER-NAME -->", esc(member["name"]))
+        .replace("<!-- MEMBER-EMAIL -->", esc(member["email"]))
+        .replace("<!-- MEMBER-EMAIL-JSON -->", json.dumps(member["email"]))
+        .replace("<!-- OWNER-LOG -->", owner_log)
+    )
+
+
 def prototypes_page():
     """Apple Air Prototypes — index page for Taylor's seven
     interactive Apple Air prototype HTML files, published

@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#000000" />
+    <!-- FLEET-CSS -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Website Phone" />
+    <link rel="icon" href="data:," />
+    <title>Website Phone — member-to-member calls through the site</title>
+    <style>
+      :root{--bg:#000;--raise:#1c1c1e;--line:#38383a;--ink:#fff;--ink2:#98989f;--acc:#17a398;--accink:#4fd8cf;--danger:#e5534b}
+      *{box-sizing:border-box}
+      body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-rounded,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;line-height:1.45}
+      .wrap{max-width:620px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 18px calc(32px + env(safe-area-inset-bottom))}
+      .owner{margin:0 0 6px;font-size:.82rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accink)}
+      h1{margin:0;font-size:1.9rem;line-height:1.12;font-weight:800}
+      h2{font-size:1.15rem;margin:0 0 6px}
+      .sub,.note{color:var(--ink2)}
+      .card{margin-top:16px;background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:16px}
+      .btn{display:inline-block;margin-top:10px;background:var(--acc);color:#fff;font-weight:700;text-decoration:none;border:1px solid var(--acc);padding:10px 16px;border-radius:999px;cursor:pointer;font:inherit}
+      .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+      .btn.danger{background:var(--danger);border-color:var(--danger)}
+      .btn:disabled{opacity:.5;cursor:not-allowed}
+      input[type=email]{width:100%;box-sizing:border-box;min-height:44px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:#000;color:var(--ink);font:inherit;margin-top:8px}
+      .person{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+      .person:last-child{border-bottom:none}
+      .person .btn{margin-top:0}
+      #status{font-weight:700}
+      #incoming{display:none;border-color:var(--acc)}
+      table{width:100%;border-collapse:collapse;font-size:.9rem}
+      td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+      footer{margin-top:20px;color:var(--ink2);font-size:.85rem}
+      code{background:#000;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <p class="owner">911TransEdu — Member Apps</p>
+      <h1>Website Phone</h1>
+      <p class="sub">Call another member through this website — no phone
+      network, no carrier, no charge. Signed in as
+      <strong><!-- MEMBER-NAME --></strong> (<!-- MEMBER-EMAIL -->).</p>
+
+      <div class="card">
+        <h2>Call status</h2>
+        <p id="status">Ready. Keep this page open so members can ring you.</p>
+        <p class="note" id="timer"></p>
+        <button class="btn danger" id="hangupBtn" disabled>Hang up</button>
+      </div>
+
+      <div class="card" id="incoming">
+        <h2>Incoming call</h2>
+        <p id="incomingText">Someone is calling you.</p>
+        <button class="btn" id="answerBtn">Answer</button>
+        <button class="btn ghost" id="declineBtn">Decline</button>
+      </div>
+
+      <div class="card">
+        <h2>Members on their phone page now</h2>
+        <div id="directory"><p class="note">Checking who is around…</p></div>
+        <h2 style="margin-top:16px">Or call by account email</h2>
+        <input type="email" id="emailInput" placeholder="member@example.com" autocomplete="off" />
+        <button class="btn" id="callEmailBtn">Call</button>
+        <p class="note">They can only be rung while their own Website
+        Phone page is open.</p>
+      </div>
+
+      <div class="card">
+        <h2>Your recent calls</h2>
+        <div id="recent"><p class="note">Loading…</p></div>
+      </div>
+
+      <!-- OWNER-LOG -->
+
+      <div class="card">
+        <h2>How this works — the honest notes</h2>
+        <p class="note">Calls run over data/Wi-Fi between the two
+        browsers and are encrypted in transit by WebRTC. Calls are
+        <strong>never recorded</strong> — no audio ever touches or is
+        stored on the server; the server only passes the connection
+        setup between the two pages and keeps a call log (who called
+        whom, when, how long, and how it ended) under the account
+        that placed the call. Both people must have this page open.
+        Most home and mobile networks connect directly; a few network
+        pairs need a relay server (TURN) that this first version does
+        not have yet — if a call rings but you hear nothing, that is
+        the likely reason.</p>
+      </div>
+
+      <audio id="remoteAudio" autoplay></audio>
+      <footer>Website Phone (Route B) — added Nov 30, 2026 at Taylor&rsquo;s direction. Site-to-site only; calling real phone numbers is a later phase.</footer>
+    </div>
+    <script>
+    (function () {
+      "use strict";
+      var API = "/*BASE*/" + "/phone/api";
+      var statusEl = document.getElementById("status");
+      var timerEl = document.getElementById("timer");
+      var hangupBtn = document.getElementById("hangupBtn");
+      var incomingCard = document.getElementById("incoming");
+      var incomingText = document.getElementById("incomingText");
+      var directoryEl = document.getElementById("directory");
+      var recentEl = document.getElementById("recent");
+      var remoteAudio = document.getElementById("remoteAudio");
+
+      var pc = null;              // RTCPeerConnection for the live call
+      var localStream = null;
+      var callId = null;          // server-side call id, once placed/known
+      var peerLabel = "";
+      var pendingOffer = null;    // {call_id, from, sdp} while ringing in
+      var iceBuffer = [];         // candidates gathered before callId known
+      var timerInt = null;
+      var connectedAt = 0;
+
+      function setStatus(text) { statusEl.textContent = text; }
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+          return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c];
+        });
+      }
+      function fmtTime(epoch) {
+        if (!epoch) { return "—"; }
+        return new Date(epoch * 1000).toLocaleString();
+      }
+      function fmtDur(sec) {
+        if (sec === null || sec === undefined) { return "—"; }
+        var m = Math.floor(sec / 60), s = sec % 60;
+        return m + ":" + (s < 10 ? "0" : "") + s;
+      }
+
+      function api(path, body) {
+        var opts = {headers: {"Content-Type": "application/json"}};
+        if (body !== undefined) {
+          opts.method = "POST";
+          opts.body = JSON.stringify(body);
+        }
+        return fetch(API + path, opts).then(function (r) {
+          return r.json().then(function (j) { return {status: r.status, body: j}; });
+        });
+      }
+
+      function startTimer() {
+        connectedAt = Date.now();
+        timerInt = setInterval(function () {
+          var sec = Math.floor((Date.now() - connectedAt) / 1000);
+          timerEl.textContent = "On call — " + fmtDur(sec);
+        }, 500);
+      }
+      function stopTimer() {
+        if (timerInt) { clearInterval(timerInt); timerInt = null; }
+        timerEl.textContent = "";
+      }
+
+      function cleanup(keepStatus) {
+        if (pc) { try { pc.close(); } catch (e) {} pc = null; }
+        if (localStream) {
+          localStream.getTracks().forEach(function (t) { t.stop(); });
+          localStream = null;
+        }
+        remoteAudio.srcObject = null;
+        callId = null;
+        pendingOffer = null;
+        iceBuffer = [];
+        incomingCard.style.display = "none";
+        hangupBtn.disabled = true;
+        stopTimer();
+        if (!keepStatus) { setStatus("Ready. Keep this page open so members can ring you."); }
+        loadRecent();
+      }
+
+      function newPeerConnection() {
+        var conn = new RTCPeerConnection({
+          iceServers: [{urls: "stun:stun.l.google.com:19302"}]
+        });
+        conn.onicecandidate = function (ev) {
+          if (!ev.candidate) { return; }
+          if (callId) {
+            api("/signal", {call_id: callId, kind: "ice", payload: ev.candidate.toJSON()});
+          } else {
+            iceBuffer.push(ev.candidate.toJSON());
+          }
+        };
+        conn.ontrack = function (ev) {
+          remoteAudio.srcObject = ev.streams[0];
+        };
+        conn.onconnectionstatechange = function () {
+          if (conn.connectionState === "connected") {
+            setStatus("Connected — talking with " + peerLabel + ".");
+            startTimer();
+          } else if (conn.connectionState === "failed") {
+            setStatus("The call connected to the site but the audio path failed — this network pair likely needs a relay (TURN), which this first version does not have yet.");
+          } else if (conn.connectionState === "disconnected" ||
+                     conn.connectionState === "closed") {
+            if (callId) { cleanup(false); }
+          }
+        };
+        return conn;
+      }
+
+      function flushIce() {
+        var buf = iceBuffer; iceBuffer = [];
+        buf.forEach(function (cand) {
+          api("/signal", {call_id: callId, kind: "ice", payload: cand});
+        });
+      }
+
+      function getMic() {
+        return navigator.mediaDevices.getUserMedia({audio: true}).then(function (stream) {
+          localStream = stream;
+          stream.getTracks().forEach(function (t) { pc.addTrack(t, stream); });
+        });
+      }
+
+      function placeCall(email) {
+        if (callId || pendingOffer) { setStatus("Finish the current call first."); return; }
+        peerLabel = email;
+        setStatus("Calling " + email + "…");
+        pc = newPeerConnection();
+        getMic().then(function () {
+          return pc.createOffer();
+        }).then(function (offer) {
+          return pc.setLocalDescription(offer).then(function () { return offer; });
+        }).then(function (offer) {
+          return api("/call", {to: email, offer: {type: offer.type, sdp: offer.sdp}});
+        }).then(function (res) {
+          if (!res.body.ok) {
+            var why = {
+              not_found: "No member account uses that email.",
+              self: "That is your own account.",
+              offline: email + " does not have their Website Phone page open right now (or is busy) — the attempt was logged as missed.",
+              busy: "You are already in a call.",
+              bad_offer: "The call setup was rejected."
+            }[res.body.error] || ("Call failed: " + res.body.error);
+            cleanup(true);
+            setStatus(why);
+            loadRecent();
+            return;
+          }
+          callId = res.body.call_id;
+          hangupBtn.disabled = false;
+          setStatus("Ringing " + email + "…");
+          flushIce();
+        }).catch(function (err) {
+          cleanup(true);
+          setStatus("Could not start the call: " + err.message + " (microphone access is needed).");
+        });
+      }
+
+      function answerCall() {
+        if (!pendingOffer) { return; }
+        var offer = pendingOffer;
+        pendingOffer = null;
+        incomingCard.style.display = "none";
+        callId = offer.call_id;
+        peerLabel = offer.from.email;
+        pc = newPeerConnection();
+        getMic().then(function () {
+          return pc.setRemoteDescription(new RTCSessionDescription(offer.sdp));
+        }).then(function () {
+          return pc.createAnswer();
+        }).then(function (answer) {
+          return pc.setLocalDescription(answer).then(function () { return answer; });
+        }).then(function (answer) {
+          return api("/signal", {call_id: callId, kind: "answer",
+                                 payload: {type: answer.type, sdp: answer.sdp}});
+        }).then(function (res) {
+          if (!res.body.ok) {
+            cleanup(true);
+            setStatus("The call ended before it could be answered.");
+            return;
+          }
+          hangupBtn.disabled = false;
+          setStatus("Connecting…");
+          flushIce();
+        }).catch(function (err) {
+          api("/signal", {call_id: callId, kind: "hangup"});
+          cleanup(true);
+          setStatus("Could not answer: " + err.message + " (microphone access is needed).");
+        });
+      }
+
+      function declineCall() {
+        if (!pendingOffer) { return; }
+        var id = pendingOffer.call_id;
+        pendingOffer = null;
+        incomingCard.style.display = "none";
+        api("/signal", {call_id: id, kind: "decline"}).then(function () {
+          setStatus("Declined. Ready.");
+          loadRecent();
+        });
+      }
+
+      hangupBtn.addEventListener("click", function () {
+        if (!callId) { return; }
+        var id = callId;
+        api("/signal", {call_id: id, kind: "hangup"}).then(function () {
+          cleanup(false);
+        });
+      });
+      document.getElementById("answerBtn").addEventListener("click", answerCall);
+      document.getElementById("declineBtn").addEventListener("click", declineCall);
+      document.getElementById("callEmailBtn").addEventListener("click", function () {
+        var email = document.getElementById("emailInput").value.trim();
+        if (email) { placeCall(email); }
+      });
+
+      function handleMessage(msg) {
+        if (msg.type === "offer") {
+          if (callId || pendingOffer) { return; }  // already busy here
+          pendingOffer = msg;
+          incomingText.textContent = msg.from.name + " (" + msg.from.email + ") is calling you.";
+          incomingCard.style.display = "block";
+          setStatus("Incoming call…");
+        } else if (msg.type === "answer") {
+          if (pc && callId === msg.call_id) {
+            pc.setRemoteDescription(new RTCSessionDescription(msg.sdp))
+              .catch(function () {});
+            setStatus("Connecting…");
+          }
+        } else if (msg.type === "ice") {
+          if (pc && callId === msg.call_id && msg.candidate) {
+            pc.addIceCandidate(new RTCIceCandidate(msg.candidate))
+              .catch(function () {});
+          }
+        } else if (msg.type === "ended") {
+          if (callId === msg.call_id || (pendingOffer && pendingOffer.call_id === msg.call_id)) {
+            var label = {
+              answered: "Call ended.",
+              declined: peerLabel + " declined the call.",
+              missed: "No answer — the call was logged as missed.",
+              cancelled: "Call cancelled."
+            }[msg.outcome] || "Call ended.";
+            cleanup(true);
+            setStatus(label);
+            loadRecent();
+          }
+        }
+      }
+
+      function pollLoop() {
+        api("/poll").then(function (res) {
+          (res.body.messages || []).forEach(handleMessage);
+          setTimeout(pollLoop, 300);
+        }).catch(function () {
+          setTimeout(pollLoop, 3000);
+        });
+      }
+
+      function loadDirectory() {
+        api("/directory").then(function (res) {
+          var people = res.body.members || [];
+          if (!people.length) {
+            directoryEl.innerHTML = '<p class="note">No other member has the page open right now.</p>';
+            return;
+          }
+          directoryEl.innerHTML = people.map(function (p) {
+            return '<div class="person"><span>' + esc(p.name) + " · " + esc(p.email) +
+              '</span><button class="btn" data-call="' + esc(p.email) + '">Call</button></div>';
+          }).join("");
+          directoryEl.querySelectorAll("[data-call]").forEach(function (btn) {
+            btn.addEventListener("click", function () { placeCall(btn.getAttribute("data-call")); });
+          });
+        }).catch(function () {});
+      }
+
+      function renderCalls(rows, el, showBoth) {
+        if (!rows.length) {
+          el.innerHTML = '<p class="note">No calls yet.</p>';
+          return;
+        }
+        var html = "<table><tr><th>When</th>" + (showBoth ? "<th>From</th><th>To</th>" : "<th>With</th>") +
+          "<th>Outcome</th><th>Length</th></tr>";
+        rows.forEach(function (r) {
+          var withCell = showBoth
+            ? "<td>" + esc(r.from_email) + "</td><td>" + esc(r.to_email) + "</td>"
+            : "<td>" + esc(r.from_email === MY_EMAIL ? r.to_email : r.from_email) + "</td>";
+          html += "<tr><td>" + fmtTime(r.initiated_at) + "</td>" + withCell +
+            "<td>" + esc(r.outcome) + "</td><td>" + fmtDur(r.duration_seconds) + "</td></tr>";
+        });
+        el.innerHTML = html + "</table>";
+      }
+
+      function loadRecent() {
+        api("/recent").then(function (res) {
+          renderCalls(res.body.calls || [], recentEl, false);
+        }).catch(function () {});
+      }
+
+      var MY_EMAIL = "<!-- MEMBER-EMAIL-JSON -->";
+      var ownerLogEl = document.getElementById("ownerLog");
+      function loadOwnerLog() {
+        if (!ownerLogEl) { return; }
+        api("/log").then(function (res) {
+          renderCalls(res.body.calls || [], ownerLogEl, true);
+        }).catch(function () {});
+      }
+
+      window.addEventListener("pagehide", function () {
+        if (callId) {
+          fetch(API + "/signal", {
+            method: "POST", keepalive: true,
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({call_id: callId, kind: "hangup"})
+          });
+        }
+      });
+
+      loadDirectory();
+      loadRecent();
+      loadOwnerLog();
+      setInterval(loadDirectory, 10000);
+      setInterval(loadOwnerLog, 30000);
+      pollLoop();
+    })();
+    </script>
+  </body>
+</html>
