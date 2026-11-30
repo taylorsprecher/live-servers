@@ -4,26 +4,24 @@ name: route53-prototypes
 # Taylor: "Remove the prototypes from the member store and launch
 # a standalone microsite for purchasing them"): point
 # prototypes.911transedu.net at the fleet gateway (52.41.84.116)
-# so the gateway's prototypes vhost can serve it. Mirrors
-# route53-ems.yml. Uses the ZILLION_AWS_* repo secrets (management
-# account 392349106458, the account that owns the 911transedu.net
-# hosted zone).
-# Stages: check = read-only identity + current prototypes record
-#         + zone count.
-#         apply = CREATE the A record (deleting an exact current
-#         CNAME first if one is in the way, built from a live
-#         read, never guessed), then wait for INSYNC and re-read.
+# so the gateway's prototypes vhost can serve it. Uses the
+# ZILLION_AWS_* repo secrets (management account 392349106458,
+# the account that owns the 911transedu.net hosted zone).
+#
+# Why UPSERT with no read-back: the zillion-service-user is NOT
+# authorized for route53:ListResourceRecordSets on this zone
+# (AccessDenied proven 2026-11-26 by route53-ems.yml's check run
+# and again 2026-11-30 by this workflow's first version), so the
+# ems workflow's read-then-change pattern cannot run here. UPSERT
+# needs no prior read: it creates the A record if absent and
+# replaces it if present. (If a CNAME existed at the name, Route
+# 53 would reject the batch — none is expected; the name is new.)
+# The INSYNC poll is best-effort for the same reason (GetChange
+# may be denied); the change id is printed either way, and the
+# real proof is the live HTTPS verification after the TLS stages.
 
 on:
   workflow_dispatch:
-    inputs:
-      action:
-        description: "Stage to run"
-        type: choice
-        options:
-          - check
-          - apply
-        default: check
 
 permissions:
   contents: read
@@ -48,24 +46,7 @@ jobs:
       - name: Caller identity
         run: aws sts get-caller-identity
 
-      - name: Read current prototypes record and zone count
-        run: |
-          aws route53 list-resource-record-sets \
-            --hosted-zone-id "$ZONE_ID" --output json > rr.json
-          python3 - <<'EOF'
-          import json, os
-          d = json.load(open('rr.json'))
-          rrs = d['ResourceRecordSets']
-          print(f"total records in zone: {len(rrs)}")
-          mine = [r for r in rrs if r['Name'].rstrip('.') == os.environ['PROTO_NAME']]
-          for r in mine:
-              print('PROTOTYPES RECORD:', json.dumps(r))
-          if not mine:
-              print('PROTOTYPES RECORD: none found')
-          EOF
-
-      - name: Apply the prototypes change
-        if: inputs.action == 'apply'
+      - name: UPSERT the prototypes A record
         run: |
           python3 - <<'EOF'
           import json, os, subprocess, sys, time
@@ -75,73 +56,46 @@ jobs:
           ip = os.environ['PROTO_TARGET_IP']
           ttl = int(os.environ['PROTO_TTL'])
 
-          def aws(*args):
-              out = subprocess.run(['aws', 'route53'] + list(args),
-                                   capture_output=True, text=True)
-              if out.returncode != 0:
-                  print(out.stdout)
-                  print(out.stderr, file=sys.stderr)
-                  sys.exit(out.returncode)
-              return json.loads(out.stdout) if out.stdout.strip() else {}
-
-          d = aws('list-resource-record-sets', '--hosted-zone-id', zone,
-                  '--output', 'json')
-          rrs = d['ResourceRecordSets']
-          print(f"zone count before: {len(rrs)}")
-          mine = [r for r in rrs if r['Name'].rstrip('.') == name]
-          cnames = [r for r in mine if r['Type'] == 'CNAME']
-          arecs = [r for r in mine if r['Type'] == 'A'
-                   and any(v['Value'] == ip for v in r.get('ResourceRecords', []))]
-          if arecs and not cnames:
-              print('prototypes already an A record to the target IP; nothing to do.')
-              sys.exit(0)
-          changes = []
-          if cnames:
-              if len(cnames) != 1:
-                  print(f'Expected at most one prototypes CNAME, found {len(cnames)}: {mine}')
-                  sys.exit(1)
-              cur = cnames[0]
-              changes.append({
-                  'Action': 'DELETE',
+          batch = {
+              'Comment': 'prototypes microsite to fleet gateway (Taylor, 2026-11-30)',
+              'Changes': [{
+                  'Action': 'UPSERT',
                   'ResourceRecordSet': {
-                      'Name': cur['Name'],
-                      'Type': 'CNAME',
-                      'TTL': cur['TTL'],
-                      'ResourceRecords': cur['ResourceRecords'],
+                      'Name': name + '.',
+                      'Type': 'A',
+                      'TTL': ttl,
+                      'ResourceRecords': [{'Value': ip}],
                   },
-              })
-          elif mine:
-              print(f'Unexpected existing records for {name}: {mine}')
-              sys.exit(1)
-          changes.append({
-              'Action': 'CREATE',
-              'ResourceRecordSet': {
-                  'Name': name + '.',
-                  'Type': 'A',
-                  'TTL': ttl,
-                  'ResourceRecords': [{'Value': ip}],
-              },
-          })
-          batch = {'Comment': 'prototypes microsite to fleet gateway (Taylor, 2026-11-30)',
-                   'Changes': changes}
+              }],
+          }
           json.dump(batch, open('batch.json', 'w'))
           print('change batch:', json.dumps(batch))
-          res = aws('change-resource-record-sets', '--hosted-zone-id', zone,
-                    '--change-batch', 'file://batch.json', '--output', 'json')
-          change_id = res['ChangeInfo']['Id']
-          print('change submitted:', change_id, res['ChangeInfo']['Status'])
-          for _ in range(30):
-              info = aws('get-change', '--id', change_id, '--output', 'json')
-              status = info['ChangeInfo']['Status']
+          out = subprocess.run(
+              ['aws', 'route53', 'change-resource-record-sets',
+               '--hosted-zone-id', zone,
+               '--change-batch', 'file://batch.json', '--output', 'json'],
+              capture_output=True, text=True)
+          print(out.stdout)
+          if out.returncode != 0:
+              print(out.stderr, file=sys.stderr)
+              sys.exit(out.returncode)
+          change_id = json.loads(out.stdout)['ChangeInfo']['Id']
+          print('change submitted:', change_id)
+
+          # Best-effort INSYNC poll — GetChange may be denied for
+          # this user; a denial here does not fail the stage.
+          for _ in range(18):
+              out = subprocess.run(
+                  ['aws', 'route53', 'get-change', '--id', change_id,
+                   '--output', 'json'], capture_output=True, text=True)
+              if out.returncode != 0:
+                  print('get-change not available (denied?) — '
+                        'propagation will be proven by the live '
+                        'HTTPS checks instead')
+                  break
+              status = json.loads(out.stdout)['ChangeInfo']['Status']
               print('change status:', status)
               if status == 'INSYNC':
                   break
               time.sleep(10)
-          d = aws('list-resource-record-sets', '--hosted-zone-id', zone,
-                  '--output', 'json')
-          rrs = d['ResourceRecordSets']
-          print(f"zone count after: {len(rrs)}")
-          for r in rrs:
-              if r['Name'].rstrip('.') == name:
-                  print('PROTOTYPES RECORD AFTER:', json.dumps(r))
           EOF
