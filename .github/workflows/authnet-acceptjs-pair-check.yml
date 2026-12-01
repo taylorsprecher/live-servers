@@ -1,0 +1,49 @@
+name: Authorize.net Accept.js pair check
+
+# One-purpose diagnostic for the buy-page Accept.js failure
+# ("Your card details were not accepted: An error occurred during
+# processing", 2026-12-01, twice): rsync the repo to the host, then
+# run ops/authnet-acceptjs-pair-check.sh there. The script compares
+# SHA-256 fingerprints (length + 12 hex chars) of the API Login ID
+# and Public Client Key as the host .env and the running members /
+# payledger containers hold them. Fingerprints prove copies equal
+# or different; no credential value is printed or logged. The check
+# is read-only and moves no money.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  authnet-acceptjs-pair-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Rsync repo to host
+        run: |
+          rsync -az --delete \
+            --exclude '.git/' \
+            --exclude '.env' \
+            --exclude 'secrets/' \
+            --exclude 'tls-state/' \
+            --exclude '.venv' \
+            --exclude 'venv' \
+            --exclude 'node_modules' \
+            --exclude '__pycache__' \
+            --exclude 'demo/' \
+            -e "ssh -i ~/.ssh/id_deploy" \
+            ./ "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/live-servers/"
+
+      - name: Run Accept.js pair fingerprint check on host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/live-servers/ops/authnet-acceptjs-pair-check.sh'
