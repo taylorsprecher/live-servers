@@ -432,6 +432,28 @@ class Handler(BaseHTTPRequestHandler):
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(flexlegal_page())
+        # Home photo record images (2026-12-01, Taylor: "Tag flex
+        # in all" -> "Post" -> this page): the fifteen photos of
+        # section 4. Sign-in only, exactly like the page itself —
+        # anonymous requests get the sign-in redirect, never the
+        # image bytes.
+        _flex_home_files = {
+            "flexlegal-home-%02d.jpg" % n for n in range(1, 16)
+        }
+        if path.startswith(BASE + "/flex-legal-record/"):
+            _flex_name = path[len(BASE + "/flex-legal-record/"):]
+            if _flex_name in _flex_home_files:
+                member, _ = self.current_member()
+                if not member:
+                    return self.redirect(BASE + "/")
+                return self.stream_file(
+                    os.path.join(
+                        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        _flex_name,
+                    ),
+                    "image/jpeg",
+                )
+            return self.send_html("<h1>Not found</h1>", status=404)
         # Protocol Test Questions (2026-11-30, Taylor: "Upload
         # the 3" -> member site; "note it for fraud"): three screen
         # photos from the 2020 AMR Clackamas County Protocol Review
