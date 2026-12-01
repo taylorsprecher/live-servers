@@ -1,0 +1,67 @@
+name: Move Authorize.net client key
+
+# The "move like before" pipeline for the Public Client Key
+# (Taylor, 2026-12-01, after the Nov 21, 2026 pattern): the current
+# client key is placed in the AUTHNET_CLIENT_KEY repo secret from
+# the Authorize.net portal; this workflow carries it from the
+# secret to the host .env over SSH stdin (ops/move-client-key.sh —
+# the value is never in argv, never echoed; GitHub masks secret
+# values in logs), then redeploys the members service WITH the
+# card switch on (enable_card=true discipline) so the buy pages
+# embed the new key at once. The payledger is not touched: it
+# holds no client key by design. Moves no money.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  move-client-key:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Rsync repo to host
+        run: |
+          rsync -az --delete \
+            --exclude '.git/' \
+            --exclude '.env' \
+            --exclude 'secrets/' \
+            --exclude 'tls-state/' \
+            --exclude '.venv' \
+            --exclude 'venv' \
+            --exclude 'node_modules' \
+            --exclude '__pycache__' \
+            --exclude 'demo/' \
+            -e "ssh -i ~/.ssh/id_deploy" \
+            ./ "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/live-servers/"
+
+      - name: Move client key from repo secret to host .env (stdin only)
+        env:
+          AUTHNET_CLIENT_KEY: ${{ secrets.AUTHNET_CLIENT_KEY }}
+        run: |
+          if [ -z "${AUTHNET_CLIENT_KEY}" ]; then
+            echo "AUTHNET_CLIENT_KEY secret is not configured — nothing to move."
+            exit 1
+          fi
+          printf 'AUTHNET_CLIENT_KEY=%s\n' "${AUTHNET_CLIENT_KEY}" \
+            | ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+                'bash /home/deploy/live-servers/ops/move-client-key.sh'
+
+      - name: Enable buy-page card checkout (card switch stays on)
+        run: |
+          printf 'AUTHNET_CARD_ENABLED=1\n' | ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+              'bash /home/deploy/live-servers/ops/set-card-enabled.sh'
+
+      - name: Build + up members only on host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/live-servers/ops/deploy-members.sh'
