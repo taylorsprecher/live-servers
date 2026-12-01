@@ -1,20 +1,25 @@
 #!/usr/bin/env python3
-"""In-process tests for automatic processing + the approvals
+"""In-process tests for payment enforcement + the approvals
 record — run: python3 test_approvals.py
 
-Taylor, 2026-11-30, final direction: "No waiting in cash app" /
-"Or any" + "Or Card ACH". NO rail waits for owner confirmation:
+Taylor, 2026-12-01: "State the payment is live, and enforce it
+as the standing way to pay." The on-site card payment is LIVE
+(first approved charge 2026-12-01) and is the standing way to
+pay; access follows PAYMENT, never a self-report:
 
-  * manual-rail orders (Cash App / Bitcoin / GoDaddy) grant the
-    buyer's access at placement and are stamped auto-processed;
-  * /members/approvals is the owner-only RECORD of everything
-    auto-processed (manual orders here; card/ACH purchases join
-    from the ledger sales feed) — no queue, no actions;
-  * the pre-automatic pending backlog auto-processes through
-    the same store function the sweep script runs in production
-    (including pending prototypes orders);
-  * the buy pages carry the on-site card section only while
-    card checkout is configured (CARD_CHECKOUT_READY).
+  * manual-rail orders (Cash App / Bitcoin / GoDaddy) record as
+    pending — awaiting payment — and grant NOTHING;
+  * the owner's "Confirm receipt — unlock" action
+    (/members/manual/confirm) is the manual-rail grant: it
+    confirms the order and opens the buyer's access;
+  * the retired backlog sweep grants nothing;
+  * /members/approvals is the owner-only RECORD of processed
+    purchases (confirmed manual orders here; card/ACH purchases
+    join from the ledger sales feed) — pending orders do not
+    appear in it;
+  * the buy pages state that card payment is live and carry the
+    on-site card section only while card checkout is configured
+    (CARD_CHECKOUT_READY).
 
 Stands the real app up on an ephemeral port against a throwaway
 SQLite DB (the test_storefront.py pattern). The ledger sales
@@ -183,34 +188,55 @@ def main():
           and "Card — Authorize.net" in page
           and "ACH — Authorize.net" in page)
 
-    # -- manual order auto-grants at placement --------------------
+    # -- manual order records as awaiting payment, grants nothing --
     status, page = text(buyer, "POST", "/cashapp/order",
                         {"course_key": "packet"})
-    check("cashapp order answers with the automatic wording",
-          status == 200 and "Cash App order placed" in page
-          and "your access is open now" in page)
+    check("cashapp order answers with the enforced wording",
+          status == 200 and "Cash App order recorded" in page
+          and "awaiting payment" in page)
     rows = orders("packet")
-    check("the order row is stamped auto-processed",
-          len(rows) == 1 and rows[0]["status"] == "confirmed"
-          and rows[0]["confirmed_by"] == "auto-processed"
-          and rows[0]["confirmed_at"] is not None)
-    check("access is granted immediately (no confirmation step)",
-          "packet" in member_access(member_id(BUYER)))
+    check("the order row is pending, unconfirmed",
+          len(rows) == 1 and rows[0]["status"] == "pending"
+          and rows[0]["confirmed_by"] is None
+          and rows[0]["confirmed_at"] is None)
+    check("recording grants NO access (payment enforced)",
+          "packet" not in member_access(member_id(BUYER)))
     status, raw = req(buyer, "GET", "/content/packet")
-    check("the granted download works right away",
-          status == 200 and raw == ZIP_BYTES)
-    status, desk = text(buyer, "GET", "/desk")
-    check("the desk agrees: packet shows Access granted",
-          "Access granted" in desk)
+    check("the download stays locked before payment",
+          status == 403)
+    order_id = rows[0]["id"]
 
-    # -- the record shows it, with no actions ----------------------
+    # -- a pending order is not in the processed record ------------
     status, page = text(owner, "GET", "/approvals")
-    check("approvals record lists the manual order as auto-processed",
-          BUYER in page and "Cash App" in page and "Auto-processed" in page)
+    check("approvals record omits the still-pending buyer order",
+          f"({BUYER})" not in page)
     check("approvals record has no confirm/reject actions",
           "<form" not in page and "manual/confirm" not in page)
 
-    # -- backlog: legacy pending rows auto-process ------------------
+    # -- owner confirms receipt: the manual grant ------------------
+    status, _ = req(buyer, "POST", "/manual/confirm",
+                    {"order_id": str(order_id)})
+    check("a non-owner cannot confirm receipt", status == 403)
+    check("the blocked confirm granted nothing",
+          "packet" not in member_access(member_id(BUYER)))
+    status, _ = req(owner, "POST", "/manual/confirm",
+                    {"order_id": str(order_id)})
+    rows = orders("packet")
+    check("owner confirm stamps the order confirmed by the owner",
+          status == 200 and rows[0]["status"] == "confirmed"
+          and rows[0]["confirmed_by"] == OWNER
+          and rows[0]["confirmed_at"] is not None)
+    check("access opens at confirmed payment",
+          "packet" in member_access(member_id(BUYER)))
+    status, raw = req(buyer, "GET", "/content/packet")
+    check("the download works after confirmed payment",
+          status == 200 and raw == ZIP_BYTES)
+    status, page = text(owner, "GET", "/approvals")
+    check("approvals record now lists the confirmed manual order",
+          BUYER in page and "Cash App" in page
+          and "Confirmed by owner" in page)
+
+    # -- the retired sweep grants nothing ---------------------------
     legacy_id = member_id(LEGACY)
     import time as _time
     now = int(_time.time())
@@ -229,22 +255,22 @@ def main():
             "'$taylorsprecher2026', 'pending', ?)",
             (legacy_id, now - 43200))
     processed = auto_process_pending_orders()
-    check("backlog sweep processed both legacy orders",
-          len(processed) == 2)
-    check("backlog grants landed (incl. retired prototypes)",
-          {"ccce", "prototypes"} <= member_access(legacy_id))
+    check("the retired sweep processes nothing", len(processed) == 0)
+    check("the sweep granted nothing",
+          member_access(legacy_id) == set())
     left = _db.execute(
         "SELECT COUNT(*) AS n FROM manual_orders WHERE status = 'pending'"
     ).fetchone()["n"]
-    check("no pending manual orders remain after the sweep", left == 0)
-    status, page = text(owner, "GET", "/approvals")
-    check("approvals record lists the swept backlog orders",
-          LEGACY in page and "GoDaddy Pay Link" in page)
+    check("both legacy orders remain pending, awaiting payment",
+          left == 2)
 
-    # -- card section gating ----------------------------------------
+    # -- card section gating + the live-payment statement ----------
     status, buy = text(anon, "GET", "/buy/packet")
     check("card section renders while configured (anon note)",
           status == 200 and "pay by card" in buy)
+    check("buy page states card payment is live",
+          status == 200 and "Card payment is live" in buy
+          and "standing way to pay" in buy)
     status, buy = text(buyer, "GET", "/buy/emspr")
     check("signed-in buy page carries the card form + ledger route",
           status == 200 and 'id="card-pay"' in buy

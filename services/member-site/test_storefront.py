@@ -42,7 +42,7 @@ os.environ["UPLOADS_DIR"] = os.path.join(_TMP, "uploads")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from app_pkg.catalog import PROTOTYPES_MICROSITE_URL  # noqa: E402
 from app_pkg.routes import Handler  # noqa: E402
-from app_pkg.store import _db, init_db  # noqa: E402
+from app_pkg.store import _db, init_db, member_access  # noqa: E402
 
 init_db()
 _SERVER = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -155,19 +155,24 @@ def main():
           len(order_rows("prototypes")) == 0)
 
     # -- another product still sells --------------------------------
-    # Since 2026-11-30 the order also auto-processes at placement
-    # (Taylor: "No waiting in cash app" / "Or any"): the row is
-    # stamped confirmed/auto-processed and access is granted at
-    # once. Full coverage lives in test_approvals.py.
+    # Payment enforcement (Taylor, 2026-12-01): the order records
+    # as pending — awaiting payment — and grants NOTHING. Access
+    # follows confirmed payment only. Full coverage lives in
+    # test_approvals.py.
     status, page = text(buyer, "POST", "/cashapp/order",
                         {"course_key": "packet"})
     rows = order_rows("packet")
     check("POST /cashapp/order for packet still records",
-          status == 200 and "Cash App order placed" in page
+          status == 200 and "Cash App order recorded" in page
+          and "awaiting payment" in page
           and len(rows) == 1)
-    check("the packet order auto-processed at placement",
-          rows and rows[0]["status"] == "confirmed"
-          and rows[0]["confirmed_by"] == "auto-processed")
+    _bid = _db.execute(
+        "SELECT id FROM members WHERE email = ?", (BUYER,)
+    ).fetchone()["id"]
+    check("the packet order is pending and grants nothing",
+          rows and rows[0]["status"] == "pending"
+          and rows[0]["confirmed_by"] is None
+          and "packet" not in member_access(_bid))
 
     # -- desk: no order form for prototypes, microsite link instead -
     status, desk = text(buyer, "GET", "/desk")

@@ -251,72 +251,49 @@ def grant_access(member_id, course_key):
         )
 
 
-# -- Manual-rail orders: automatic processing (Taylor, 2026-11-30:
-# "No waiting in cash app" / "Or any" — NO rail waits for owner
-# confirmation). Placing a manual order (Cash App / Bitcoin /
-# GoDaddy) records it AND processes it in the same step: the
-# buyer's access is granted immediately and the order row is
-# stamped status='confirmed', confirmed_by='auto-processed' —
-# the audit trail of what the system did, when, for whom. Payment
-# on these rails is still owed (the buyer sends it with their
-# account email in the note); the grant simply no longer waits
-# for the owner to confirm receipt. The owner reviews the record
-# on /members/approvals; access mistakes are corrected with the
-# desk roster's existing grant/revoke.
+# -- Manual-rail orders: payment enforced (Taylor, 2026-12-01:
+# "State the payment is live, and enforce it as the standing way
+# to pay" — the on-site card payment is LIVE (first approved
+# charge 2026-12-01, trans 81936576073) and is the standing way
+# to pay; access follows PAYMENT, never a self-report). This
+# supersedes the 2026-11-30 automatic-processing direction for
+# the manual rails: recording a Cash App / Bitcoin / GoDaddy
+# order now records it as 'pending' — AWAITING PAYMENT — and
+# grants NOTHING. The grant happens only when the owner confirms
+# receipt (the Member Desk "Confirm receipt — unlock" action,
+# /members/manual/confirm) or grants from the desk roster.
+# Card/ACH purchases are untouched: their access is granted by
+# the ledger pipeline only on an APPROVED charge — payment
+# itself, already enforced.
 
 AUTO_PROCESSED_BY = "auto-processed"
 
 
 def place_manual_order(member_id, course_key, method, usd_cents,
                        amount_text, detail):
-    """Record a manual-rail order and auto-process it: grant the
-    buyer's access and stamp the order processed, atomically.
-    Returns the new order id."""
+    """Record a manual-rail order as awaiting payment. Grants
+    nothing: access follows payment (owner-confirmed receipt),
+    never the recording itself. Returns the new order id."""
     now = int(time.time())
     with _lock, _db:
         cur = _db.execute(
             "INSERT INTO manual_orders (member_id, course_key, method, "
-            "usd_cents, amount_text, detail, status, created_at, "
-            "confirmed_at, confirmed_by) "
-            "VALUES (?, ?, ?, ?, ?, ?, 'confirmed', ?, ?, ?)",
+            "usd_cents, amount_text, detail, status, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)",
             (member_id, course_key, method, usd_cents, amount_text,
-             detail, now, now, AUTO_PROCESSED_BY),
-        )
-        _db.execute(
-            "INSERT OR IGNORE INTO access (member_id, course_key) "
-            "VALUES (?, ?)",
-            (member_id, course_key),
+             detail, now),
         )
         return cur.lastrowid
 
 
 def auto_process_pending_orders():
-    """Auto-process every still-pending manual order the same
-    way: grant the buyer their product and stamp the order
-    auto-processed. Used for the backlog that predates automatic
-    processing (Taylor's explicit direction, 2026-11-30 — applied
-    by process_pending_orders.py inside the members container,
-    never by hand-editing the database). Returns the processed
-    rows (buyer identity joined) in placement order."""
-    now = int(time.time())
-    with _lock, _db:
-        rows = _db.execute(
-            "SELECT o.*, m.name AS member_name, m.email AS member_email "
-            "FROM manual_orders o JOIN members m ON m.id = o.member_id "
-            "WHERE o.status = 'pending' ORDER BY o.created_at, o.id"
-        ).fetchall()
-        for o in rows:
-            _db.execute(
-                "UPDATE manual_orders SET status = 'confirmed', "
-                "confirmed_at = ?, confirmed_by = ? WHERE id = ?",
-                (now, AUTO_PROCESSED_BY, o["id"]),
-            )
-            _db.execute(
-                "INSERT OR IGNORE INTO access (member_id, course_key) "
-                "VALUES (?, ?)",
-                (o["member_id"], o["course_key"]),
-            )
-    return rows
+    """RETIRED 2026-12-01 (payment enforcement): the sweep that
+    granted access for every pending manual order without any
+    payment check. Kept as a no-op so the old sweep script fails
+    safe — it reports that enforcement replaced it — instead of
+    granting. Pending orders are now granted one by one by the
+    owner's Confirm receipt action as payments are verified."""
+    return []
 
 
 def processed_manual_orders(limit=100):

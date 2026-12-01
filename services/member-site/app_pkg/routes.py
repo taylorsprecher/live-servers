@@ -1453,10 +1453,12 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
             return self.send_html(
                 desk_page(
                     member,
-                    f"Bitcoin order placed — your access is open now. "
-                    f"Please complete your payment: send {btc_amount} BTC "
-                    f"to {CASHAPP_CASHTAG} inside Cash App — put your "
-                    "account email in the payment note.",
+                    f"Bitcoin order recorded — it is awaiting payment. "
+                    f"Send {btc_amount} BTC to {CASHAPP_CASHTAG} inside "
+                    "Cash App with your account email in the payment "
+                    "note; your access opens when the payment is "
+                    "confirmed. To open it right now, pay by card on "
+                    "the buy page — card payment is live.",
                     ok=True,
                 )
             )
@@ -1485,9 +1487,11 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
             return self.send_html(
                 desk_page(
                     member,
-                    f"Card order placed — your access is open now. If "
-                    f"you have not paid yet, please pay {amount_text} "
-                    "through the GoDaddy Pay Link on the buy page.",
+                    f"Card order recorded — it is awaiting payment. "
+                    f"Pay {amount_text} through the GoDaddy Pay Link on "
+                    "the buy page; your access opens when the payment "
+                    "is confirmed. Or pay by card right on this site — "
+                    "card payment is live there.",
                     ok=True,
                 )
             )
@@ -1516,10 +1520,11 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
             return self.send_html(
                 desk_page(
                     member,
-                    f"Cash App order placed — your access is open now. "
-                    f"Please complete your Cash App payment: send "
-                    f"{amount_text} to {CASHAPP_CASHTAG} with your "
-                    "account email in the note.",
+                    f"Cash App order recorded — it is awaiting payment. "
+                    f"Send {amount_text} to {CASHAPP_CASHTAG} with your "
+                    "account email in the note; your access opens when "
+                    "the payment is confirmed. To open it right now, "
+                    "pay by card on the buy page — card payment is live.",
                     ok=True,
                 )
             )
