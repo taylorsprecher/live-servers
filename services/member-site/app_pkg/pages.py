@@ -1396,6 +1396,15 @@ confirmation wait.</p>
 def buy_page(course, member=None, message="", ok=False):
     """Stable public purchase page for one product: /members/buy/<key>.
 
+    Section order (Taylor, 2026-12-01: "All pages have to be
+    updated"): price first, then the on-site card section, then
+    ACH, then the Cash App how-to — the card option used to sit
+    below the manual rails, where a buyer who recorded a Cash App
+    order first never saw it (recording any order grants access,
+    and the card section exists only while the member has no
+    access). One shared function, so every product's buy page
+    carries the same order.
+
     Cash App is the operative way to buy (2026-11-12 sales decision).
     The page always shows the price, the cashtag, the note guidance
     (the buyer's account email), and the automatic unlock — since
@@ -1671,7 +1680,10 @@ Your download then appears on your Member Desk.</li>
 only — access unlocks here on this site.</p>
 {intro}
 {per_person}
-<h2>How to buy — Cash App</h2>
+</div>
+{card_section}
+{ach_section}
+<div class="card"><h2>How to buy — Cash App</h2>
 <ol>
 <li>Create your member account (or sign in) with your email.</li>
 <li>In Cash App, send exactly <strong>{amount}</strong> to
@@ -1686,8 +1698,6 @@ on your Member Desk.</li>
 {action}
 </div>
 {godaddy_section}
-{ach_section}
-{card_section}
 {btc_section}
 <p><a class="btn secondary" href="{BASE}/preview">Preview the courses</a>
 <a class="btn secondary" href="{BASE}/desk">Member Desk</a></p>
