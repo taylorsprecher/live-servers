@@ -140,22 +140,24 @@ def build_profile_charge_payload(cfg, amount, row, invoice, description):
     """createTransactionRequest spending a stored payment profile
     (profilePayment) instead of a nonce — the renewal twin of
     authnet.build_charge_payload."""
-    txn = {
-        "transactionType": "authCaptureTransaction",
-        "amount": f"{amount:.2f}",
-        "payment": {"profilePayment": {
-            "customerProfileId": str(row["customer_profile_id"]),
-            "paymentProfile": {
-                "paymentProfileId": str(row["payment_profile_id"])},
-        }},
-        "transactionSettings": {"setting": [
-            {"settingName": "duplicateWindow", "settingValue": "120"}]},
-    }
+    # Schema order, same lesson as authnet.build_charge_payload:
+    # payment first, then order, then customer, then
+    # transactionSettings (the appended-at-the-end order position
+    # was refused E00003 on the nonce path, 2026-12-01).
+    txn = {"transactionType": "authCaptureTransaction",
+           "amount": f"{amount:.2f}"}
+    txn["payment"] = {"profilePayment": {
+        "customerProfileId": str(row["customer_profile_id"]),
+        "paymentProfile": {
+            "paymentProfileId": str(row["payment_profile_id"])},
+    }}
     if invoice:
         txn["order"] = {"invoiceNumber": invoice,
                         "description": description or ""}
     if row.get("email"):
         txn["customer"] = {"email": row["email"]}
+    txn["transactionSettings"] = {"setting": [
+        {"settingName": "duplicateWindow", "settingValue": "120"}]}
     return {"createTransactionRequest": {
         "merchantAuthentication": cfg.auth_block(),
         "transactionRequest": txn,

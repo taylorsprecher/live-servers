@@ -394,19 +394,24 @@ def build_charge_payload(cfg, amount, descriptor, nonce, invoice, description, e
     """(From the standalone script, with one schema-order fix.)
 
     Authorize.net's JSON serializer validates transactionRequest
-    children in the schema's element order: order comes BEFORE
-    payment, and customer after it. The original build put payment
-    first and appended order after transactionSettings; every real
-    charge was refused E00003 ("invalid child element 'order'",
-    gateway text captured 2026-12-01) while authenticateTestRequest
-    — which has no transactionRequest — kept passing. The dict
-    below is built in schema order; Python dicts preserve it and
-    json.dumps emits it as-is."""
+    children in the schema's element order: payment comes FIRST
+    (position 3, right after amount), then order, then customer,
+    then transactionSettings. The gateway's own E00003 texts proved
+    it twice on 2026-12-01: with order appended last it refused
+    'order' (expected one of the tail elements); with order moved
+    before payment it refused 'payment' (expected lineItems, tax,
+    ..., customer, ..., transactionSettings, ...). The original
+    build's only fault was order's position — appended after
+    transactionSettings instead of right after payment. The dict
+    below is built in full schema order; Python dicts preserve it
+    and json.dumps emits it as-is. (authenticateTestRequest has no
+    transactionRequest, which is why credential checks passed
+    while every charge failed.)"""
     txn = {"transactionType": "authCaptureTransaction",
            "amount": f"{amount:.2f}"}
+    txn["payment"] = {"opaqueData": {"dataDescriptor": descriptor, "dataValue": nonce}}
     if invoice:
         txn["order"] = {"invoiceNumber": invoice, "description": description or ""}
-    txn["payment"] = {"opaqueData": {"dataDescriptor": descriptor, "dataValue": nonce}}
     if email:
         txn["customer"] = {"email": email}
     txn["transactionSettings"] = {"setting": [

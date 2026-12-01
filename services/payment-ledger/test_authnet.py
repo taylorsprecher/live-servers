@@ -177,12 +177,13 @@ check("charge payload uses opaqueData, never a card number",
       and "creditCard" not in json.dumps(payload))
 check("CCCE $15.00 formats as 15.00", req["transactionRequest"]["amount"] == "15.00")
 # Authorize.net validates transactionRequest children in schema
-# order (order before payment before customer before
-# transactionSettings); the wrong order cost every real charge an
-# E00003 on 2026-12-01. Pin the emitted key order.
+# order: payment first (position 3), then order, customer,
+# transactionSettings. The gateway's E00003 texts proved it twice
+# on 2026-12-01 (order-last refused 'order'; order-before-payment
+# refused 'payment'). Pin the emitted key order.
 check("charge payload emits transactionRequest keys in schema order",
       list(req["transactionRequest"].keys()) == [
-          "transactionType", "amount", "order", "payment",
+          "transactionType", "amount", "payment", "order",
           "customer", "transactionSettings"],
       str(list(req["transactionRequest"].keys())))
 
