@@ -301,8 +301,11 @@ def explain_auth_failure(err):
                 "Key is the one generated 2026-11-20; if the key was regenerated "
                 "since, the old one is dead - update the secret.")
     if err.code == "E00003":
+        # The gateway's own text names the offending element (schema
+        # validation); keep it — dropping it once cost a full
+        # diagnostic round (2026-12-01).
         return ("the request itself was malformed (E00003) - that is a pipeline "
-                "bug, not an account problem.")
+                f"bug, not an account problem. Gateway detail: {err.text}")
     if err.code == "NETWORK":
         return f"network problem reaching Authorize.net: {err.text}"
     return f"gateway said {err.code}: {err.text}"
