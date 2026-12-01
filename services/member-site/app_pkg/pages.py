@@ -676,6 +676,21 @@ def wrapper_page():
     return _bundle_page("wrapper.html", "Members Wrapper")
 
 
+def gcloud_page():
+    """Google Cloud — Taylor's "My First Project" brought live
+    December 1, 2026: billing paid ($30 manual payment) and
+    verified, the API set enabled (Cloud Run + Cloud Build new;
+    Storage, Compute Engine, Resource Manager, Service Usage,
+    IAM and Gemini confirmed), and the three November-blocked
+    builds completed and verified (bucket
+    taylorsprecher-org-storage, VM taylor-vm-1 running, Cloud
+    Run hello healthy). Installed on the member site at Taylor's
+    direction 2026-12-01 ("Install to website" -> "Both").
+    Sign-in only, like the Cell Tower LAN page. The page links
+    the live hello app on Cloud Run."""
+    return _bundle_page("gcloud.html", "Google Cloud")
+
+
 def celltowerlan_page():
     """Encrypt Cell Tower LAN — the 599-page
     CellTowerTelemetryController design document (AI-conversation

@@ -102,6 +102,7 @@ from .pages import (
     linelock_page,
     vahealth_page,
     flexlegal_page,
+    gcloud_page,
     celltowerlan_page,
     wrapper_page,
     dossier_page,
@@ -460,6 +461,15 @@ class Handler(BaseHTTPRequestHandler):
         # Evaluation Test. Page and PDFs are sign-in only, like the
         # Flex Legal Record — the PDFs are AMR internal test
         # material, members-only record material.
+        # Google Cloud (2026-12-01, Taylor: "Install to
+        # website" -> "Both"): My First Project live — billing
+        # verified, APIs enabled, three builds running, with the
+        # link to the Cloud Run hello app. Sign-in only.
+        if path == BASE + "/google-cloud":
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(gcloud_page())
         # Encrypt Cell Tower LAN (2026-11-30, Taylor:
         # "Install"): the 599-page CellTowerTelemetryController
         # design document. Page and PDF are sign-in only.
