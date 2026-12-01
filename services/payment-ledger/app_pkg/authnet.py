@@ -391,18 +391,26 @@ def authenticate_check(cfg=None, transport=None):
 
 
 def build_charge_payload(cfg, amount, descriptor, nonce, invoice, description, email):
-    """(From the standalone script, unchanged.)"""
-    txn = {
-        "transactionType": "authCaptureTransaction",
-        "amount": f"{amount:.2f}",
-        "payment": {"opaqueData": {"dataDescriptor": descriptor, "dataValue": nonce}},
-        "transactionSettings": {"setting": [
-            {"settingName": "duplicateWindow", "settingValue": "120"}]},
-    }
+    """(From the standalone script, with one schema-order fix.)
+
+    Authorize.net's JSON serializer validates transactionRequest
+    children in the schema's element order: order comes BEFORE
+    payment, and customer after it. The original build put payment
+    first and appended order after transactionSettings; every real
+    charge was refused E00003 ("invalid child element 'order'",
+    gateway text captured 2026-12-01) while authenticateTestRequest
+    — which has no transactionRequest — kept passing. The dict
+    below is built in schema order; Python dicts preserve it and
+    json.dumps emits it as-is."""
+    txn = {"transactionType": "authCaptureTransaction",
+           "amount": f"{amount:.2f}"}
     if invoice:
         txn["order"] = {"invoiceNumber": invoice, "description": description or ""}
+    txn["payment"] = {"opaqueData": {"dataDescriptor": descriptor, "dataValue": nonce}}
     if email:
         txn["customer"] = {"email": email}
+    txn["transactionSettings"] = {"setting": [
+        {"settingName": "duplicateWindow", "settingValue": "120"}]}
     return {"createTransactionRequest": {
         "merchantAuthentication": cfg.auth_block(),
         "transactionRequest": txn,
