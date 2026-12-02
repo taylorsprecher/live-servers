@@ -456,6 +456,20 @@ class Handler(BaseHTTPRequestHandler):
                     ),
                     "image/jpeg",
                 )
+            # Legal name change document (2026-12-02, Taylor:
+            # "Post this also"): Taylor's own name-change record,
+            # section 9 of this page. Sign-in only, like the page.
+            if _flex_name == "legal-name-change.pdf":
+                member, _ = self.current_member()
+                if not member:
+                    return self.redirect(BASE + "/")
+                return self.stream_file(
+                    os.path.join(
+                        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        "legal-name-change.pdf",
+                    ),
+                    "application/pdf",
+                )
             return self.send_html("<h1>Not found</h1>", status=404)
         # Protocol Test Questions (2026-11-30, Taylor: "Upload
         # the 3" -> member site; "note it for fraud"): three screen
