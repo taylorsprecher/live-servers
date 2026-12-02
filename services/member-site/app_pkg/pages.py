@@ -691,6 +691,25 @@ def gcloud_page():
     return _bundle_page("gcloud.html", "Google Cloud")
 
 
+def privacy_page():
+    """Privacy Policy — Taylor's Transgender Patient Awareness,
+    LLC. Draft built 2026-11-30; approved by Taylor 2026-12-02
+    ("Approve both — publish them") and published the same day.
+    Public: buyers can read it before purchase, as Authorize.net
+    expects. Text is the approved draft word for word."""
+    return _bundle_page("privacy.html", "Privacy Policy")
+
+
+def secure_checkout_page():
+    """Secure Checkout — how payment works on the member site:
+    details go from the buyer's browser straight to
+    Authorize.net (Accept.js); card and bank numbers are never
+    stored on or transmitted through the site. Draft built
+    2026-11-30; approved by Taylor 2026-12-02 ("Approve both —
+    publish them") and published the same day. Public."""
+    return _bundle_page("securecheckout.html", "Secure Checkout")
+
+
 def celltowerlan_page():
     """Encrypt Cell Tower LAN — the 599-page
     CellTowerTelemetryController design document (AI-conversation
@@ -1730,6 +1749,9 @@ order alone no longer opens anything.</p>
 </div>
 {card_section}
 {ach_section}
+<p class="small">How your payment is handled:
+<a href="{BASE}/secure-checkout">Secure Checkout</a> ·
+<a href="{BASE}/privacy-policy">Privacy Policy</a></p>
 <div class="card"><h2>How to buy — Cash App</h2>
 <ol>
 <li>Create your member account (or sign in) with your email.</li>

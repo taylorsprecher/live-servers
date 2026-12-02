@@ -103,6 +103,8 @@ from .pages import (
     vahealth_page,
     flexlegal_page,
     gcloud_page,
+    privacy_page,
+    secure_checkout_page,
     celltowerlan_page,
     wrapper_page,
     dossier_page,
@@ -525,6 +527,15 @@ class Handler(BaseHTTPRequestHandler):
         # both are public registry data.
         if path == BASE + "/npi-profiles":
             return self.send_html(npiprofiles_page())
+        # Privacy Policy + Secure Checkout (drafts built
+        # 2026-11-30; Taylor approved both 2026-12-02: "Approve
+        # both — publish them"). PUBLIC — no sign-in — so buyers
+        # can read them before purchase, as Authorize.net
+        # expects; linked from every buy page.
+        if path == BASE + "/privacy-policy":
+            return self.send_html(privacy_page())
+        if path == BASE + "/secure-checkout":
+            return self.send_html(secure_checkout_page())
         _npi_files = {
             "npi-robert-vela.pdf",
             "npi-ritu-sahni.pdf",
