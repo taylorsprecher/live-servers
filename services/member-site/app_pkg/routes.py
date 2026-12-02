@@ -457,12 +457,11 @@ class Handler(BaseHTTPRequestHandler):
                     "image/jpeg",
                 )
             # Legal name change document (2026-12-02, Taylor:
-            # "Post this also"): Taylor's own name-change record,
-            # section 9 of this page. Sign-in only, like the page.
+            # "Post this also"; then "It has to be seen and not
+            # covered up"): Taylor's own name-change record,
+            # section 9 of this page. PUBLIC — no sign-in — at
+            # Taylor's direction; the page itself stays gated.
             if _flex_name == "legal-name-change.pdf":
-                member, _ = self.current_member()
-                if not member:
-                    return self.redirect(BASE + "/")
                 return self.stream_file(
                     os.path.join(
                         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
