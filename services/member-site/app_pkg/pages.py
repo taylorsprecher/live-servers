@@ -1100,6 +1100,41 @@ def stream_page():
     )
 
 
+def appletv_page():
+    """Apple TV wrapper — the 'Cave' launcher plus recording panel,
+    wired into the real member-server flow 2026-12-06 at Taylor's
+    direction ("Wire it in"). Served from appletv.html beside this
+    file, same pattern as stream_page. The launcher tiles are the
+    Psychic EMT linked services (Apple TV, Netflix, 44 Blue, USO,
+    NCIS — roles only, no names). The recording panel runs the
+    EXISTING Stream Mic session flow: Start opens a session and the
+    browser POSTs 10-second microphone chunks to the same
+    /members/stream/upload endpoint the Stream Mic page uses; the
+    panel's chunk log is each chunk exactly as the server confirms
+    it. Taylor's recording barriers hold exactly: no live feed (the
+    panel never plays audio; the token-gated session/chunk read
+    routes stay Jasmine's and are not used here), nothing records
+    outside a started session, phone calls are never recorded, and
+    there is no automatic transcription — transcription is only
+    when Taylor asks, from the saved chunks. Signed-in members
+    only (the route enforces it)."""
+    try:
+        with open(
+            os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "appletv.html"),
+            encoding="utf-8",
+        ) as fh:
+            page = fh.read()
+    except OSError:
+        return (
+            "<h1>Apple TV wrapper unavailable</h1>"
+            "<p>The Apple TV page is missing on the server.</p>"
+        )
+    return page.replace(
+        "<!-- FLEET-CSS -->",
+        f'<link rel="stylesheet" href="{BASE}/assets/fleet.css">',
+    )
+
+
 def blocks_page():
     """Flex Blocks — Taylor's Amazon Flex blocks with per-block
     timestamped timelines and the email-confirmed pay record,

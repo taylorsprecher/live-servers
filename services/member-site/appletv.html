@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apple TV — Cave — Taylor's Member Apps</title>
+<!-- FLEET-CSS -->
+<style>
+  .atv-wrap { max-width: 760px; margin: 0 auto; padding: 16px; }
+  .atv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+  .atv-tile { display: block; background: var(--surface, #1e1e1e); border: 1px solid var(--line, #333);
+    border-radius: 12px; padding: 18px 14px; text-decoration: none; color: inherit; }
+  .atv-tile:hover, .atv-tile:focus { border-color: var(--accent, #888); }
+  .atv-tile .name { font-size: 1.05rem; font-weight: 600; display: block; }
+  .atv-tile .note { opacity: 0.65; font-size: 0.82rem; display: block; margin-top: 6px; }
+  .atv-tile .url { color: var(--accent, #6aa9ff); font-size: 0.8rem; display: block; margin-top: 4px; word-break: break-all; }
+  .atv-panel { border: 1px solid var(--line, #333); border-radius: 12px; padding: 16px; margin-top: 14px; }
+  .atv-btn { font-size: 18px; padding: 12px 26px; border-radius: 10px;
+    border: 1px solid #888; cursor: pointer; width: 100%; }
+  .atv-btn.live { background: #b00020; color: #fff; }
+  .atv-status { margin: 14px 0; font-size: 16px; }
+  .atv-note { font-size: 13px; opacity: 0.8; line-height: 1.5; }
+  .atv-log { font-family: monospace; font-size: 13px; line-height: 1.6;
+    white-space: pre-wrap; word-break: break-all; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="atv-wrap">
+  <h1>Cave — Apple TV</h1>
+  <p>Taylor's Apple TV (Apple TV HD, tvOS 26.6.1) — the Tailscale subnet
+  router at the parents' house. Signed-in members only.</p>
+  <p class="atv-note">Honest limits: there is no API to control tvOS apps
+  or record the Apple TV itself, and this page does not fake one. The
+  tiles are web links — they open each service's website; they do not
+  launch or control apps on the TV.</p>
+
+  <h2>Apps — Psychic EMT linked services</h2>
+  <div class="atv-grid">
+    <a class="atv-tile" href="https://tv.apple.com" target="_blank" rel="noopener">
+      <span class="name">Apple TV</span>
+      <span class="note">Psychic EMT — linked service</span>
+      <span class="url">https://tv.apple.com</span></a>
+    <a class="atv-tile" href="https://www.netflix.com" target="_blank" rel="noopener">
+      <span class="name">Netflix</span>
+      <span class="note">Psychic EMT — linked service</span>
+      <span class="url">https://www.netflix.com</span></a>
+    <a class="atv-tile" href="https://44blue.com" target="_blank" rel="noopener">
+      <span class="name">44 Blue Productions</span>
+      <span class="note">Psychic EMT — linked service</span>
+      <span class="url">https://44blue.com</span></a>
+    <a class="atv-tile" href="https://www.uso.org" target="_blank" rel="noopener">
+      <span class="name">USO</span>
+      <span class="note">Psychic EMT — linked service</span>
+      <span class="url">https://www.uso.org</span></a>
+    <a class="atv-tile" href="https://www.cbs.com/shows/ncis" target="_blank" rel="noopener">
+      <span class="name">NCIS (CBS)</span>
+      <span class="note">Psychic EMT — linked service</span>
+      <span class="url">https://www.cbs.com/shows/ncis</span></a>
+  </div>
+
+  <h2>Your other apps</h2>
+  <p class="atv-note">No other apps named yet — no inventory is invented.
+  Tell Jasmine which apps to add.</p>
+
+  <h2>Recording</h2>
+  <div class="atv-panel">
+    <p class="atv-note"><strong>The recording barriers, as Taylor set
+    them:</strong><br>
+    • No live listening — there is no live feed here, ever. This panel
+    never plays audio back; it lists the chunks the server has
+    confirmed saved, and nothing else.<br>
+    • Nothing records outside a started session — each Start opens its
+    own session on the member server (the same Stream Mic session flow
+    as <a href="/members/stream">/members/stream</a>); a stopped or
+    closed stream sends nothing.<br>
+    • Phone calls are never recorded — iOS takes the microphone during
+    a call, and no session runs over one.<br>
+    • No automatic transcription — a session is transcribed only when
+    Taylor asks, from the saved chunks.</p>
+
+    <button id="toggle" class="atv-btn">● Start session</button>
+    <div id="status" class="atv-status">Not recording.</div>
+    <div id="count" class="atv-status"></div>
+    <div id="chunklog" class="atv-log"></div>
+    <p class="atv-note">Keep this page open while a session runs. Each
+    10-second chunk is saved on the member server with a timestamp;
+    the log below shows each chunk exactly as the server confirms it.
+    Ask Jasmine for the audio or a transcript of any session.</p>
+  </div>
+</div>
+<script>
+(function () {
+  var btn = document.getElementById('toggle');
+  var status = document.getElementById('status');
+  var count = document.getElementById('count');
+  var log = document.getElementById('chunklog');
+  var recorder = null, stream = null, seq = 0, sent = 0, failed = 0;
+  var session = '';
+
+  function pickType() {
+    var candidates = ['audio/mp4', 'audio/webm;codecs=opus',
+      'audio/webm', 'audio/ogg', ''];
+    for (var i = 0; i < candidates.length; i++) {
+      if (!candidates[i] || (window.MediaRecorder &&
+          MediaRecorder.isTypeSupported(candidates[i]))) {
+        return candidates[i];
+      }
+    }
+    return '';
+  }
+  function extFor(type) {
+    if (type.indexOf('mp4') >= 0) return 'mp4';
+    if (type.indexOf('webm') >= 0) return 'webm';
+    if (type.indexOf('ogg') >= 0) return 'ogg';
+    return 'bin';
+  }
+  function showCount() {
+    count.textContent = sent + ' chunk(s) saved on the server' +
+      (failed ? ', ' + failed + ' failed' : '') +
+      (session ? ' — session ' + session : '');
+  }
+  function logLine(text) {
+    var div = document.createElement('div');
+    div.textContent = text;
+    log.appendChild(div);
+  }
+  function upload(blob) {
+    var mySeq = seq++;
+    var ext = extFor(blob.type || '');
+    fetch('/members/stream/upload?session=' + encodeURIComponent(session) +
+          '&seq=' + mySeq + '&ext=' + ext,
+          { method: 'POST', body: blob, credentials: 'same-origin' })
+      .then(function (r) {
+        return r.text().then(function (t) { return { ok: r.ok, text: t }; });
+      })
+      .then(function (res) {
+        if (res.ok) {
+          sent++;
+          logLine('#' + mySeq + ' — server: ' + res.text);
+        } else {
+          failed++;
+          logLine('#' + mySeq + ' — FAILED: ' + res.text);
+        }
+        showCount();
+      })
+      .catch(function () {
+        failed++;
+        logLine('#' + mySeq + ' — FAILED: network error');
+        showCount();
+      });
+  }
+  function stopTracks() {
+    if (stream) {
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      stream = null;
+    }
+  }
+  function start() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia ||
+        !window.MediaRecorder) {
+      status.textContent = 'This browser cannot capture microphone audio.';
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ audio: true })
+      .then(function (s) {
+        stream = s;
+        var type = pickType();
+        var opts = {};
+        if (type) opts.mimeType = type;
+        recorder = new MediaRecorder(stream, opts);
+        recorder.ondataavailable = function (e) {
+          if (e.data && e.data.size > 0) upload(e.data);
+        };
+        recorder.onstop = stopTracks;
+        session = 'appletv-' + Date.now().toString(36) +
+          Math.floor(Math.random() * 1e6).toString(36);
+        seq = 0; sent = 0; failed = 0;
+        log.innerHTML = '';
+        showCount();
+        recorder.start(10000);
+        btn.textContent = '■ Stop session';
+        btn.classList.add('live');
+        status.textContent = 'Recording — session ' + session +
+          '; a chunk is saved on the server every 10 seconds.';
+      })
+      .catch(function () {
+        status.textContent = 'Permission was not given, so nothing is recording.';
+        stopTracks();
+      });
+  }
+  function stop() {
+    if (recorder && recorder.state !== 'inactive') { recorder.stop(); }
+    recorder = null;
+    btn.textContent = '● Start session';
+    btn.classList.remove('live');
+    status.textContent = 'Stopped. Nothing is sent after a session stops.';
+  }
+  btn.addEventListener('click', function () {
+    if (recorder) { stop(); } else { start(); }
+  });
+})();
+</script>
+</body>
+</html>

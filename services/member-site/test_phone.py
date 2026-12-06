@@ -26,6 +26,7 @@ _TMP = tempfile.mkdtemp(prefix="phone-test-")
 os.environ["MEMBERS_DB_PATH"] = os.path.join(_TMP, "members.db")
 os.environ["CONTENT_DIR"] = os.path.join(_TMP, "content")
 os.environ["UPLOADS_DIR"] = os.path.join(_TMP, "uploads")
+os.environ["STREAM_DIR"] = os.path.join(_TMP, "stream")
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from app_pkg.routes import Handler  # noqa: E402
@@ -138,6 +139,13 @@ def main():
         anon_flex = (e.code, e.headers.get("Location", ""))
     check("anon GET /flex-legal-record redirects to sign-in",
           anon_flex[0] == 303 and anon_flex[1].endswith("/members/"))
+    try:
+        noredir.open(BASE + "/appletv", timeout=10)
+        anon_atv = (None, "")
+    except urllib.error.HTTPError as e:
+        anon_atv = (e.code, e.headers.get("Location", ""))
+    check("anon GET /appletv redirects to sign-in",
+          anon_atv[0] == 303 and anon_atv[1].endswith("/members/"))
 
     # -- accounts ------------------------------------------------------
     owner, alice, bob, carol = client(), client(), client(), client()
@@ -399,12 +407,45 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "apps.html"), encoding="utf-8") as fh:
         tiles = fh.read().count('class="app" href')
-    check("apps.html tile count is 56", tiles == 56)
+    check("apps.html tile count is 57", tiles == 57)
     check("apps hub serves the Flex Legal Record tile",
           "Flex Legal Record" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
           and "/members/flex-legal-record" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read())
+    check("apps hub serves the Apple TV tile",
+          "Apple TV — Cave" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read()
+          and "/members/appletv" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read())
+
+    # -- Apple TV wrapper (wired into the Stream Mic flow) --------------
+    status, text = req(alice, "GET", "/appletv")
+    check("signed-in GET /appletv is 200 with launcher + recording panel",
+          status == 200 and "Cave — Apple TV" in text
+          and "https://tv.apple.com" in text
+          and "https://www.netflix.com" in text
+          and "Start session" in text
+          and "/members/stream/upload" in text)
+    check("appletv panel keeps the barriers and uses no read-token routes",
+          "No automatic transcription" in text
+          and "Phone calls are never recorded" in text
+          and "/stream/sessions" not in text
+          and "/stream/chunk" not in text)
+    # The panel's session flow is the existing stream upload endpoint:
+    # a chunk POSTed under an appletv- session lands via save_stream_chunk.
+    chunk_req = urllib.request.Request(
+        BASE + "/stream/upload?session=appletv-test1&seq=0&ext=webm",
+        data=b"fixturechunk", method="POST")
+    try:
+        with urllib.request.urlopen(chunk_req, timeout=10) as resp:
+            chunk_status, chunk_text = resp.status, resp.read().decode()
+    except urllib.error.HTTPError as e:
+        chunk_status, chunk_text = e.code, e.read().decode()
+    check("appletv session chunk lands through /stream/upload",
+          chunk_status == 200 and chunk_text == "ok chunk-0000.webm"
+          and os.path.isfile(os.path.join(
+              _TMP, "stream", "appletv-test1", "chunk-0000.webm")))
 
     # -- Route A dialer, gate closed -------------------------------------
     # (No PHONE_PSTN_* env in this process, so the gate is closed —

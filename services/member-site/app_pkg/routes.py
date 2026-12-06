@@ -88,6 +88,7 @@ from .pages import (
     ssk_page,
     root_page,
     streamapp_page,
+    appletv_page,
     cport_page,
     cportlightning_page,
     emsapp_page,
@@ -725,6 +726,15 @@ class Handler(BaseHTTPRequestHandler):
                 ),
                 "text/x-python; charset=utf-8",
             )
+        if path == BASE + "/appletv":
+            # Apple TV wrapper (2026-12-06, Taylor: "Wire it in"):
+            # the Cave launcher + recording panel on the existing
+            # Stream Mic session flow. Signed-in members only, like
+            # /phone — anonymous visitors get the sign-in redirect.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(appletv_page())
         if path == BASE + "/stream":
             # Open access (2026-11-25, Taylor: "Deploy it live, open
             # access"): the Stream Mic page is public — no sign-in.
