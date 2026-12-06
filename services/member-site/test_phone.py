@@ -425,6 +425,8 @@ def main():
           status == 200 and "Cave — Apple TV" in text
           and "https://tv.apple.com" in text
           and "https://www.netflix.com" in text
+          and "Akashic Record" in text
+          and "https://hello-561655191769.us-west1.run.app" in text
           and "Start session" in text
           and "/members/stream/upload" in text)
     check("appletv panel keeps the barriers and uses no read-token routes",
