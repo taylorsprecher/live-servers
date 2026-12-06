@@ -89,6 +89,7 @@ from .pages import (
     root_page,
     streamapp_page,
     appletv_page,
+    ares_page,
     cport_page,
     cportlightning_page,
     emsapp_page,
@@ -735,6 +736,15 @@ class Handler(BaseHTTPRequestHandler):
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(appletv_page())
+        if path == BASE + "/ares":
+            # Oregon City ARES page (2026-12-06, Taylor: "Install"):
+            # Taylor's All_of_the_above.docx webpage, served exactly
+            # as provided. Signed-in members only, like /appletv —
+            # anonymous visitors get the sign-in redirect.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(ares_page())
         if path == BASE + "/stream":
             # Open access (2026-11-25, Taylor: "Deploy it live, open
             # access"): the Stream Mic page is public — no sign-in.

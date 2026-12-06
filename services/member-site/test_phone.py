@@ -146,6 +146,13 @@ def main():
         anon_atv = (e.code, e.headers.get("Location", ""))
     check("anon GET /appletv redirects to sign-in",
           anon_atv[0] == 303 and anon_atv[1].endswith("/members/"))
+    try:
+        noredir.open(BASE + "/ares", timeout=10)
+        anon_ares = (None, "")
+    except urllib.error.HTTPError as e:
+        anon_ares = (e.code, e.headers.get("Location", ""))
+    check("anon GET /ares redirects to sign-in",
+          anon_ares[0] == 303 and anon_ares[1].endswith("/members/"))
 
     # -- accounts ------------------------------------------------------
     owner, alice, bob, carol = client(), client(), client(), client()
@@ -448,6 +455,17 @@ def main():
           chunk_status == 200 and chunk_text == "ok chunk-0000.webm"
           and os.path.isfile(os.path.join(
               _TMP, "stream", "appletv-test1", "chunk-0000.webm")))
+
+    # -- Oregon City ARES page (Taylor's document, served as-is) ---------
+    status, text = req(alice, "GET", "/ares")
+    check("signed-in GET /ares is 200 with the ARES page as provided",
+          status == 200 and "Oregon City ARES" in text
+          and "Amateur Radio Emergency Service (OCARES)" in text
+          and "Weekly Sunday Net" in text
+          and "Active Roster" in text
+          and "Taylor Sprecher" in text
+          and "Repeater Coverage Map" in text
+          and "Contact Us" in text)
 
     # -- Route A dialer, gate closed -------------------------------------
     # (No PHONE_PSTN_* env in this process, so the gate is closed —

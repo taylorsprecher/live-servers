@@ -1135,6 +1135,34 @@ def appletv_page():
     )
 
 
+def ares_page():
+    """Oregon City ARES (OCARES) webpage — installed 2026-12-06 at
+    Taylor's direction ("Install") from Taylor's own document
+    All_of_the_above.docx. The HTML in ares.html is served EXACTLY
+    as the document provided it — content, roster, and wording
+    untouched (the roster's other names are placeholders as
+    received). Same loader pattern as appletv_page/stream_page:
+    read the file beside this package and run the FLEET-CSS
+    replace (the document's page is fully self-styled, so the
+    replace is a no-op and the bytes stay the document's own).
+    Signed-in members only (the route enforces it)."""
+    try:
+        with open(
+            os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ares.html"),
+            encoding="utf-8",
+        ) as fh:
+            page = fh.read()
+    except OSError:
+        return (
+            "<h1>Oregon City ARES unavailable</h1>"
+            "<p>The ARES page is missing on the server.</p>"
+        )
+    return page.replace(
+        "<!-- FLEET-CSS -->",
+        f'<link rel="stylesheet" href="{BASE}/assets/fleet.css">',
+    )
+
+
 def blocks_page():
     """Flex Blocks — Taylor's Amazon Flex blocks with per-block
     timestamped timelines and the email-confirmed pay record,
