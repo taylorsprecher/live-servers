@@ -153,6 +153,20 @@ def main():
         anon_ares = (e.code, e.headers.get("Location", ""))
     check("anon GET /ares redirects to sign-in",
           anon_ares[0] == 303 and anon_ares[1].endswith("/members/"))
+    # Trailing-slash forms serve the same pages (the /bodypalace
+    # dual-match precedent) — anonymous visitors still get the
+    # sign-in redirect, never the bare 404 Taylor hit on /ares/.
+    for _slash_path, _label in (
+            ("/phone/", "phone"), ("/appletv/", "appletv"),
+            ("/ares/", "ares")):
+        try:
+            noredir.open(BASE + _slash_path, timeout=10)
+            _anon_slash = (None, "")
+        except urllib.error.HTTPError as e:
+            _anon_slash = (e.code, e.headers.get("Location", ""))
+        check(f"anon GET /{_label}/ redirects to sign-in",
+              _anon_slash[0] == 303
+              and _anon_slash[1].endswith("/members/"))
 
     # -- accounts ------------------------------------------------------
     owner, alice, bob, carol = client(), client(), client(), client()
@@ -163,6 +177,9 @@ def main():
 
     status, text = req(alice, "GET", "/phone")
     check("signed-in GET /phone is 200 with own identity",
+          status == 200 and ALICE in text and "Website Phone" in text)
+    status, text = req(alice, "GET", "/phone/")
+    check("signed-in GET /phone/ is 200 (trailing-slash form)",
           status == 200 and ALICE in text and "Website Phone" in text)
     flex_status, flex_text = req(alice, "GET", "/flex-legal-record")
     check("signed-in GET /flex-legal-record is 200 with the record",
@@ -436,6 +453,10 @@ def main():
           and "https://hello-561655191769.us-west1.run.app" in text
           and "Start session" in text
           and "/members/stream/upload" in text)
+    status, text = req(alice, "GET", "/appletv/")
+    check("signed-in GET /appletv/ is 200 (trailing-slash form)",
+          status == 200 and "Cave — Apple TV" in text
+          and "/members/stream/upload" in text)
     check("appletv panel keeps the barriers and uses no read-token routes",
           "No automatic transcription" in text
           and "Phone calls are never recorded" in text
@@ -466,6 +487,11 @@ def main():
           and "Taylor Sprecher" in text
           and "Repeater Coverage Map" in text
           and "Contact Us" in text)
+    status, text = req(alice, "GET", "/ares/")
+    check("signed-in GET /ares/ is 200 (trailing-slash form)",
+          status == 200 and "Oregon City ARES" in text
+          and "Weekly Sunday Net" in text
+          and "Taylor Sprecher" in text)
 
     # -- Route A dialer, gate closed -------------------------------------
     # (No PHONE_PSTN_* env in this process, so the gate is closed —

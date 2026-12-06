@@ -596,7 +596,10 @@ class Handler(BaseHTTPRequestHandler):
         # sign-in redirect (page) or a 401 (APIs). The obligation
         # log endpoint is owner-only, fail-closed like the other
         # owner surfaces.
-        if path == BASE + "/phone":
+        if path in (BASE + "/phone", BASE + "/phone/"):
+            # Trailing-slash form serves the same page (the
+            # /bodypalace dual-match precedent, 2026-12-06) — a
+            # bare /phone/ used to fall through to the 404.
             member, _ = self.current_member()
             if not member:
                 return self.redirect(BASE + "/")
@@ -727,20 +730,25 @@ class Handler(BaseHTTPRequestHandler):
                 ),
                 "text/x-python; charset=utf-8",
             )
-        if path == BASE + "/appletv":
+        if path in (BASE + "/appletv", BASE + "/appletv/"):
             # Apple TV wrapper (2026-12-06, Taylor: "Wire it in"):
             # the Cave launcher + recording panel on the existing
             # Stream Mic session flow. Signed-in members only, like
             # /phone — anonymous visitors get the sign-in redirect.
+            # Trailing-slash form serves the same page (the
+            # /bodypalace dual-match precedent, 2026-12-06).
             member, _ = self.current_member()
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(appletv_page())
-        if path == BASE + "/ares":
+        if path in (BASE + "/ares", BASE + "/ares/"):
             # Oregon City ARES page (2026-12-06, Taylor: "Install"):
             # Taylor's All_of_the_above.docx webpage, served exactly
             # as provided. Signed-in members only, like /appletv —
-            # anonymous visitors get the sign-in redirect.
+            # anonymous visitors get the sign-in redirect. The
+            # trailing-slash form serves the same page (the
+            # /bodypalace dual-match precedent) — Taylor hit a 404
+            # on /ares/ the day the page landed.
             member, _ = self.current_member()
             if not member:
                 return self.redirect(BASE + "/")
