@@ -140,10 +140,13 @@ data "aws_iam_policy_document" "github_oidc_assume_role" {
       values   = ["sts.amazonaws.com"]
     }
 
+    # GitHub sends an ID-based subject claim for Taylor's repos (verified
+    # from a live token, 2026-12-06): repo:<owner>@<owner-id>/<repo>@<repo-id>:ref:...
+    # The name-based form never matches, so the exact ID-based subject is used.
     condition {
-      test     = "StringLike"
+      test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:${var.github_ref}"]
+      values   = ["repo:taylorsprecher@321200829/live-servers@1451926927:${var.github_ref}"]
     }
   }
 }
