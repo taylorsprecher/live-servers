@@ -195,11 +195,24 @@
       </div>
 
       <div class="card">
+        <h2>10. AWS Cloud — December 6, 2026</h2>
+        <p>A factual record of the day&rsquo;s AWS work, posted at Taylor&rsquo;s direction (&ldquo;Publish mark AWS Cloud&rdquo; — &ldquo;As title&rdquo;).</p>
+        <ul>
+          <li><b>The Password-Free Toolkit</b> — 18 files: SSH / SSM / Secrets Manager helpers, the HMAC API-key rotation Lambda handler, Terraform templates, local tests, the OIDC workflow template, and the cleanup checklist — was built December 6, 2026 and installed in all places: locally, Google Cloud Shell, the taylor-vm-1 VM, the Cloud Storage bucket, the Cloud Run page, and the training website.</li>
+          <li><b>Terraform stack built into this repo</b> — <span class="t">infra/passwordless/ + .github/workflows/deploy-passwordless.yml, commit 0193bba</span> — to deploy the toolkit into AWS app account 589997396938.</li>
+          <li><b>First deploy run failed at the OIDC trust step:</b> the existing role github-actions-connectable-pathways trusts only the connectable-pathways repo. Nothing was created in AWS.</li>
+          <li><b>Console work, 1113–1119 PST:</b> root sign-in to the management account 392349106458 succeeded; switching role into the app account failed — no OrganizationAccountAccessRole exists there. The app account sits in organization o-ljnl3lopsl and is named &ldquo;Index Zero&rdquo;.</li>
+          <li><b>Taylor&rsquo;s direction:</b> sign in to the app account directly and fix the trust there. That work was in progress when this mark was published.</li>
+        </ul>
+        <p class="note">No secret values, codes, or credentials appear in this mark. Tags: Flex &middot; Lawyer.</p>
+      </div>
+
+      <div class="card">
         <h2>Related record, kept separate</h2>
         <p class="note">The Clackamas County District Attorney replied in writing on November 19, 2026, in substance that it does not independently investigate and relies on law-enforcement reports. The wording of Taylor&rsquo;s 1133 statement is not in that letter; the statement and the letter are kept separate, as stated.</p>
       </div>
 
-      <footer>Posted November 30, 2026 at Taylor&rsquo;s direction (&ldquo;Post to member site&rdquo; — &ldquo;All in one place&rdquo;). Section 6 added December 1, 2026 at Taylor&rsquo;s direction (&ldquo;Flex legal&rdquo;). Section 7 added December 2, 2026 at Taylor&rsquo;s direction (&ldquo;Publish to flex legal page&rdquo;); section 8 added the same morning at Taylor&rsquo;s direction (&ldquo;Put them up also&rdquo;); section 9 added the same morning at Taylor&rsquo;s direction (&ldquo;Post this also&rdquo;). Members only — this page sits behind the member sign-in. Tags: Flex · Lawyer.</footer>
+      <footer>Posted November 30, 2026 at Taylor&rsquo;s direction (&ldquo;Post to member site&rdquo; — &ldquo;All in one place&rdquo;). Section 6 added December 1, 2026 at Taylor&rsquo;s direction (&ldquo;Flex legal&rdquo;). Section 7 added December 2, 2026 at Taylor&rsquo;s direction (&ldquo;Publish to flex legal page&rdquo;); section 8 added the same morning at Taylor&rsquo;s direction (&ldquo;Put them up also&rdquo;); section 9 added the same morning at Taylor&rsquo;s direction (&ldquo;Post this also&rdquo;); section 10 added December 6, 2026 at Taylor&rsquo;s direction (&ldquo;Publish mark AWS Cloud&rdquo; — &ldquo;As title&rdquo;). Members only — this page sits behind the member sign-in. Tags: Flex · Lawyer.</footer>
     </div>
   </body>
 </html>
