@@ -23,6 +23,8 @@ import os
 import time
 from collections import deque
 
+from port_wrapper import ProtectivePortWrapper, wrap_all_ports
+
 FAILOVER_THRESHOLD_S = 5.0  # spec: cellular silence > 5.0 s binds ZILTB
 
 PAIRS = [("COM1", "COM2"), ("Sport", "Coort"),
@@ -68,7 +70,13 @@ class EventLog:
 
 class UnifiedSerialController:
     def __init__(self, ports: dict, iot, s3, dynamodb, events: EventLog):
-        self.ports = ports                      # name -> port object
+        # Protective wrapper on EVERY pluggable port (Taylor,
+        # 2026-12-07: "Protect all Ports with wrapper" — USB, USB-C,
+        # HDMI, all pluggable). Wrapping happens here, at controller
+        # construction, so no port can be handed to the bridge
+        # unwrapped; the wrapper guards closed ports and accounts
+        # every read/write while passing bytes through unchanged (R1).
+        self.ports = wrap_all_ports(ports)      # name -> wrapped port
         self.iot = iot                          # TelemetrySink (MQTT stub)
         self.s3 = s3                            # S3BatchLoggerStub
         self.dynamodb = dynamodb                # DynamoDbStubSink
@@ -291,6 +299,20 @@ class UnifiedSerialController:
                 "installed": os.path.exists(_CPORT_BINARY),
                 "binary": "cport/usb_bridge",
                 "source": "cport/usb_bridge.c",
+            },
+            "wrapper": {
+                "all_wrapped": all(
+                    isinstance(p, ProtectivePortWrapper)
+                    for p in self.ports.values()),
+                "wrapped_ports": len(self.ports),
+                "total_violations": sum(
+                    p.violations for p in self.ports.values()
+                    if isinstance(p, ProtectivePortWrapper)),
+                "ports": {
+                    name: p.wrapper_status()
+                    for name, p in self.ports.items()
+                    if isinstance(p, ProtectivePortWrapper)
+                },
             },
             "bridge_id": self.iot.bridge_id,
             "session_id": self.iot.session_id,
