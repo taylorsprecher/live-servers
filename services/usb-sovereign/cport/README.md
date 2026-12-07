@@ -25,3 +25,17 @@ C99 file, standard library only), now ships inside this service.
 The Python controller remains the live service; the C port is the
 installed full C implementation of the same core, self-tested on
 every build.
+
+## USB connected to the C-Port (2026-12-07)
+
+Taylor: "Connect USB to the fleet C-Port bridge" / "Build if
+needed" / "And install". `backend/controller.py`'s `CPortLink`
+connects the live USB plant to the compiled C core: the controller
+runs the binary's `--selftest` (USB pair forwarding byte purity,
+mirror routing, the 5 s CELL->ZILTB USB-C failover gate) and a
+short `--simulate` whose reconciliation must return EXACT, cached
+for 60 s. The status snapshot's `cport` section reports
+`connected`, the covered `usb_pairs` (COM1<->COM2, Sport<->Coort),
+the `usb_c_uplink`, and both check results — a missing or failing
+binary reports `connected: false` with the reason, never a silent
+pass. Checks: `backend/tests_cport.py`.

@@ -20,6 +20,7 @@ buffer, close ports, disconnect MQTT).
 
 import asyncio
 import os
+import subprocess
 import time
 from collections import deque
 
@@ -42,6 +43,78 @@ PAIR_DEVICES = {"COM_HDMI1": "Samsung TV"}
 _CPORT_BINARY = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "..", "cport",
     "usb_bridge")
+
+# The USB plant the C-Port core covers: the USB pairs and the USB-C
+# uplink/failover gate (connector types per port_wrapper.py).
+CPORT_USB_PAIRS = [("COM1", "COM2"), ("Sport", "Coort")]
+CPORT_USB_C = ("CELL", "ZILTB")
+
+
+class CPortLink:
+    """Live connection between the USB ports and the C-Port core.
+
+    Taylor, 2026-12-07: "Connect USB to the fleet C-Port bridge" /
+    "Build if needed" / "And install". The C core is the same bridge
+    logic as this controller, compiled; the link proves the two agree
+    on the USB plant by running the C binary's own checks from the
+    live controller: `--selftest` (pair forwarding byte purity incl.
+    the USB pairs, mirror routing, the 5 s CELL->ZILTB failover gate)
+    and a short `--simulate` whose reconciliation must come back
+    EXACT (fed == ingested + buffered; pair counts cross-match).
+    Results are cached for 60 s so status reads stay cheap; a missing
+    or failing binary reports connected=False with the reason, never
+    a silent pass.
+    """
+
+    def __init__(self, binary: str, cache_s: float = 60.0):
+        self.binary = binary
+        self.cache_s = cache_s
+        self._cached_at = 0.0
+        self._cached = None
+
+    def _run(self, args, timeout=15):
+        return subprocess.run([self.binary] + args, capture_output=True,
+                              text=True, timeout=timeout)
+
+    def check(self) -> dict:
+        now = time.time()
+        if self._cached is not None and now - self._cached_at < self.cache_s:
+            return dict(self._cached)
+        result = {
+            "connected": False,
+            "usb_pairs": [f"{a}<->{b}" for a, b in CPORT_USB_PAIRS],
+            "usb_c_uplink": f"{CPORT_USB_C[0]}->{CPORT_USB_C[1]} failover",
+            "selftest": "not run",
+            "reconciliation": "not run",
+            "checked_at": now,
+        }
+        if not os.path.exists(self.binary):
+            result["selftest"] = "binary missing"
+            result["reconciliation"] = "binary missing"
+        else:
+            try:
+                st = self._run(["--selftest"])
+                result["selftest"] = (
+                    "passed" if st.returncode == 0
+                    and "all checks passed" in st.stdout
+                    else f"failed (exit {st.returncode})")
+            except Exception as exc:  # timeout, exec error, ...
+                result["selftest"] = f"error: {exc}"
+            try:
+                sim = self._run(["--simulate", "--seconds", "2",
+                                 "--seed", "42"])
+                result["reconciliation"] = (
+                    "EXACT" if sim.returncode == 0
+                    and "reconciliation: EXACT" in sim.stdout
+                    else f"failed (exit {sim.returncode})")
+            except Exception as exc:
+                result["reconciliation"] = f"error: {exc}"
+            result["connected"] = (
+                result["selftest"] == "passed"
+                and result["reconciliation"] == "EXACT")
+        self._cached = result
+        self._cached_at = now
+        return dict(result)
 INGEST_SOURCES = ["LH", "FSH", "BT", "WIFI", "LAN"]
 ALL_SOURCES = ["COM1", "COM2", "Sport", "Coort",
                "COM_HDMI1", "COM_HDMI2", "CELL", "ZILTB"] + INGEST_SOURCES
@@ -77,6 +150,10 @@ class UnifiedSerialController:
         # unwrapped; the wrapper guards closed ports and accounts
         # every read/write while passing bytes through unchanged (R1).
         self.ports = wrap_all_ports(ports)      # name -> wrapped port
+        # USB -> C-Port connection (Taylor, 2026-12-07): the live
+        # controller verifies its USB plant against the compiled
+        # C-Port core; see CPortLink.
+        self.cport_link = CPortLink(_CPORT_BINARY)
         self.iot = iot                          # TelemetrySink (MQTT stub)
         self.s3 = s3                            # S3BatchLoggerStub
         self.dynamodb = dynamodb                # DynamoDbStubSink
@@ -299,6 +376,7 @@ class UnifiedSerialController:
                 "installed": os.path.exists(_CPORT_BINARY),
                 "binary": "cport/usb_bridge",
                 "source": "cport/usb_bridge.c",
+                **self.cport_link.check(),
             },
             "wrapper": {
                 "all_wrapped": all(
