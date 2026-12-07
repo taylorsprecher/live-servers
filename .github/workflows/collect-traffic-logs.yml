@@ -1,0 +1,49 @@
+name: Collect fleet traffic logs (read-only)
+
+# Manually dispatched. Copies ops/collect-traffic-logs.sh to the host and
+# runs it; the script changes nothing on the host. The resulting tarball is
+# fetched back and stored as a run artifact for download. Taylor's
+# direction, 2026-12-06: pull the fleet host's traffic logs first, then
+# they go to NCIS.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  collect-traffic-logs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Copy collection script to host
+        run: |
+          scp -i ~/.ssh/id_deploy ops/collect-traffic-logs.sh \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/collect-traffic-logs.sh"
+
+      - name: Run collection on host (read-only)
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/collect-traffic-logs.sh'
+
+      - name: Fetch the log bundle
+        run: |
+          scp -i ~/.ssh/id_deploy \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/fleet-traffic-logs.tar.gz" \
+            ./fleet-traffic-logs.tar.gz
+          ls -la ./fleet-traffic-logs.tar.gz
+
+      - name: Store bundle as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fleet-traffic-logs
+          path: ./fleet-traffic-logs.tar.gz
+          retention-days: 7
