@@ -19,6 +19,7 @@ buffer, close ports, disconnect MQTT).
 """
 
 import asyncio
+import os
 import time
 from collections import deque
 
@@ -27,9 +28,18 @@ FAILOVER_THRESHOLD_S = 5.0  # spec: cellular silence > 5.0 s binds ZILTB
 PAIRS = [("COM1", "COM2"), ("Sport", "Coort"),
          ("COM_HDMI1", "COM_HDMI2")]
 
-# The HDMI bridge pair is the Apple TV link (Taylor, 2026-11-19):
-# the device on COM_HDMI1 <-> COM_HDMI2 is the Apple TV ('Cave').
-PAIR_DEVICES = {"COM_HDMI1": "Apple TV"}
+# The HDMI bridge pair runs to the Samsung TV (Taylor, 2026-12-07:
+# "HDMI to Samsung tv"); the Apple TV ('Cave') is the source on that
+# HDMI link (Taylor, 2026-11-19).
+PAIR_DEVICES = {"COM_HDMI1": "Samsung TV"}
+
+# The full C-Port (usb_bridge.c) installed in this service
+# 2026-12-07; the compiled binary sits beside its source under
+# ../cport/ relative to this file. Presence is reported in the
+# status snapshot so a deploy can verify the install landed.
+_CPORT_BINARY = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "cport",
+    "usb_bridge")
 INGEST_SOURCES = ["LH", "FSH", "BT", "WIFI", "LAN"]
 ALL_SOURCES = ["COM1", "COM2", "Sport", "Coort",
                "COM_HDMI1", "COM_HDMI2", "CELL", "ZILTB"] + INGEST_SOURCES
@@ -277,6 +287,11 @@ class UnifiedSerialController:
         silence = now - self.last_cell_activity
         snap = {
             "platform": "USB-SOVEREIGN v1",
+            "cport": {
+                "installed": os.path.exists(_CPORT_BINARY),
+                "binary": "cport/usb_bridge",
+                "source": "cport/usb_bridge.c",
+            },
             "bridge_id": self.iot.bridge_id,
             "session_id": self.iot.session_id,
             "uptime_s": round(now - self.started_at, 1),
