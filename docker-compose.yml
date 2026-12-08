@@ -510,6 +510,30 @@ services:
     volumes:
       - portcharge-data:/data
 
+  # Guards (added 2026-12-08, Taylor: "Install and deploy"). The
+  # site-facing half of the guard suite: fleet_runner.py probes the
+  # training site's public share link every 15 minutes (link_verify
+  # routes + the teachback site check) and appends one JSON line per
+  # pass to the guards-data volume. Plain bridge networking and NO
+  # added capabilities — its whole job is ordinary outbound HTTPS,
+  # which is exactly the point: on Jasmine's VM both probe routes are
+  # blocked by that machine's egress proxy, and this service records
+  # whether the fleet's own egress can reach the link. Publishes no
+  # ports and has no gateway route; touches no other service.
+  # memory_lock.py ships in the package but is never run here — the
+  # memory files it protects live on Jasmine's VM (see
+  # services/guards/README.md).
+  guards:
+    build:
+      context: ./services/guards
+    container_name: live-guards
+    restart: unless-stopped
+    mem_limit: 128m
+    environment:
+      GUARD_INTERVAL_SECONDS: "900"
+    volumes:
+      - guards-data:/data
+
   gateway:
     image: nginx:alpine
     container_name: live-gateway
@@ -590,3 +614,4 @@ volumes:
   zillion-data:
   minio-data:
   portcharge-data:
+  guards-data:
