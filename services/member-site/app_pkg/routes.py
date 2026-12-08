@@ -105,6 +105,7 @@ from .pages import (
     vahealth_page,
     flexlegal_page,
     gcloud_page,
+    appsync_page,
     privacy_page,
     secure_checkout_page,
     celltowerlan_page,
@@ -487,6 +488,17 @@ class Handler(BaseHTTPRequestHandler):
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(gcloud_page())
+        if path in (BASE + "/appsync", BASE + "/appsync/"):
+            # AWS AppSync (2026-12-07, Taylor: "Install to members
+            # and training page"): the 911transedu-sync GraphQL API
+            # record — public facts only, the API key value lives
+            # in the AWS console. Signed-in members only, like
+            # /google-cloud; trailing-slash form serves the same
+            # page (the /ares dual-match precedent).
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(appsync_page())
         # Encrypt Cell Tower LAN (2026-11-30, Taylor:
         # "Install"): the 599-page CellTowerTelemetryController
         # design document. Page and PDF are sign-in only.

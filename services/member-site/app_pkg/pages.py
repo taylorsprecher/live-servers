@@ -691,6 +691,20 @@ def gcloud_page():
     return _bundle_page("gcloud.html", "Google Cloud")
 
 
+def appsync_page():
+    """AWS AppSync — the starter GraphQL API 911transedu-sync,
+    created in Taylor's AWS management account (us-west-2) on
+    December 7, 2026 at Taylor's direction ("Enable app sync" ->
+    management account) and verified live with a test query the
+    same day. Installed on the member site at Taylor's direction
+    2026-12-07 ("Install to members and training page"). Sign-in
+    only, like the Google Cloud page. The page carries the API's
+    public facts (name, ID, endpoint, schema, key expiry) — the
+    API key value itself lives only in the AWS console and is
+    never published here."""
+    return _bundle_page("appsync.html", "AppSync")
+
+
 def privacy_page():
     """Privacy Policy — Taylor's Transgender Patient Awareness,
     LLC. Draft built 2026-11-30; approved by Taylor 2026-12-02

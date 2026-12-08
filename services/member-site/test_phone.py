@@ -431,7 +431,12 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "apps.html"), encoding="utf-8") as fh:
         tiles = fh.read().count('class="app" href')
-    check("apps.html tile count is 57", tiles == 57)
+    check("apps.html tile count is 58", tiles == 58)
+    check("apps hub serves the AppSync tile",
+          "AppSync" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read()
+          and "/members/appsync" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read())
     check("apps hub serves the Flex Legal Record tile",
           "Flex Legal Record" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
@@ -442,6 +447,21 @@ def main():
               os.path.join(here, "apps.html"), encoding="utf-8").read()
           and "/members/appletv" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read())
+
+    # -- AppSync record page (2026-12-07 install) ----------------------
+    status, text = req(alice, "GET", "/appsync")
+    check("signed-in GET /appsync is 200 with the API record",
+          status == 200 and "911transedu-sync" in text
+          and "hag36zacpnhull6iuxne757xae" in text
+          and "appsync-api.us-west-2.amazonaws.com" in text
+          and "December 8, 2027" in text)
+    try:
+        noredir.open(BASE + "/appsync", timeout=10)
+        anon_appsync = (None, "")
+    except urllib.error.HTTPError as e:
+        anon_appsync = (e.code, e.headers.get("Location", ""))
+    check("anon GET /appsync redirects to sign-in",
+          anon_appsync[0] == 303 and anon_appsync[1].endswith("/members/"))
 
     # -- Apple TV wrapper (wired into the Stream Mic flow) --------------
     status, text = req(alice, "GET", "/appletv")
