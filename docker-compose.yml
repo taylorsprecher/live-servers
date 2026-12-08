@@ -485,6 +485,12 @@ services:
   # socket's owner means readlinking /proc/<pid>/fd of host processes
   # that are not the container's descendants, which the host's
   # ptrace_scope denies to a container without this capability.
+  # apparmor=unconfined added 2026-12-08: SYS_PTRACE alone was NOT
+  # enough — from inside the container, readlink of /proc/<sshd>/fd
+  # still returned Permission denied on every fd (deploy run
+  # 48151502554 diagnostics), which is the docker-default AppArmor
+  # profile blocking /proc fd access. Unconfined is scoped to this
+  # one container; it publishes no ports and has no gateway route.
   portcharge:
     build:
       context: ./services/port-charge-log
@@ -493,6 +499,8 @@ services:
     mem_limit: 128m
     network_mode: host
     pid: host
+    security_opt:
+      - apparmor=unconfined
     cap_add:
       - NET_ADMIN
       - NET_RAW
