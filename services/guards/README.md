@@ -8,7 +8,7 @@ deploy"), following the port-charge-log install of the same day.
 ## What runs on the fleet — and what does not
 
 Only the two **site-facing** checks run here, via `fleet_runner.py`
-(one pass every 15 minutes, `GUARD_INTERVAL_SECONDS`):
+(one pass every 5 minutes, `GUARD_INTERVAL_SECONDS`):
 
 - `link_verify.py` routes — probe the training site's public share
   link (urllib + curl) and record each route's status and whether the

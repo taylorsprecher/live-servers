@@ -512,7 +512,7 @@ services:
 
   # Guards (added 2026-12-08, Taylor: "Install and deploy"). The
   # site-facing half of the guard suite: fleet_runner.py probes the
-  # training site's public share link every 15 minutes (link_verify
+  # training site's public share link every 5 minutes (link_verify
   # routes + the teachback site check) and appends one JSON line per
   # pass to the guards-data volume. Plain bridge networking and NO
   # added capabilities — its whole job is ordinary outbound HTTPS,
@@ -530,7 +530,7 @@ services:
     restart: unless-stopped
     mem_limit: 128m
     environment:
-      GUARD_INTERVAL_SECONDS: "900"
+      GUARD_INTERVAL_SECONDS: "300"
     volumes:
       - guards-data:/data
 
