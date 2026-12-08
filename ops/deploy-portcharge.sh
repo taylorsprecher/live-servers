@@ -43,6 +43,7 @@ docker exec live-portcharge sh -c 'ss -tuna | head -5' || true
 docker exec live-portcharge sh -c 'ss -tunap | head -8' || true
 docker exec live-portcharge sh -c 'ls /proc | grep -c "^[0-9]"' || true
 docker exec live-portcharge sh -c 'awk "NR>1 && \$4==\"01\"" /proc/net/tcp | wc -l' || true
+docker exec live-portcharge sh -c 'for p in $(ls /proc | grep "^[0-9]"); do c=$(cat /proc/$p/comm 2>/dev/null); if [ "$c" = "sshd" ]; then echo "sshd pid $p"; ls -l /proc/$p/fd 2>&1 | head -6; break; fi; done' || true
 
 echo "=== ONE-SHOT SNAPSHOT ON THE HOST ==="
 docker exec live-portcharge python3 /app/follow_ports.py
