@@ -37,7 +37,11 @@ done
 echo "CHECK container live-portcharge running"
 
 echo "=== WHAT THE CONTAINER SEES (diagnostics) ==="
+docker inspect -f 'PidMode={{.HostConfig.PidMode}} CapAdd={{.HostConfig.CapAdd}}' live-portcharge || true
+cat /proc/sys/kernel/yama/ptrace_scope || true
 docker exec live-portcharge sh -c 'ss -tuna | head -5' || true
+docker exec live-portcharge sh -c 'ss -tunap | head -8' || true
+docker exec live-portcharge sh -c 'ls /proc | grep -c "^[0-9]"' || true
 docker exec live-portcharge sh -c 'awk "NR>1 && \$4==\"01\"" /proc/net/tcp | wc -l' || true
 
 echo "=== ONE-SHOT SNAPSHOT ON THE HOST ==="
