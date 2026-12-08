@@ -480,6 +480,11 @@ services:
   # follower genuinely needs to see every connection WITH its process
   # name/PID (see services/port-charge-log/README.md). Publishes no
   # ports and has no gateway route; touches no other service.
+  # SYS_PTRACE added 2026-12-08: without it, ss could list the host's
+  # connections but every process/PID came back null — resolving a
+  # socket's owner means readlinking /proc/<pid>/fd of host processes
+  # that are not the container's descendants, which the host's
+  # ptrace_scope denies to a container without this capability.
   portcharge:
     build:
       context: ./services/port-charge-log
@@ -491,6 +496,7 @@ services:
     cap_add:
       - NET_ADMIN
       - NET_RAW
+      - SYS_PTRACE
     environment:
       FOLLOW_INTERVAL_SECONDS: "60"
     volumes:
