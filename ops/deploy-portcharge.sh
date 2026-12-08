@@ -56,6 +56,7 @@ echo "CHECK loop live ${r1} -> ${r2}"
 echo "=== LOG CONTENTS (host connections, process names visible) ==="
 docker exec live-portcharge sh -c 'wc -l /data/ports_out.log.jsonl /data/runs.log'
 docker exec live-portcharge sh -c 'tail -n 3 /data/runs.log'
+docker exec live-portcharge sh -c 'head -n 3 /data/ports_out.log.jsonl'
 docker exec live-portcharge sh -c 'grep -m 3 "\"process\": \"" /data/ports_out.log.jsonl'
 echo "CHECK ports_out.log.jsonl has rows with process names"
 
