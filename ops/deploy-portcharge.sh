@@ -36,6 +36,10 @@ done
 [ "$(docker inspect -f '{{.State.Running}}' live-portcharge)" = "true" ]
 echo "CHECK container live-portcharge running"
 
+echo "=== WHAT THE CONTAINER SEES (diagnostics) ==="
+docker exec live-portcharge sh -c 'ss -tuna | head -5' || true
+docker exec live-portcharge sh -c 'awk "NR>1 && \$4==\"01\"" /proc/net/tcp | wc -l' || true
+
 echo "=== ONE-SHOT SNAPSHOT ON THE HOST ==="
 docker exec live-portcharge python3 /app/follow_ports.py
 

@@ -7,9 +7,10 @@ ports_out.log.jsonl. No deduplication, no filtering - every connection,
 every run (Taylor's standing scanner rule: log every advertisement
 timestamped with no dedup, dump every field, print every error in full).
 
-Primary source: `ss -tunap state established`.
-Fallback (if ss is missing): parse /proc/net/tcp, /proc/net/tcp6,
-/proc/net/udp, /proc/net/udp6.
+Primary source: `ss -tunap` (unfiltered; only ESTAB rows are kept —
+a state filter on the call makes ss drop its State column).
+Fallback (if ss is missing or returns nothing): parse /proc/net/tcp,
+/proc/net/tcp6, /proc/net/udp, /proc/net/udp6.
 
 Each run also appends a one-line marker (timestamp + count) to runs.log,
 and prints the count (and any error, in full) to stdout.
@@ -66,6 +67,8 @@ def parse_ss(text):
             continue
         proto = parts[0].lower()
         state = parts[1]
+        if state != "ESTAB":
+            continue  # established only (the ss call below is unfiltered)
         local_addr, local_port = split_addr(parts[4])
         remote_addr, remote_port = split_addr(parts[5])
         proc_name = None
@@ -171,14 +174,22 @@ def parse_proc_file(path, proto, ipv6, procmap):
 def collect():
     """Return (connections, error_string_or_None)."""
     try:
+        # NOTE: no `state established` filter on the ss call itself — with
+        # a state filter ss OMITS the State column from its output, which
+        # shifts every column parse_ss relies on. Call unfiltered and let
+        # parse_ss keep only ESTAB rows.
         proc = subprocess.run(
-            ["ss", "-tunap", "state", "established"],
+            ["ss", "-tunap"],
             capture_output=True, text=True, timeout=30,
         )
         if proc.returncode != 0:
             raise RuntimeError(
                 "ss exited {}: {}".format(proc.returncode, proc.stderr.strip()))
-        return parse_ss(proc.stdout), None
+        conns = parse_ss(proc.stdout)
+        if conns:
+            return conns, None
+        print("ss returned 0 established connections; "
+              "trying /proc fallback", file=sys.stderr)
     except FileNotFoundError:
         pass  # ss missing -> /proc fallback below
     except Exception as exc:  # print in full, then still try the fallback
