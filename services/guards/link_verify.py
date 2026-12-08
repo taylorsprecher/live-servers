@@ -5,11 +5,15 @@ through every route this machine has, and report which routes work.
 Routes tried, in order:
   1. Direct urllib fetch (honors the environment's proxy + CA bundle).
   2. curl subprocess (system CA handling).
-A route "works" when it returns HTTP 200 and the page contains the
-teachback anchor. The verifier reports per-route status and never
-treats a blocked route as proof the page is down — the share platform
-has blocked this machine's direct fetches before while the link
-itself was live.
+A route "works" when it returns HTTP 200 — link alive is the pass
+(Taylor's decision, Dec 8, 2026). Whether the teachback anchor
+appears in the body is printed as information only: the share
+platform serves an app shell to plain HTTP clients, so the anchor
+normally never appears in the raw body even when the section is
+live; content verification stays with browser inspection. The
+verifier reports per-route status and never treats a blocked route
+as proof the page is down — the share platform has blocked this
+machine's direct fetches before while the link itself was live.
 """
 import subprocess
 import urllib.request
@@ -39,14 +43,15 @@ def main():
         try:
             code, body = fn()
             has = ANCHOR in body
-            print(f"ROUTE {name}: HTTP {code}, anchor present: {has}")
-            if code == 200 and has:
+            print(f"ROUTE {name}: HTTP {code}, anchor present: {has} "
+                  f"(informational only)")
+            if code == 200:
                 any_ok = True
         except Exception as exc:
             print(f"ROUTE {name}: FAILED ({type(exc).__name__}: {exc})")
-    print("LINK VERIFIED via at least one route" if any_ok
+    print("LINK VERIFIED (alive) via at least one route" if any_ok
           else "LINK NOT VERIFIABLE from this machine (all routes blocked "
-               "or anchor absent) — this does not prove the link is down")
+               "or no HTTP 200) — this does not prove the link is down")
     return 0 if any_ok else 1
 
 

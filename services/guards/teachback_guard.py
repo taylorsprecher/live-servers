@@ -5,10 +5,16 @@ and its published section on the training website.
 Checks:
   1. The filed document's MD5 still equals the value recorded at
      filing (2026-12-08). A mismatch means the record copy changed.
-  2. The public site is fetched; if reachable, the teachback anchor
-     (legal-file-distribution-teachback) must be present. From this
-     machine the public link has been fetch-blocked before, so
-     UNREACHABLE is reported as its own status, never as "missing".
+  2. The public site is fetched. Reachable + HTTP 200 means the
+     link is alive, which is the pass (Taylor's decision, Dec 8,
+     2026); whether the teachback anchor appears in the raw body is
+     printed as information only — the share platform serves an app
+     shell to plain HTTP clients, so the anchor normally never
+     appears there even when the section is live, and content
+     verification stays with browser inspection. From this machine
+     the public link has been fetch-blocked before, so UNREACHABLE
+     is reported as its own status, never as "missing". The exit
+     code is driven only by the document check (check 1).
 
 This guard reports only. Republishing the site runs through the
 artifact edit + share flow, not through this script.
@@ -43,12 +49,17 @@ def main():
     try:
         req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=30) as resp:
+            status = resp.status
             body = resp.read().decode("utf-8", "replace")
-        if ANCHOR in body:
-            print("SITE OK: teachback anchor present on the public page")
+        anchor = ANCHOR in body
+        if status == 200:
+            print("SITE OK: link alive (HTTP 200; content verification is "
+                  "by browser inspection)")
         else:
-            print("SITE CHANGED: page reachable but teachback anchor absent")
-            problems += 1
+            print(f"SITE NOTE: page reachable, HTTP {status} "
+                  f"(informational only, not a failure)")
+        print(f"SITE INFO: teachback anchor in raw body: {anchor} "
+              f"(informational only)")
     except Exception as exc:  # blocked route is a status, not a failure
         print(f"SITE UNREACHABLE from this machine: {type(exc).__name__}: {exc}")
     return 1 if problems else 0

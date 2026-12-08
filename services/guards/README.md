@@ -13,12 +13,19 @@ Only the two **site-facing** checks run here, via `fleet_runner.py`
 - `link_verify.py` routes — probe the training site's public share
   link (urllib + curl) and record each route's status and whether the
   teachback anchor `legal-file-distribution-teachback` is present.
-  On Jasmine's VM both routes are blocked by that machine's egress
-  proxy; the fleet has its own egress, and this service's log is the
-  honest record of whether the fleet can reach the link.
+  **Pass = any route returns HTTP 200 (link alive)** — Taylor's
+  decision, Dec 8, 2026. Anchor presence is recorded as information
+  only and is never a failure: the share platform serves an app
+  shell to plain HTTP clients, so the anchor normally never appears
+  in the raw body even when the section is live; content
+  verification stays with browser inspection. On Jasmine's VM both
+  routes are blocked by that machine's egress proxy; the fleet has
+  its own egress, and this service's log is the honest record of
+  whether the fleet can reach the link.
 - The **site half** of `teachback_guard.py` — one fetch of the same
-  page: anchor present → `ok`, reachable without it → `changed`,
-  fetch failure → `unreachable`.
+  page: HTTP 200 → `alive`, other HTTP status → `http_<code>`,
+  fetch failure → `unreachable`; the anchor rides along as an
+  informational field.
 
 `memory_lock.py` and `run_guards.py` are included in this package for
 completeness but are **never executed on the fleet**: the memory
@@ -38,9 +45,10 @@ Results persist in the `guards-data` Docker volume, mounted at
 `/data` in the container:
 
 - `/data/guards.log.jsonl` — one JSON line per pass: timestamp, the
-  URL, per-route link results (`http`/`anchor` or `error`), the
-  overall `verified` flag, and the teachback site status
-  (`ok` / `changed` / `unreachable`).
+  URL, per-route link results (`http`/`anchor` or `error`; `anchor`
+  is informational only), the overall `verified` flag (true when any
+  route returned HTTP 200), and the teachback site status
+  (`alive` / `http_<code>` / `unreachable`).
 
 Read it on the host:
 

@@ -8,18 +8,25 @@ ${GUARD_INTERVAL_SECONDS:-900} seconds):
   1. link_verify routes (imported from link_verify.py): probe the
      training site's public share link via urllib and via curl and
      record each route's HTTP status / error and whether the
-     teachback anchor is present. On Jasmine's VM both routes are
-     blocked by that machine's egress proxy (403); the fleet host has
-     its own egress, so this log is the honest record of whether the
-     fleet can reach the link. A blocked route is recorded as
-     unreachable, never as "the link is down".
+     teachback anchor is present. Pass = any route returns HTTP 200
+     (link alive; Taylor's decision, Dec 8, 2026). Anchor presence is
+     recorded as an informational field only: the share platform
+     serves an app shell to plain HTTP clients, so the anchor
+     normally never appears in the raw body even when the section is
+     live; content verification stays with browser inspection. On
+     Jasmine's VM both routes are blocked by that machine's egress
+     proxy (403); the fleet host has its own egress, so this log is
+     the honest record of whether the fleet can reach the link. A
+     blocked route is recorded as an error on that route, never as
+     "the link is down".
 
   2. teachback_guard SITE check (mirrors teachback_guard.py's second
-     check): one urllib fetch of the same URL; anchor present -> ok,
-     reachable without the anchor -> changed, fetch failure ->
-     unreachable. The filed-document MD5 half of teachback_guard.py
-     is VM-side only (the document is not on the fleet) and is NOT
-     run here.
+     check): one urllib fetch of the same URL; HTTP 200 -> alive,
+     other HTTP status -> http_<code>, fetch failure -> unreachable.
+     The anchor is recorded as an informational field, never as a
+     failure. The filed-document MD5 half of teachback_guard.py is
+     VM-side only (the document is not on the fleet) and is NOT run
+     here.
 
 memory_lock.py and run_guards.py ship in this package for
 completeness but are never executed on the fleet: the memory files
@@ -31,6 +38,7 @@ subprocess route; the image installs it).
 import json
 import os
 import sys
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
@@ -49,24 +57,35 @@ def probe(fn):
 
 
 def teachback_site_check():
-    """teachback_guard.py's SITE check, returning a status word."""
+    """teachback_guard.py's SITE check, returning a status word.
+
+    Alive = HTTP 200. The anchor is an informational field only and
+    is never a failure (the share platform serves an app shell to
+    plain HTTP clients; content verification is by browser
+    inspection).
+    """
     try:
         req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=30) as resp:
+            status = resp.status
             body = resp.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as exc:
+        return {"status": f"http_{exc.code}",
+                "detail": f"page reachable, HTTP {exc.code}"}
     except Exception as exc:
         return {"status": "unreachable",
                 "detail": f"{type(exc).__name__}: {exc}"}
-    if ANCHOR in body:
-        return {"status": "ok", "detail": "anchor present on public page"}
-    return {"status": "changed",
-            "detail": "page reachable but teachback anchor absent"}
+    anchor = ANCHOR in body
+    if status == 200:
+        return {"status": "alive", "http": status, "anchor": anchor,
+                "detail": "link alive (HTTP 200); anchor informational only"}
+    return {"status": f"http_{status}", "http": status, "anchor": anchor,
+            "detail": f"page reachable, HTTP {status}"}
 
 
 def one_pass():
     routes = {"urllib": probe(route_urllib), "curl": probe(route_curl)}
-    verified = any(r.get("http") == 200 and r.get("anchor")
-                   for r in routes.values())
+    verified = any(r.get("http") == 200 for r in routes.values())
     record = {
         "ts": datetime.now(timezone.utc).isoformat(),
         "url": URL,
