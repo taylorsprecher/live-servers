@@ -472,6 +472,30 @@ services:
     ports:
       - "127.0.0.1:18130:8000"
 
+  # Port & charge log (added 2026-12-08, Taylor: "Install" / "And
+  # permissions"). follow_ports.py snapshots every established
+  # connection on the host every 60s into the portcharge-data volume;
+  # charges.py keeps the charges ledger beside it. Host network + PID
+  # namespaces, root, and NET_ADMIN/NET_RAW are the permissions the
+  # follower genuinely needs to see every connection WITH its process
+  # name/PID (see services/port-charge-log/README.md). Publishes no
+  # ports and has no gateway route; touches no other service.
+  portcharge:
+    build:
+      context: ./services/port-charge-log
+    container_name: live-portcharge
+    restart: unless-stopped
+    mem_limit: 128m
+    network_mode: host
+    pid: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    environment:
+      FOLLOW_INTERVAL_SECONDS: "60"
+    volumes:
+      - portcharge-data:/data
+
   gateway:
     image: nginx:alpine
     container_name: live-gateway
@@ -551,3 +575,4 @@ volumes:
   payledger-vault:
   zillion-data:
   minio-data:
+  portcharge-data:
