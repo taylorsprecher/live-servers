@@ -705,6 +705,24 @@ def appsync_page():
     return _bundle_page("appsync.html", "AppSync")
 
 
+def guards_page():
+    """Python Guards — the guard suite built December 8, 2026 at
+    Taylor's direction ("Build Python so no blocks or changes can
+    come to memory" -> all three guards, automated reporting):
+    memory_lock.py holds 152 memory files (~/MEMORY.md +
+    ~/memory/**, excluding the runtime-owned bank/ and index/
+    trees) to a verified snapshot with auto-restore, checked
+    every 5 minutes; teachback_guard.py MD5-watches the filed
+    Legal File Distribution teachback; link_verify.py probes the
+    public training-site share link (pass = HTTP 200, per
+    Taylor's Dec 8 redefinition). Installed on the member site at
+    Taylor's direction 2026-12-08 ("Put on training and
+    members"). Sign-in only, like the AppSync page. The suite
+    has no credentials; the page carries its public record
+    only."""
+    return _bundle_page("guards.html", "Python Guards")
+
+
 def privacy_page():
     """Privacy Policy — Taylor's Transgender Patient Awareness,
     LLC. Draft built 2026-11-30; approved by Taylor 2026-12-02

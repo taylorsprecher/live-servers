@@ -431,11 +431,16 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "apps.html"), encoding="utf-8") as fh:
         tiles = fh.read().count('class="app" href')
-    check("apps.html tile count is 58", tiles == 58)
+    check("apps.html tile count is 59", tiles == 59)
     check("apps hub serves the AppSync tile",
           "AppSync" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
           and "/members/appsync" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read())
+    check("apps hub serves the Python Guards tile",
+          "Python Guards" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read()
+          and "/members/guards" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read())
     check("apps hub serves the Flex Legal Record tile",
           "Flex Legal Record" in open(
@@ -462,6 +467,22 @@ def main():
         anon_appsync = (e.code, e.headers.get("Location", ""))
     check("anon GET /appsync redirects to sign-in",
           anon_appsync[0] == 303 and anon_appsync[1].endswith("/members/"))
+
+    # -- Python Guards record page (2026-12-08 install) ------------
+    status, text = req(alice, "GET", "/guards")
+    check("signed-in GET /guards is 200 with the guard record",
+          status == 200 and "Python Guards" in text
+          and "152 memory files locked" in text
+          and "memory_lock.py" in text
+          and "b12c0ee4a9c37df46dbf7e0fc1c33f7e" in text
+          and "live-guards" in text)
+    try:
+        noredir.open(BASE + "/guards", timeout=10)
+        anon_guards = (None, "")
+    except urllib.error.HTTPError as e:
+        anon_guards = (e.code, e.headers.get("Location", ""))
+    check("anon GET /guards redirects to sign-in",
+          anon_guards[0] == 303 and anon_guards[1].endswith("/members/"))
 
     # -- Apple TV wrapper (wired into the Stream Mic flow) --------------
     status, text = req(alice, "GET", "/appletv")

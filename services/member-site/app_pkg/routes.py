@@ -106,6 +106,7 @@ from .pages import (
     flexlegal_page,
     gcloud_page,
     appsync_page,
+    guards_page,
     privacy_page,
     secure_checkout_page,
     celltowerlan_page,
@@ -499,6 +500,18 @@ class Handler(BaseHTTPRequestHandler):
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(appsync_page())
+        if path in (BASE + "/guards", BASE + "/guards/"):
+            # Python Guards (2026-12-08, Taylor: "Put on training
+            # and members"): the guard suite record — memory lock
+            # (152 files, 5-minute checks, auto-restore), the
+            # teachback MD5 watch, and the link liveness check.
+            # The suite has no credentials; public facts only.
+            # Signed-in members only, like /appsync; the
+            # trailing-slash form serves the same page.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(guards_page())
         # Encrypt Cell Tower LAN (2026-11-30, Taylor:
         # "Install"): the 599-page CellTowerTelemetryController
         # design document. Page and PDF are sign-in only.
