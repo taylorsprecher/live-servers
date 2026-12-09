@@ -13,6 +13,11 @@ pay; access follows PAYMENT, never a self-report:
     (/members/manual/confirm) is the manual-rail grant: it
     confirms the order and opens the buyer's access;
   * the retired backlog sweep grants nothing;
+  * an approved card/ACH charge in the ledger sales feed grants
+    the buyer's access through grant_approved_ledger_sales —
+    and marks their pending manual order for the same product
+    paid (auto-processed); a declined charge grants nothing, and
+    each charge grants exactly once;
   * /members/approvals is the owner-only RECORD of processed
     purchases (confirmed manual orders here; card/ACH purchases
     join from the ledger sales feed) — pending orders do not
@@ -50,10 +55,13 @@ os.environ["AUTHNET_CLIENT_KEY"] = "dummy-client-key"
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import app_pkg.pages as pages  # noqa: E402
+import app_pkg.store as store  # noqa: E402
 from app_pkg.routes import Handler  # noqa: E402
 from app_pkg.store import (  # noqa: E402
+    AUTO_PROCESSED_BY,
     _db,
     auto_process_pending_orders,
+    grant_approved_ledger_sales,
     init_db,
     member_access,
 )
@@ -263,6 +271,72 @@ def main():
     ).fetchone()["n"]
     check("both legacy orders remain pending, awaiting payment",
           left == 2)
+
+    # -- approved card/ACH charges grant access (the pipeline) ----
+    # Taylor, 2026-12-09: "Always flip on once payment is
+    # received." The buy-page checkouts complete inside the
+    # payment-ledger service; grant_approved_ledger_sales is the
+    # pipeline that turns a completed sale in its feed into the
+    # buyer's access here (the server runs it on a sweep).
+    status, page = text(buyer, "POST", "/cashapp/order",
+                        {"course_key": "ccce"})
+    rows = [o for o in orders("ccce")
+            if o["member_id"] == member_id(BUYER)]
+    check("buyer's ccce manual order starts pending, no access",
+          status == 200 and len(rows) == 1
+          and rows[0]["status"] == "pending"
+          and "ccce" not in member_access(member_id(BUYER)))
+
+    sweep_feed = [
+        # The buyer's approved card charge for the same product.
+        {"order_id": "aaaaaaaa-0000-0000-0000-000000000001",
+         "created_at": "2026-12-08T21:35:00+00:00",
+         "product_key": "ccce", "amount_minor": 1500,
+         "currency": "USD", "rail": "card",
+         "buyer_email": BUYER, "status": "completed",
+         "trans_id": "121968153234"},
+        # A declined card charge for the legacy member: no grant.
+        {"order_id": "aaaaaaaa-0000-0000-0000-000000000002",
+         "created_at": "2026-12-08T21:36:00+00:00",
+         "product_key": "ccce", "amount_minor": 1500,
+         "currency": "USD", "rail": "card",
+         "buyer_email": LEGACY, "status": "failed",
+         "trans_id": "9999999999"},
+        # The legacy member's approved ACH charge: grants too.
+        {"order_id": "aaaaaaaa-0000-0000-0000-000000000003",
+         "created_at": "2026-12-08T21:37:00+00:00",
+         "product_key": "packet", "amount_minor": 1500,
+         "currency": "USD", "rail": "ach",
+         "buyer_email": LEGACY, "status": "completed",
+         "trans_id": "9999999998"},
+    ]
+    real_feed = store.ledger_sales
+    store.ledger_sales = lambda: sweep_feed  # noqa: E731
+    grants = grant_approved_ledger_sales()
+    check("the sweep grants the approved card + ACH sales",
+          sorted(grants) == sorted([(member_id(BUYER), "ccce"),
+                                    (member_id(LEGACY), "packet")]))
+    check("approved card charge flips the buyer's access on",
+          "ccce" in member_access(member_id(BUYER)))
+    rows = [o for o in orders("ccce")
+            if o["member_id"] == member_id(BUYER)]
+    check("the buyer's pending order is marked paid by the charge",
+          rows[0]["status"] == "confirmed"
+          and rows[0]["confirmed_by"] == AUTO_PROCESSED_BY
+          and rows[0]["confirmed_at"] is not None)
+    check("approved ACH charge flips access on too",
+          "packet" in member_access(member_id(LEGACY)))
+    check("a FAILED charge grants nothing",
+          "ccce" not in member_access(member_id(LEGACY)))
+    left = _db.execute(
+        "SELECT COUNT(*) AS n FROM manual_orders WHERE status = 'pending'"
+    ).fetchone()["n"]
+    check("manual orders with no charge behind them stay pending",
+          left == 2)
+    again = grant_approved_ledger_sales()
+    store.ledger_sales = real_feed
+    check("a re-run grants nothing twice (one grant per charge)",
+          again == [])
 
     # -- card section gating + the live-payment statement ----------
     status, buy = text(anon, "GET", "/buy/packet")

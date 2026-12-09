@@ -84,6 +84,14 @@ def init_db():
                 confirmed_at INTEGER,
                 confirmed_by TEXT
             );
+            CREATE TABLE IF NOT EXISTS ledger_grants (
+                order_id TEXT PRIMARY KEY,
+                member_id INTEGER,
+                course_key TEXT NOT NULL DEFAULT '',
+                trans_id TEXT NOT NULL DEFAULT '',
+                granted INTEGER NOT NULL DEFAULT 0,
+                created_at INTEGER NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS historical_sales (
                 ref TEXT PRIMARY KEY,
                 buyer_name TEXT NOT NULL,
@@ -264,7 +272,10 @@ def grant_access(member_id, course_key):
 # /members/manual/confirm) or grants from the desk roster.
 # Card/ACH purchases are untouched: their access is granted by
 # the ledger pipeline only on an APPROVED charge — payment
-# itself, already enforced.
+# itself, already enforced. That pipeline is
+# grant_approved_ledger_sales() below (run on a sweep by the
+# server): it reads the ledger's sales feed and grants each
+# completed card/ACH sale to the buyer's account.
 
 AUTO_PROCESSED_BY = "auto-processed"
 
@@ -985,6 +996,94 @@ def ledger_sales():
     with urllib.request.urlopen(req, timeout=15) as resp:
         doc = json.loads(resp.read().decode("utf-8"))
     return doc.get("sales") or []
+
+
+# -- Card/ACH grants: access follows the approved charge
+# (Taylor, 2026-12-09: "Always flip on once payment is received"
+# — for all payers). The buy-page card/ACH checkouts run entirely
+# in the payment-ledger service: an approved charge is captured
+# there and appears in its sales feed, but the ledger cannot
+# write this site's access table. This sweep is the pipeline the
+# enforcement comments above describe: it reads the feed and
+# turns each completed card/ACH sale into the buyer's access
+# here, so the grant lands at the approved charge — never on a
+# manual-rail recording, which still waits for the owner's
+# Confirm receipt.
+
+def grant_approved_ledger_sales():
+    """Grant access for approved Authorize.net card/ACH charges.
+
+    For every sales-feed row not processed before whose status is
+    'completed' (an approved, captured charge) on the card or ACH
+    rail, with a buyer email that names a member account and a
+    product in the catalog: grant the product to that account,
+    and close out any still-pending manual order the same member
+    holds for the same product — the order is paid, by the
+    charge — stamped confirmed_by AUTO_PROCESSED_BY, so the
+    record never claims the owner confirmed a manual payment.
+
+    Each evaluated sale is recorded in ledger_grants by its
+    ledger order id, so a sale grants exactly once and an owner's
+    later revocation is never overridden by an old charge. A sale
+    whose buyer email has not landed yet (the ledger reads it
+    back from the checkout receipt, written just after the charge
+    commits) is left unrecorded for the next sweep. Manual-rail
+    rows are never created or granted here beyond the close-out
+    above. Returns the list of (member_id, course_key) grants.
+    Raises when the feed cannot be read — the caller fails soft.
+    """
+    sales = ledger_sales()
+    now = int(time.time())
+    with _lock:
+        processed = {
+            r["order_id"]
+            for r in _db.execute("SELECT order_id FROM ledger_grants")
+        }
+        member_by_email = {
+            r["email"].lower(): r["id"]
+            for r in _db.execute("SELECT id, email FROM members").fetchall()
+        }
+    grants = []
+    for s in sales:
+        order_id = s.get("order_id") or ""
+        if not order_id or order_id in processed:
+            continue
+        if (s.get("status") or "") != "completed":
+            continue
+        if (s.get("rail") or "") not in ("card", "ach"):
+            continue
+        email = (s.get("buyer_email") or "").strip().lower()
+        if not email:
+            continue
+        product_key = s.get("product_key") or ""
+        member_id = member_by_email.get(email)
+        granted = 0
+        with _lock, _db:
+            if member_id is not None and product_key in COURSE_BY_KEY:
+                cur = _db.execute(
+                    "INSERT OR IGNORE INTO access (member_id, course_key) "
+                    "VALUES (?, ?)",
+                    (member_id, product_key),
+                )
+                granted = 1 if cur.rowcount else 0
+                _db.execute(
+                    "UPDATE manual_orders SET status = 'confirmed', "
+                    "confirmed_at = ?, confirmed_by = ? "
+                    "WHERE member_id = ? AND course_key = ? "
+                    "AND status = 'pending'",
+                    (now, AUTO_PROCESSED_BY, member_id, product_key),
+                )
+            _db.execute(
+                "INSERT OR IGNORE INTO ledger_grants "
+                "(order_id, member_id, course_key, trans_id, granted, "
+                "created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                (order_id, member_id, product_key,
+                 s.get("trans_id") or "", granted, now),
+            )
+        processed.add(order_id)
+        if granted:
+            grants.append((member_id, product_key))
+    return grants
 
 
 def _product_name(product_key):
