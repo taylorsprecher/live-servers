@@ -1,0 +1,51 @@
+name: Collect fleet web log (hourly, read-only)
+
+# Manually dispatched (by the fleet-web-log-hourly-csv cron's pull
+# script). Copies ops/collect-web-log.sh to the host and runs it; the
+# script changes nothing on the host. The resulting tarball — just the
+# audited-stack nginx access log — is fetched back and stored as a run
+# artifact for the parser to convert to CSV. Taylor's direction,
+# 2026-12-08: hourly CSV of the fleet web logs. The daily full-bundle
+# collection (collect-traffic-logs.yml) is separate and untouched.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  collect-web-log:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Copy collection script to host
+        run: |
+          scp -i ~/.ssh/id_deploy ops/collect-web-log.sh \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/collect-web-log.sh"
+
+      - name: Run collection on host (read-only)
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/collect-web-log.sh'
+
+      - name: Fetch the web log
+        run: |
+          scp -i ~/.ssh/id_deploy \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/fleet-web-log.tar.gz" \
+            ./fleet-web-log.tar.gz
+          ls -la ./fleet-web-log.tar.gz
+
+      - name: Store web log as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fleet-web-log
+          path: ./fleet-web-log.tar.gz
+          retention-days: 2
