@@ -1,0 +1,39 @@
+name: Confirm one manual order (owner confirm)
+
+# Manually dispatched per order, only on Taylor's say-so in chat
+# (Dec 9, 2026: "Script I run per order when you say confirm").
+# Runs the Member Desk "Confirm receipt - unlock" action for exactly
+# the given order id via ops/confirm-order.sh on the host.
+
+on:
+  workflow_dispatch:
+    inputs:
+      order_id:
+        description: "Manual order id to confirm"
+        required: true
+        type: string
+
+jobs:
+  confirm-order:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Copy confirm scripts to host
+        run: |
+          scp -i ~/.ssh/id_deploy ops/confirm-order.sh ops/confirm_order.py \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/"
+
+      - name: Confirm the order on host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/confirm-order.sh "${{ inputs.order_id }}"'
