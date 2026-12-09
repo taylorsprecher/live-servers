@@ -534,6 +534,35 @@ services:
     volumes:
       - guards-data:/data
 
+  # Attack blocker (added 2026-12-08, Taylor: "Build script to
+  # permanently block those attacks" / "Only block after probe").
+  # Parses the fleet's own nginx access logs (read-only mount of the
+  # docker containers dir; in practice audited-stack-nginx-1, whose
+  # combined log is the fleet's observed-probe record) and blocks an
+  # IP at the HOST packet filter only after it is observed probing:
+  # >=3 probe-signature requests AND zero successful responses. It
+  # renders a dedicated iptables chain (ATTACKBLOCK) from the
+  # persisted blocklist on the attackblock-data volume every 5
+  # minutes, so blocks survive restarts and reboots. Host networking
+  # + NET_ADMIN are required to manage the host's iptables (same
+  # pattern as vpn / vpn-dns); the docker-logs mount is read-only and
+  # the service publishes no ports and has no gateway route. See
+  # services/attackblock/README.md.
+  attackblock:
+    build:
+      context: ./services/attackblock
+    container_name: live-attackblock
+    restart: unless-stopped
+    mem_limit: 128m
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+    environment:
+      ATTACKBLOCK_INTERVAL_SECONDS: "300"
+    volumes:
+      - attackblock-data:/data
+      - /var/lib/docker/containers:/host-docker-logs:ro
+
   gateway:
     image: nginx:alpine
     container_name: live-gateway
@@ -615,3 +644,4 @@ volumes:
   minio-data:
   portcharge-data:
   guards-data:
+  attackblock-data:
