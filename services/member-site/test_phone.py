@@ -431,7 +431,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "apps.html"), encoding="utf-8") as fh:
         tiles = fh.read().count('class="app" href')
-    check("apps.html tile count is 59", tiles == 59)
+    check("apps.html tile count is 60", tiles == 60)
     check("apps hub serves the AppSync tile",
           "AppSync" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
@@ -441,6 +441,11 @@ def main():
           "Python Guards" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
           and "/members/guards" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read())
+    check("apps hub serves the Payments tile",
+          "Payments" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read()
+          and "/members/payments" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read())
     check("apps hub serves the Flex Legal Record tile",
           "Flex Legal Record" in open(

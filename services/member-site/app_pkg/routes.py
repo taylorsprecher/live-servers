@@ -109,6 +109,7 @@ from .pages import (
     guards_page,
     privacy_page,
     secure_checkout_page,
+    payments_page,
     celltowerlan_page,
     wrapper_page,
     dossier_page,
@@ -576,6 +577,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_html(privacy_page())
         if path == BASE + "/secure-checkout":
             return self.send_html(secure_checkout_page())
+        # Payments wrapper (2026-12-10, Taylor: "Make wrapper
+        # also"): every payment rail in one place — on-site card
+        # (the standing way to pay), Cash App, Bitcoin, Lightning.
+        # PUBLIC like Secure Checkout; presentation only, no order
+        # or grant logic.
+        if path == BASE + "/payments":
+            return self.send_html(payments_page())
         _npi_files = {
             "npi-robert-vela.pdf",
             "npi-ritu-sahni.pdf",

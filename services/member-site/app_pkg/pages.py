@@ -743,6 +743,21 @@ def secure_checkout_page():
     return _bundle_page("securecheckout.html", "Secure Checkout")
 
 
+def payments_page():
+    """Payments wrapper — every payment rail on the member site in
+    one place (Taylor, 2026-12-10: "Make wrapper also"), built
+    alongside the Bitcoin Lightning addition to the buy pages:
+    on-site card payment (the standing way to pay, linking to the
+    buy pages), Cash App ($taylorsprecher2026), Bitcoin inside Cash
+    App, and Bitcoin Lightning (taylorsprecher2026@cash.app), with
+    the matching instruction — account email with a manual-rail
+    payment, email or phone number for Lightning. Public, like the
+    Secure Checkout page, so buyers can read it before purchase.
+    Presentation only: the manual rails stay pending until the
+    payment is confirmed; no order or grant logic lives here."""
+    return _bundle_page("payments.html", "Payments")
+
+
 def celltowerlan_page():
     """Encrypt Cell Tower LAN — the 599-page
     CellTowerTelemetryController design document (AI-conversation
@@ -1838,20 +1853,26 @@ your Member Desk.</li>
     # in the Bitcoin section's style: no order form and no new rail
     # in the order machinery — Lightning is a manual rail, so the
     # payment is held as pending and access opens when the payment is
-    # confirmed, the same rule as Cash App and Bitcoin. The quote is
-    # the same live CoinGecko quote as the Bitcoin section; if the
-    # rate is unreachable the option stays named with a check-back
-    # note rather than a wrong amount.
+    # confirmed, the same rule as Cash App and Bitcoin. The amount
+    # reuses the Bitcoin section's live CoinGecko quote (one call per
+    # render, assigned above under the same guard); if the rate is
+    # unreachable the option and the Lightning address stay named
+    # with a check-back note rather than a wrong amount.
     lightning_section = ""
     if member is None or course["key"] not in member_access(member["id"]):
-        ln_amount, _ln_rate = btc_quote(course["cents"])
+        ln_amount = btc_amount
         if ln_amount is None:
             lightning_section = (
                 '<div class="card"><h2>Or pay with Bitcoin — '
                 "Lightning</h2>"
-                '<p class="small">The Bitcoin rate is unavailable right '
-                "now — please check back shortly. Cash App cash above "
-                "works as usual.</p></div>"
+                '<p class="small">From Cash App or any Lightning '
+                f"wallet, send the Bitcoin amount for {amount} over "
+                "the Lightning Network to the Lightning address "
+                f"<strong><code>{esc(CASHAPP_LIGHTNING_ADDRESS)}</code>"
+                "</strong>. The exact BTC amount is not shown right "
+                "now because the Bitcoin rate is unavailable — please "
+                "check back shortly. Cash App cash above works as "
+                "usual.</p></div>"
             )
         else:
             lightning_section = f"""
