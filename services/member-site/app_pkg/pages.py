@@ -1864,8 +1864,8 @@ address <strong><code>{esc(CASHAPP_LIGHTNING_ADDRESS)}</code></strong>.
 It lands in the same Cash App Bitcoin balance as the Bitcoin
 payment above — there is no separate Lightning wallet.</li>
 <li>Where your wallet lets you add a note or comment, put
-<strong>your account email</strong> — that is how your payment is
-matched to your account.</li>
+<strong>your account email or your phone number</strong> — that is
+how your payment is matched to your account.</li>
 <li>Lightning is a manual rail, like Cash App and Bitcoin above:
 the payment is held as pending and your access opens when the
 payment is confirmed. Your download then appears on your Member
