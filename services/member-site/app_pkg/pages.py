@@ -25,6 +25,7 @@ from .config import (
     RENEWAL_OFFER_READY,
     BASE,
     CASHAPP_CASHTAG,
+    CASHAPP_LIGHTNING_ADDRESS,
     CONTENT_DIR,
     MAX_UPLOAD_BYTES,
     MEMBER_UPLOAD_MAX_BYTES,
@@ -1556,6 +1557,13 @@ def buy_page(course, member=None, message="", ok=False):
     Bitcoin is offered alongside Cash App cash (Taylor, 2026-11-12):
     sent inside Cash App to the same cashtag at the live-quoted BTC
     amount — no on-chain address exists or is shown.
+    Bitcoin Lightning is offered alongside too (Taylor, 2026-12-10:
+    "Add lightning"): sent over the Lightning Network to the
+    cashtag's Lightning Address (taylorsprecher2026@cash.app), landing
+    in the same Cash App Bitcoin balance. Wording only — Lightning is
+    a manual rail: the payment is held as pending and access opens
+    when the payment is confirmed, exactly like Cash App and Bitcoin;
+    no order or grant logic changes.
     Card subscriptions (card, Apple Pay, Google Pay, ACH) run on
     this page presents the manual rails — Cash App, Bitcoin inside Cash App, and a
     GoDaddy Pay Link when the owner has saved one. Signed-in
@@ -1822,6 +1830,49 @@ your Member Desk.</li>
 </ol>
 {btc_action}
 </div>"""
+    # Bitcoin Lightning alongside the other manual rails (Taylor,
+    # 2026-12-10: "Add lightning"): every Cash App $cashtag carries a
+    # Lightning Address — cashtag@cash.app — and bitcoin sent to it
+    # over the Lightning Network lands in the same Cash App Bitcoin
+    # balance the in-app Bitcoin rail above pays into. Wording only,
+    # in the Bitcoin section's style: no order form and no new rail
+    # in the order machinery — Lightning is a manual rail, so the
+    # payment is held as pending and access opens when the payment is
+    # confirmed, the same rule as Cash App and Bitcoin. The quote is
+    # the same live CoinGecko quote as the Bitcoin section; if the
+    # rate is unreachable the option stays named with a check-back
+    # note rather than a wrong amount.
+    lightning_section = ""
+    if member is None or course["key"] not in member_access(member["id"]):
+        ln_amount, _ln_rate = btc_quote(course["cents"])
+        if ln_amount is None:
+            lightning_section = (
+                '<div class="card"><h2>Or pay with Bitcoin — '
+                "Lightning</h2>"
+                '<p class="small">The Bitcoin rate is unavailable right '
+                "now — please check back shortly. Cash App cash above "
+                "works as usual.</p></div>"
+            )
+        else:
+            lightning_section = f"""
+<div class="card"><h2>Or pay with Bitcoin — Lightning</h2>
+<ol>
+<li>From Cash App or any Lightning wallet, send exactly
+<strong>{ln_amount} BTC</strong> (the Bitcoin amount for {amount}
+at the current rate) over the Lightning Network to the Lightning
+address <strong><code>{esc(CASHAPP_LIGHTNING_ADDRESS)}</code></strong>.
+It lands in the same Cash App Bitcoin balance as the Bitcoin
+payment above — there is no separate Lightning wallet.</li>
+<li>Where your wallet lets you add a note or comment, put
+<strong>your account email</strong> — that is how your payment is
+matched to your account.</li>
+<li>Lightning is a manual rail, like Cash App and Bitcoin above:
+the payment is held as pending and your access opens when the
+payment is confirmed. Your download then appears on your Member
+Desk. For instant access, pay by card above — card payment is
+live.</li>
+</ol>
+</div>"""
     ach_section = _ach_section(course, member, amount)
     card_section = _card_section(course, member, amount)
     body = f"""
@@ -1864,6 +1915,7 @@ card payment is live.</li>
 </div>
 {godaddy_section}
 {btc_section}
+{lightning_section}
 <p><a class="btn secondary" href="{BASE}/preview">Preview the courses</a>
 <a class="btn secondary" href="{BASE}/desk">Member Desk</a></p>
 """

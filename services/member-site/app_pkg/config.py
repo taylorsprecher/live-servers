@@ -32,6 +32,16 @@ PBKDF2_ROUNDS = 200_000
 # BTC address env var exists or is ever rendered.
 CASHAPP_CASHTAG = os.environ.get("CASHAPP_CASHTAG") or "$taylorsprecher2026"
 
+# Bitcoin Lightning (Taylor, 2026-12-10: "Add lightning"): every Cash App
+# $cashtag carries a Lightning Address of the form cashtag@cash.app, and
+# bitcoin sent to it over the Lightning Network lands in that account's
+# Bitcoin balance — the same balance the in-Cash-App Bitcoin rail above
+# pays into. Derived from the cashtag so the two can never drift apart.
+CASHAPP_LIGHTNING_ADDRESS = (
+    os.environ.get("CASHAPP_LIGHTNING_ADDRESS")
+    or (CASHAPP_CASHTAG.lstrip("$") + "@cash.app")
+)
+
 
 # ACH (eCheck) checkout on the buy pages. The section renders only
 # when ALL THREE hold — the same "exists only while configured"
