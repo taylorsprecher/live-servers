@@ -110,6 +110,7 @@ from .pages import (
     privacy_page,
     secure_checkout_page,
     payments_page,
+    awsapi_page,
     celltowerlan_page,
     wrapper_page,
     dossier_page,
@@ -501,6 +502,17 @@ class Handler(BaseHTTPRequestHandler):
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(appsync_page())
+        if path in (BASE + "/aws-api", BASE + "/aws-api/"):
+            # AWS API (2026-12-10, Taylor: "Deploy" / "Install"):
+            # the 911transedu-api record — API Gateway + Lambda
+            # status API in the management account, verified live
+            # Dec 10, 2026. Public facts only; the IAM secret key
+            # lives only with Taylor. Signed-in members only, like
+            # /appsync; trailing-slash form serves the same page.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(awsapi_page())
         if path in (BASE + "/guards", BASE + "/guards/"):
             # Python Guards (2026-12-08, Taylor: "Put on training
             # and members"): the guard suite record — memory lock

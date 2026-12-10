@@ -431,7 +431,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "apps.html"), encoding="utf-8") as fh:
         tiles = fh.read().count('class="app" href')
-    check("apps.html tile count is 60", tiles == 60)
+    check("apps.html tile count is 61", tiles == 61)
     check("apps hub serves the AppSync tile",
           "AppSync" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()

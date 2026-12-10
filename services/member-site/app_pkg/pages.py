@@ -758,6 +758,19 @@ def payments_page():
     return _bundle_page("payments.html", "Payments")
 
 
+def awsapi_page():
+    """AWS API — the 911transedu-api record: the API Gateway +
+    Lambda status API created in Taylor's AWS management account
+    (us-west-2) on December 10, 2026 ("Create api for AWS console"
+    -> "Both"), verified live the same day, then deployed and
+    installed on the member site at Taylor's direction
+    ("Deploy" / "Install"). The page carries the API's public
+    facts (name, ID, endpoints, the JSON it returns) and the IAM
+    user's masked key label — the secret key value lives only
+    with Taylor. Sign-in only, like the AppSync page."""
+    return _bundle_page("awsapi.html", "AWS API")
+
+
 def celltowerlan_page():
     """Encrypt Cell Tower LAN — the 599-page
     CellTowerTelemetryController design document (AI-conversation
