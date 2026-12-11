@@ -431,7 +431,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "apps.html"), encoding="utf-8") as fh:
         tiles = fh.read().count('class="app" href')
-    check("apps.html tile count is 64", tiles == 64)
+    check("apps.html tile count is 65", tiles == 65)
     check("apps hub serves the AppSync tile",
           "AppSync" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
@@ -461,6 +461,11 @@ def main():
           "Protocols — DocHub" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
           and "/members/dochub" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read())
+    check("apps hub serves the Funds tile",
+          "Funds" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read()
+          and "/members/funds" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read())
     check("apps hub serves the Flex Legal Record tile",
           "Flex Legal Record" in open(
@@ -553,6 +558,24 @@ def main():
         anon_dochub = (e.code, e.headers.get("Location", ""))
     check("anon GET /dochub redirects to sign-in",
           anon_dochub[0] == 303 and anon_dochub[1].endswith("/members/"))
+
+    # -- Funds page (2026-12-11 install) --------------------------
+    status, text = req(alice, "GET", "/funds")
+    check("signed-in GET /funds is 200 with the funds wrapper",
+          status == 200 and "Funds" in text
+          and "Deposits by agency" in text
+          and "No agency deposits are on record yet" in text
+          and "$6,000 per year" in text
+          and "January 6, 2020" in text
+          and "/members/payments" in text
+          and "/members/buy/emspr" in text)
+    try:
+        noredir.open(BASE + "/funds", timeout=10)
+        anon_funds = (None, "")
+    except urllib.error.HTTPError as e:
+        anon_funds = (e.code, e.headers.get("Location", ""))
+    check("anon GET /funds redirects to sign-in",
+          anon_funds[0] == 303 and anon_funds[1].endswith("/members/"))
 
     # -- Apple TV wrapper (wired into the Stream Mic flow) --------------
     status, text = req(alice, "GET", "/appletv")

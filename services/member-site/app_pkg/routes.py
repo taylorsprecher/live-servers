@@ -114,6 +114,7 @@ from .pages import (
     fraud_page,
     melissa_page,
     dochub_page,
+    funds_page,
     celltowerlan_page,
     wrapper_page,
     dossier_page,
@@ -553,6 +554,19 @@ class Handler(BaseHTTPRequestHandler):
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(dochub_page())
+        if path in (BASE + "/funds", BASE + "/funds/"):
+            # Funds (2026-12-11, Taylor: "Make wrapper and make
+            # sure funds get deposited to each agency"): the
+            # protocols offering's funds wrapper — offering, buy
+            # and teachback links, the payments link, the standing
+            # payment rules, and the per-agency deposit ledger
+            # (empty until a deposit is received and confirmed).
+            # Signed-in members only, like /dochub; trailing-slash
+            # form serves the same page.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(funds_page())
         if path in (BASE + "/guards", BASE + "/guards/"):
             # Python Guards (2026-12-08, Taylor: "Put on training
             # and members"): the guard suite record — memory lock

@@ -820,6 +820,23 @@ def dochub_page():
     return _bundle_page("dochub.html", "Protocols — DocHub")
 
 
+def funds_page():
+    """Funds — the wrapper for the protocols offering's funds,
+    installed December 11, 2026 at Taylor's direction ("Make
+    wrapper and make sure funds get deposited to each agency").
+    The page presents the protocols offering ($6,000 per year,
+    first of its kind, in effect since January 6, 2020) with
+    links to the EMSPR buy page and the public protocols
+    teachback, a link to the payments wrapper, the standing
+    payment rules, and a per-agency deposit ledger. The ledger
+    records a deposit only when a payment is actually received
+    and confirmed — it holds no entries until then, and the page
+    says so plainly. Sign-in only, like the Fraud Tracker page.
+    Presentation only: no order, grant, or payment logic lives
+    here."""
+    return _bundle_page("funds.html", "Funds")
+
+
 def celltowerlan_page():
     """Encrypt Cell Tower LAN — the 599-page
     CellTowerTelemetryController design document (AI-conversation
