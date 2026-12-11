@@ -116,6 +116,7 @@ from .pages import (
     dochub_page,
     funds_page,
     awsfeed_page,
+    militaryrecords_page,
     celltowerlan_page,
     wrapper_page,
     dossier_page,
@@ -581,6 +582,20 @@ class Handler(BaseHTTPRequestHandler):
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(awsfeed_page())
+        if path in (BASE + "/military-records", BASE + "/military-records/"):
+            # Military Records (2026-12-11, Taylor: "Create page"
+            # / "Align Military records" / "Both"): Taylor's
+            # military records aligned in one place — Navy service
+            # 2001-2002, Honorable, RTC Great Lakes; the SF 601
+            # immunization record entries (both pages filed today,
+            # held in the bucket legal-sends folder); and the VA
+            # status on record. No identifiers from the record
+            # form are reproduced. Signed-in members only, like
+            # /aws-feed; trailing-slash form serves the same page.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(militaryrecords_page())
         if path in (BASE + "/guards", BASE + "/guards/"):
             # Python Guards (2026-12-08, Taylor: "Put on training
             # and members"): the guard suite record — memory lock

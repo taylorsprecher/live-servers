@@ -860,6 +860,27 @@ def awsfeed_page():
     return _bundle_page("awsfeed.html", "AWS Feed")
 
 
+def militaryrecords_page():
+    """Military Records — Taylor's military records aligned in
+    one place, installed December 11, 2026 at Taylor's direction
+    ("Create page" / "Align Military records" / "Both" — this
+    member-site page and a matching public training-site
+    section). The page presents only the facts on record: U.S.
+    Navy service October 17, 2001 to October 31, 2002, Honorable
+    discharge, RTC Great Lakes; the SF 601 immunization record
+    entries (both pages filed December 11, 2026, held in the
+    bucket legal-sends folder for 2026-12-11); and the VA
+    status on record (30% combined, $552.47 per month; IBS 30%
+    and hemorrhoids 0% service-connected; restless leg
+    syndrome, interstitial lung disease/asthma, and
+    anal/perianal fistula not service-connected). Identifiers
+    printed on the record form (SSN, date of birth) stay in the
+    filed photos only and are never reproduced. Sign-in only,
+    like the AWS Feed page. Presentation only: no order, grant,
+    or payment logic lives here."""
+    return _bundle_page("militaryrecords.html", "Military Records")
+
+
 def celltowerlan_page():
     """Encrypt Cell Tower LAN — the 599-page
     CellTowerTelemetryController design document (AI-conversation

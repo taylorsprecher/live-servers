@@ -431,7 +431,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "apps.html"), encoding="utf-8") as fh:
         tiles = fh.read().count('class="app" href')
-    check("apps.html tile count is 66", tiles == 66)
+    check("apps.html tile count is 67", tiles == 67)
     check("apps hub serves the AppSync tile",
           "AppSync" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
@@ -471,6 +471,11 @@ def main():
           "AWS Feed" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
           and "/members/aws-feed" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read())
+    check("apps hub serves the Military Records tile",
+          "Military Records" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read()
+          and "/members/military-records" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read())
     check("apps hub serves the Flex Legal Record tile",
           "Flex Legal Record" in open(
@@ -612,6 +617,31 @@ def main():
         anon_awsfeed = (e.code, e.headers.get("Location", ""))
     check("anon GET /aws-feed redirects to sign-in",
           anon_awsfeed[0] == 303 and anon_awsfeed[1].endswith("/members/"))
+
+    # -- Military Records page (2026-12-11 install) ---------------
+    status, text = req(alice, "GET", "/military-records")
+    check("signed-in GET /military-records is 200 with the aligned records",
+          status == 200 and "Military Records" in text
+          and "U.S. Navy" in text
+          and "October 17, 2001" in text
+          and "October 31, 2002" in text
+          and "Honorable" in text
+          and "RTC Great Lakes" in text
+          and "UA439AA" in text
+          and "Padilla, Eden" in text
+          and "DNA REFERENCE SPECIMEN OBTAINED" in text
+          and "Result ZERO" in text
+          and "COMNAVMEDCOM" in text
+          and "$552.47" in text
+          and "Not service-connected" in text
+          and "legal-sends/2026-12-11/" in text)
+    try:
+        noredir.open(BASE + "/military-records", timeout=10)
+        anon_milrec = (None, "")
+    except urllib.error.HTTPError as e:
+        anon_milrec = (e.code, e.headers.get("Location", ""))
+    check("anon GET /military-records redirects to sign-in",
+          anon_milrec[0] == 303 and anon_milrec[1].endswith("/members/"))
 
     # -- Apple TV wrapper (wired into the Stream Mic flow) --------------
     status, text = req(alice, "GET", "/appletv")
