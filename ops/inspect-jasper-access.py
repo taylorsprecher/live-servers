@@ -94,6 +94,26 @@ def main():
     ).fetchall()
     print(f"block_submissions mentioning Jasper: {len(blocks)} {blocks}")
 
+    # Alias pass (names Taylor has associated with Jasper on record:
+    # Tyler Bowerman, Josh Brown). REPORT ONLY — a name match here is
+    # a finding for Taylor, never an automatic action: these are
+    # common names and may be unrelated members.
+    for pat in ("%bowerman%", "%tyler%", "%josh%", "%brown%"):
+        rows = db.execute(
+            "SELECT id, name, email FROM members "
+            "WHERE name LIKE ? COLLATE NOCASE OR email LIKE ? COLLATE NOCASE "
+            "ORDER BY id",
+            (pat, pat),
+        ).fetchall()
+        print(f"alias pass members matching {pat!r}: {len(rows)} {rows}")
+        hrows = db.execute(
+            "SELECT ref, buyer_name, buyer_email FROM historical_sales "
+            "WHERE buyer_name LIKE ? COLLATE NOCASE "
+            "   OR buyer_email LIKE ? COLLATE NOCASE",
+            (pat, pat),
+        ).fetchall()
+        print(f"alias pass historical_sales matching {pat!r}: {len(hrows)} {hrows}")
+
     print("RESULT: inspection complete (read-only, nothing changed).")
     return 0
 
