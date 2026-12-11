@@ -431,7 +431,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "apps.html"), encoding="utf-8") as fh:
         tiles = fh.read().count('class="app" href')
-    check("apps.html tile count is 67", tiles == 67)
+    check("apps.html tile count is 68", tiles == 68)
     check("apps hub serves the AppSync tile",
           "AppSync" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
@@ -476,6 +476,11 @@ def main():
           "Military Records" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
           and "/members/military-records" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read())
+    check("apps hub serves the Accounts Center tile",
+          "Accounts Center" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read()
+          and "/members/accounts-center" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read())
     check("apps hub serves the Flex Legal Record tile",
           "Flex Legal Record" in open(
@@ -666,6 +671,29 @@ def main():
             _anon_img = (e.code, e.headers.get("Location", ""))
         check("anon GET /military-records/%s redirects to sign-in" % _pg,
               _anon_img[0] == 303 and _anon_img[1].endswith("/members/"))
+
+    # -- Accounts Center page (2026-12-11 install) --------------
+    status, text = req(alice, "GET", "/accounts-center")
+    check("signed-in GET /accounts-center is 200 with the accounts wrapper",
+          status == 200 and "Accounts Center" in text
+          and "Profiles in this Accounts Center" in text
+          and "https://www.facebook.com/taylor.sprecher" in text
+          and "https://www.instagram.com/taylor.sprecher" in text
+          and "https://www.threads.net/@taylor.sprecher" in text
+          and "+1 (503) 939-1031" in text
+          and "Muse — Jasmine" in text
+          and "Pages you manage" in text
+          and "Transgender Patient Awareness LLC" in text
+          and "Facebook connection permissions" in text
+          and "set to Allow, so nothing has to ask" in text
+          and "1322 PST" in text)
+    try:
+        noredir.open(BASE + "/accounts-center", timeout=10)
+        anon_acctcenter = (None, "")
+    except urllib.error.HTTPError as e:
+        anon_acctcenter = (e.code, e.headers.get("Location", ""))
+    check("anon GET /accounts-center redirects to sign-in",
+          anon_acctcenter[0] == 303 and anon_acctcenter[1].endswith("/members/"))
 
     # -- Apple TV wrapper (wired into the Stream Mic flow) --------------
     status, text = req(alice, "GET", "/appletv")

@@ -118,6 +118,7 @@ from .pages import (
     funds_page,
     awsfeed_page,
     militaryrecords_page,
+    accountscenter_page,
     celltowerlan_page,
     wrapper_page,
     dossier_page,
@@ -622,6 +623,19 @@ class Handler(BaseHTTPRequestHandler):
                     ),
                     "image/jpeg",
                 )
+        if path in (BASE + "/accounts-center", BASE + "/accounts-center/"):
+            # Accounts Center (2026-12-11, Taylor: "Wrap accounts
+            # center"): the wrapper for Taylor's Meta Accounts
+            # Center — the five profiles in the one Accounts
+            # Center (Facebook, Instagram, Threads, WhatsApp,
+            # Muse), the LLC Facebook Page he manages, and the
+            # Facebook connection permissions on record.
+            # Signed-in members only, like /military-records;
+            # trailing-slash form serves the same page.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(accountscenter_page())
         if path in (BASE + "/guards", BASE + "/guards/"):
             # Python Guards (2026-12-08, Taylor: "Put on training
             # and members"): the guard suite record — memory lock

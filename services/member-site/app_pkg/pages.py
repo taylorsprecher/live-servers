@@ -875,6 +875,28 @@ def militaryrecords_page():
     return _bundle_page("militaryrecords.html", "Military Records")
 
 
+def accountscenter_page():
+    """Accounts Center — the wrapper for Taylor's Meta Accounts
+    Center, installed December 11, 2026 at Taylor's direction
+    ("Wrap accounts center"). The page presents what his
+    Accounts Center screenshot of December 11, 2026 (1322 PST)
+    showed: all five profiles in the one Accounts Center —
+    Facebook (Taylor Sprecher), Instagram (@taylor.sprecher),
+    Threads (@taylor.sprecher), WhatsApp (+1 (503) 939-1031,
+    Taylor's own number, on record), and Muse (Jasmine) — the
+    Facebook Page he manages (Taylor's Transgender Patient
+    Awareness LLC), and the Facebook connection permissions on
+    record that day: write actions set to Ask (Marketplace
+    listings, Page comments, page posts, stories, profile
+    posts), Allow for reactions, saved items, and background
+    sync — with Taylor's direction noted, that these be set to
+    Allow so nothing has to ask. The social profiles are linked
+    (URLs on record). Sign-in only, like the Military Records
+    page. Presentation only: no order, grant, or payment logic
+    lives here."""
+    return _bundle_page("accountscenter.html", "Accounts Center")
+
+
 def celltowerlan_page():
     """Encrypt Cell Tower LAN — the 599-page
     CellTowerTelemetryController design document (AI-conversation
