@@ -788,6 +788,22 @@ def fraud_page():
     return _bundle_page("fraud.html", "Fraud Tracker")
 
 
+def melissa_page():
+    """Melissa Morgan Protection — the protection record for
+    Melissa Morgan, Taylor's ex-wife, opened December 11, 2026
+    at his direction ("She needs protection", 0853 PST; wrapper
+    page + CSV report directed the same morning). The page
+    presents only the facts on record — Taylor's recorded
+    statements and directions, kept as he gave them, nothing
+    added or inferred — and the family protection standard that
+    covers her: records held private, identifiers in source
+    files only, nothing shared without Taylor's specific
+    direction. Sign-in only, like the Fraud Tracker page.
+    Presentation only: no order, grant, or payment logic lives
+    here."""
+    return _bundle_page("melissa.html", "Melissa Morgan Protection")
+
+
 def celltowerlan_page():
     """Encrypt Cell Tower LAN — the 599-page
     CellTowerTelemetryController design document (AI-conversation

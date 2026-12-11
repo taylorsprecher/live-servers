@@ -112,6 +112,7 @@ from .pages import (
     payments_page,
     awsapi_page,
     fraud_page,
+    melissa_page,
     celltowerlan_page,
     wrapper_page,
     dossier_page,
@@ -526,6 +527,18 @@ class Handler(BaseHTTPRequestHandler):
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(fraud_page())
+        if path in (BASE + "/melissa", BASE + "/melissa/"):
+            # Melissa Morgan Protection (2026-12-11, Taylor:
+            # "She needs protection" / "Wrapper page + CSV
+            # report"): the protection record for Melissa Morgan,
+            # Taylor's ex-wife — his recorded statements and
+            # directions only, under the family protection
+            # standard. Signed-in members only, like /fraud;
+            # trailing-slash form serves the same page.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(melissa_page())
         if path in (BASE + "/guards", BASE + "/guards/"):
             # Python Guards (2026-12-08, Taylor: "Put on training
             # and members"): the guard suite record — memory lock

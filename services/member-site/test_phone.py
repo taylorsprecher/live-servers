@@ -431,7 +431,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "apps.html"), encoding="utf-8") as fh:
         tiles = fh.read().count('class="app" href')
-    check("apps.html tile count is 62", tiles == 62)
+    check("apps.html tile count is 63", tiles == 63)
     check("apps hub serves the AppSync tile",
           "AppSync" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
@@ -451,6 +451,11 @@ def main():
           "Fraud Tracker" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
           and "/members/fraud" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read())
+    check("apps hub serves the Melissa Morgan Protection tile",
+          "Melissa Morgan Protection" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read()
+          and "/members/melissa" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read())
     check("apps hub serves the Flex Legal Record tile",
           "Flex Legal Record" in open(
@@ -509,6 +514,23 @@ def main():
         anon_fraud = (e.code, e.headers.get("Location", ""))
     check("anon GET /fraud redirects to sign-in",
           anon_fraud[0] == 303 and anon_fraud[1].endswith("/members/"))
+
+    # -- Melissa Morgan Protection page (2026-12-11 install) -----
+    status, text = req(alice, "GET", "/melissa")
+    check("signed-in GET /melissa is 200 with the protection record",
+          status == 200 and "Melissa Morgan Protection" in text
+          and "She needs protection" in text
+          and "Multnomah County Courthouse" in text
+          and "Clackamas County Courthouse" in text
+          and "Corporal Morgan" in text
+          and "United States Air Force" in text)
+    try:
+        noredir.open(BASE + "/melissa", timeout=10)
+        anon_melissa = (None, "")
+    except urllib.error.HTTPError as e:
+        anon_melissa = (e.code, e.headers.get("Location", ""))
+    check("anon GET /melissa redirects to sign-in",
+          anon_melissa[0] == 303 and anon_melissa[1].endswith("/members/"))
 
     # -- Apple TV wrapper (wired into the Stream Mic flow) --------------
     status, text = req(alice, "GET", "/appletv")
