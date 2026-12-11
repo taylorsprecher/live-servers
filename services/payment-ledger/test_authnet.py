@@ -613,6 +613,91 @@ try:
     except ValueError as exc:
         check("card checkout refuses an unknown product",
               "unknown product" in str(exc))
+
+    # Phonolium add-on products (Taylor, 2026-12-11: Phonolium is
+    # a $5 add-on to the EMS Package, per person): the bundle
+    # sells both for $20, the add-on alone sells for $5 to a
+    # member who already owns the EMS Package, and standalone
+    # phonolium at the old $15 is refused on both rails — while
+    # its catalog entry keeps the PHONOLIUM prefix so historical
+    # invoices still resolve in the sales feed.
+    calls = []
+    out = authnet.checkout_card(
+        cur3, {"product": "emsbundle", "nonce": "card-nonce-6",
+               "email": "buyer@example.com", "amount": 1,
+               "idempotency_key": "card-6"},
+        cfg=cfg_from(DUMMY_ENV), transport=transport_returning(CHARGE_OK, calls))
+    sent = calls[0]["createTransactionRequest"]["transactionRequest"]
+    check("bundle card checkout charges $20, not the requested amount",
+          out["approved"] is True and out["amount_minor"] == 2000
+          and sent["amount"] == "20.00")
+    feats = json.loads(list(cur3.attempts.values())[-1]["features"])
+    check("bundle attempt invoice carries the EMSBUNDLE prefix",
+          feats["invoice"].startswith("EMSBUNDLE-"))
+
+    calls = []
+    out = authnet.checkout_card(
+        cur3, {"product": "phonoliumaddon", "nonce": "card-nonce-7",
+               "email": "buyer@example.com",
+               "idempotency_key": "card-7"},
+        cfg=cfg_from(DUMMY_ENV), transport=transport_returning(CHARGE_OK, calls))
+    sent = calls[0]["createTransactionRequest"]["transactionRequest"]
+    check("add-on card checkout charges $5",
+          out["approved"] is True and out["amount_minor"] == 500
+          and sent["amount"] == "5.00")
+
+    try:
+        authnet.checkout_card(
+            cur3, {"product": "phonolium", "nonce": "card-nonce-8",
+                   "email": "buyer@example.com",
+                   "idempotency_key": "card-8"},
+            cfg=cfg_from(DUMMY_ENV), transport=transport_forbidden)
+        check("card checkout refuses standalone phonolium",
+              False, "no exception")
+    except ValueError as exc:
+        check("card checkout refuses standalone phonolium",
+              "add-on" in str(exc)
+              and "authnet:card-8" not in cur3.intents)
+    check("phonolium entry keeps its invoice prefix (sales history)",
+          authnet.ECHECK_PRODUCTS["phonolium"]["invoice_prefix"] == "PHONOLIUM"
+          and authnet.ECHECK_PRODUCTS["phonolium"].get("addon_only") is True)
+finally:
+    authnet._ledger = real_ledger
+
+# The add-on refusal and prices hold on the ACH rail too.
+cur4 = FakeCursor()
+fake4 = FakeLedger(cur4)
+authnet._ledger = lambda: fake4  # noqa: E731
+try:
+    calls = []
+    out = authnet.checkout_echeck(
+        cur4, {"product": "emsbundle", "nonce": "bank-nonce-20",
+               "email": "buyer@example.com", "authorization": True,
+               "idempotency_key": "co-bundle"},
+        cfg=cfg_from(ECHECK_ENV), transport=transport_returning(CHARGE_OK, calls))
+    sent = calls[0]["createTransactionRequest"]["transactionRequest"]
+    check("bundle eCheck checkout charges $20",
+          out["approved"] is True and out["amount_minor"] == 2000
+          and sent["amount"] == "20.00")
+    try:
+        authnet.checkout_echeck(
+            cur4, {"product": "phonolium", "nonce": "bank-nonce-21",
+                   "email": "buyer@example.com", "authorization": True,
+                   "idempotency_key": "co-phon"},
+            cfg=cfg_from(ECHECK_ENV), transport=transport_forbidden)
+        check("eCheck checkout refuses standalone phonolium",
+              False, "no exception")
+    except ValueError as exc:
+        check("eCheck checkout refuses standalone phonolium",
+              "add-on" in str(exc)
+              and "authnet:co-phon" not in cur4.intents)
+    from app_pkg import sales as _sales
+    check("sales feed resolves the new invoice prefixes",
+          _sales._product_key({"invoice": "EMSBUNDLE-ab12cd34"}) == "emsbundle"
+          and _sales._product_key(
+              {"invoice": "PHONOLIUMADDON-ab12cd34"}) == "phonoliumaddon"
+          and _sales._product_key(
+              {"invoice": "PHONOLIUM-ab12cd34"}) == "phonolium")
 finally:
     authnet._ledger = real_ledger
 
