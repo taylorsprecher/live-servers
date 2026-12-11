@@ -106,8 +106,64 @@ COURSES = [
         # No auto-renewal.
         "cadence": "one-time purchase",
         "per": "",
+        # ADD-ON ONLY (Taylor, 2026-12-11: "Make Phonolium
+        # package a $5 add on to EMS package" + "Charge becomes
+        # per person"): the Phonolium Package is no longer sold
+        # standalone at $15. It is a $5 add-on to the EMS
+        # Package — $5 per person, charged on the buyer's own
+        # account, granting Phonolium to the paying account
+        # only. The record stays in the catalog at its old
+        # standalone price because it is also the content
+        # record: existing owners' access grants and their
+        # gated download resolve through it, and the sales
+        # history names it. "addon_only" gates ONLY new
+        # standalone purchases — the storefront listings, the
+        # buy page (which points at the EMS Package add-on),
+        # and every purchase order rail. See ADDON below.
+        "addon_only": True,
     },
 ]
+
+
+# The Phonolium add-on (Taylor, 2026-12-11): sold only with —
+# or, for members who already own it, after — the EMS Package.
+# The charge is per person: each buyer pays their own $5 on
+# their own account and the grant lands on the paying account
+# only; there is no group or shared purchase.
+ADDON = {
+    "base_key": "emspackage",
+    "addon_key": "phonolium",
+    "addon_cents": 500,
+    # Order/checkout keys that are not catalog products: a
+    # combined EMS Package + Phonolium purchase ($15 + $5 =
+    # $20), and the $5 add-on bought alone by a member who
+    # already owns the EMS Package. Manual orders record these
+    # keys in manual_orders.course_key and the payment ledger
+    # sells them under the same keys; the grant mapping below
+    # is what a confirmed/approved purchase of each key opens.
+    "bundle_order_key": "emsbundle",
+    "addon_order_key": "phonoliumaddon",
+}
+
+
+ORDER_GRANT_KEYS = {
+    ADDON["bundle_order_key"]: ("emspackage", "phonolium"),
+    ADDON["addon_order_key"]: ("phonolium",),
+}
+
+
+ORDER_KEY_NAMES = {
+    ADDON["bundle_order_key"]: (
+        "EMS Package + Phonolium Package ($5 add-on)"),
+    ADDON["addon_order_key"]: "Phonolium Package — $5 add-on",
+}
+
+
+def grant_keys_for(order_key):
+    """The catalog access keys a purchase recorded under
+    order_key grants: the key itself for ordinary products,
+    the mapped set for the add-on order keys above."""
+    return ORDER_GRANT_KEYS.get(order_key, (order_key,))
 
 
 COURSE_KEYS = {c["key"] for c in COURSES}
@@ -126,6 +182,14 @@ def course_for_sale(course):
 
 
 SELLABLE_COURSES = [c for c in COURSES if course_for_sale(c)]
+
+
+# Storefront listing cards: sellable AND sold on its own. An
+# add-on-only product (phonolium, 2026-12-11) drops out of the
+# cards like a retired one — it is bought from its base
+# product's buy page, not from a standalone card.
+STOREFRONT_COURSES = [
+    c for c in SELLABLE_COURSES if not c.get("addon_only")]
 
 
 # Where the prototypes product is sold now (Taylor, 2026-11-30):

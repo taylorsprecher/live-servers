@@ -28,6 +28,7 @@ from .catalog import (
     PROTOTYPES_MICROSITE_URL,
     UPLOAD_TARGETS,
     course_for_sale,
+    grant_keys_for,
 )
 from .config import (
     BASE,
@@ -150,6 +151,7 @@ from .store import (
     collection_files,
     grant_access,
     has_content_access,
+    manual_order_target,
     member_access,
     normalize_phone_number,
     update_member_phone,
@@ -1655,13 +1657,22 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                     "That product is no longer sold on this site — "
                     "it has its own site now: "
                     "prototypes.911transedu.net. Nothing was ordered."))
-            btc_amount, _rate = btc_quote(course["cents"])
+            # Phonolium add-on resolution (Taylor, 2026-12-11):
+            # a $5 add-on order for an EMS Package owner, a $20
+            # bundle order when the add-on was requested with the
+            # EMS Package, or a refusal pointing at the add-on.
+            order_key, usd_cents, refusal = manual_order_target(
+                member["id"], course,
+                addon_requested=form.get("addon") == "phonolium")
+            if refusal:
+                return self.send_html(desk_page(member, refusal))
+            btc_amount, _rate = btc_quote(usd_cents)
             if btc_amount is None:
                 return self.send_html(
                     desk_page(member, "The Bitcoin rate is unavailable right now — please try again shortly.")
                 )
             place_manual_order(
-                member["id"], course["key"], "bitcoin", course["cents"],
+                member["id"], order_key, "bitcoin", usd_cents,
                 f"{btc_amount} BTC",
                 f"Cash App {CASHAPP_CASHTAG} · {BTC_RATE_SOURCE}")
             return self.send_html(
@@ -1694,9 +1705,18 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                     "That product is no longer sold on this site — "
                     "it has its own site now: "
                     "prototypes.911transedu.net. Nothing was ordered."))
-            amount_text = f"${course['cents'] / 100:.2f}"
+            # The GoDaddy Pay Link's amount is fixed by the
+            # owner-saved link, so this rail records the plain
+            # product only — no bundle and no $5 add-on order
+            # (Taylor, 2026-12-11 add-on; the add-on rails are
+            # card, ACH, Cash App, and Bitcoin).
+            order_key, usd_cents, refusal = manual_order_target(
+                member["id"], course, allow_addon_only=False)
+            if refusal:
+                return self.send_html(desk_page(member, refusal))
+            amount_text = f"${usd_cents / 100:.2f}"
             place_manual_order(
-                member["id"], course["key"], "godaddy", course["cents"],
+                member["id"], order_key, "godaddy", usd_cents,
                 amount_text, "GoDaddy Pay Link")
             return self.send_html(
                 desk_page(
@@ -1727,9 +1747,17 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                     "That product is no longer sold on this site — "
                     "it has its own site now: "
                     "prototypes.911transedu.net. Nothing was ordered."))
-            amount_text = f"${course['cents'] / 100:.2f}"
+            # Phonolium add-on resolution (Taylor, 2026-12-11):
+            # see the Bitcoin route — a $5 add-on order, a $20
+            # bundle order, or the add-on refusal.
+            order_key, usd_cents, refusal = manual_order_target(
+                member["id"], course,
+                addon_requested=form.get("addon") == "phonolium")
+            if refusal:
+                return self.send_html(desk_page(member, refusal))
+            amount_text = f"${usd_cents / 100:.2f}"
             place_manual_order(
-                member["id"], course["key"], "cashapp", course["cents"],
+                member["id"], order_key, "cashapp", usd_cents,
                 amount_text, CASHAPP_CASHTAG)
             return self.send_html(
                 desk_page(
@@ -1761,10 +1789,15 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                         "confirmed_at = ?, confirmed_by = ? WHERE id = ?",
                         (int(time.time()), member["email"], order_id),
                     )
-                    _db.execute(
-                        "INSERT OR IGNORE INTO access (member_id, course_key) VALUES (?, ?)",
-                        (row["member_id"], row["course_key"]),
-                    )
+                    # An ordinary order grants its own product;
+                    # an add-on order key grants its mapped set
+                    # (the $20 bundle opens both products, the $5
+                    # add-on opens Phonolium — Taylor, 2026-12-11).
+                    for key in grant_keys_for(row["course_key"]):
+                        _db.execute(
+                            "INSERT OR IGNORE INTO access (member_id, course_key) VALUES (?, ?)",
+                            (row["member_id"], key),
+                        )
             return self.redirect(BASE + "/desk")
         if path == BASE + "/owner/set-password":
             member, _ = self.current_member()

@@ -14,9 +14,12 @@ import urllib.request
 import zipfile
 
 from .catalog import (
+    ADDON,
     COLLECTION_BY_KEY,
     COURSE_BY_KEY,
     COURSES,
+    ORDER_KEY_NAMES,
+    grant_keys_for,
 )
 from .config import (
     BTC_RATE_URL,
@@ -278,6 +281,49 @@ def grant_access(member_id, course_key):
 # completed card/ACH sale to the buyer's account.
 
 AUTO_PROCESSED_BY = "auto-processed"
+
+
+def manual_order_target(member_id, course, addon_requested=False,
+                        allow_addon_only=True):
+    """Resolve a manual-rail order request to the order key and
+    USD cents to record, or to a refusal.
+
+    Returns (order_key, usd_cents, refusal) — refusal is None
+    when the order may be recorded. The Phonolium add-on rules
+    (Taylor, 2026-12-11: Phonolium is a $5 add-on to the EMS
+    Package, and the charge is per person — the grant lands on
+    the paying account only):
+
+    * the add-on-only product (phonolium) can be ordered alone
+      only by a member who already owns the EMS Package, as the
+      $5 add-on order (phonoliumaddon); everyone else is pointed
+      at the EMS Package buy page, where it rides as an add-on;
+    * on the base product (emspackage), a requested add-on from
+      a member who does not already hold Phonolium records the
+      combined order (emsbundle, $15 + $5 = $20);
+    * every other product records as itself at its catalog
+      price.
+
+    allow_addon_only=False refuses the add-on-only product
+    outright (the GoDaddy rail: its Pay Link amount is fixed by
+    the owner-saved link, so a $5 add-on order could not be paid
+    through it at the recorded amount). The bundle is likewise
+    only recorded when the buyer actually requested the add-on
+    on a rail that can carry it — callers pass addon_requested
+    only from forms that offered the checkbox."""
+    access = member_access(member_id)
+    if course.get("addon_only"):
+        if allow_addon_only and ADDON["base_key"] in access:
+            return ADDON["addon_order_key"], ADDON["addon_cents"], None
+        return None, None, (
+            "The Phonolium Package is no longer sold on its own "
+            "— it is a $5 add-on to the EMS Package. Nothing was "
+            "ordered.")
+    if (course["key"] == ADDON["base_key"] and addon_requested
+            and ADDON["addon_key"] not in access):
+        return (ADDON["bundle_order_key"],
+                course["cents"] + ADDON["addon_cents"], None)
+    return course["key"], course["cents"], None
 
 
 def place_manual_order(member_id, course_key, method, usd_cents,
@@ -1057,36 +1103,52 @@ def grant_approved_ledger_sales():
             continue
         product_key = s.get("product_key") or ""
         member_id = member_by_email.get(email)
-        granted = 0
+        # A sale's product key usually names one catalog product;
+        # the add-on order keys (catalog.ORDER_GRANT_KEYS) name
+        # the set their purchase opens — the $20 EMS Package +
+        # Phonolium bundle grants both, the $5 add-on grants
+        # Phonolium alone (Taylor, 2026-12-11).
+        grant_keys = grant_keys_for(product_key)
+        granted_keys = []
         with _lock, _db:
-            if member_id is not None and product_key in COURSE_BY_KEY:
-                cur = _db.execute(
-                    "INSERT OR IGNORE INTO access (member_id, course_key) "
-                    "VALUES (?, ?)",
-                    (member_id, product_key),
-                )
-                granted = 1 if cur.rowcount else 0
-                _db.execute(
-                    "UPDATE manual_orders SET status = 'confirmed', "
-                    "confirmed_at = ?, confirmed_by = ? "
-                    "WHERE member_id = ? AND course_key = ? "
-                    "AND status = 'pending'",
-                    (now, AUTO_PROCESSED_BY, member_id, product_key),
-                )
+            if member_id is not None and all(
+                    k in COURSE_BY_KEY for k in grant_keys):
+                for key in grant_keys:
+                    cur = _db.execute(
+                        "INSERT OR IGNORE INTO access "
+                        "(member_id, course_key) VALUES (?, ?)",
+                        (member_id, key),
+                    )
+                    if cur.rowcount:
+                        granted_keys.append(key)
+                # The charge pays the buyer's pending manual
+                # orders for what it bought: each granted product,
+                # and an order recorded under the sale's own key
+                # (a pending $20 bundle order is paid by the $20
+                # bundle charge).
+                for key in set(grant_keys) | {product_key}:
+                    _db.execute(
+                        "UPDATE manual_orders SET status = 'confirmed', "
+                        "confirmed_at = ?, confirmed_by = ? "
+                        "WHERE member_id = ? AND course_key = ? "
+                        "AND status = 'pending'",
+                        (now, AUTO_PROCESSED_BY, member_id, key),
+                    )
             _db.execute(
                 "INSERT OR IGNORE INTO ledger_grants "
                 "(order_id, member_id, course_key, trans_id, granted, "
                 "created_at) VALUES (?, ?, ?, ?, ?, ?)",
                 (order_id, member_id, product_key,
-                 s.get("trans_id") or "", granted, now),
+                 s.get("trans_id") or "", 1 if granted_keys else 0, now),
             )
         processed.add(order_id)
-        if granted:
-            grants.append((member_id, product_key))
+        grants.extend((member_id, key) for key in granted_keys)
     return grants
 
 
 def _product_name(product_key):
+    if product_key in ORDER_KEY_NAMES:
+        return ORDER_KEY_NAMES[product_key]
     course = COURSE_BY_KEY.get(product_key)
     return course["name"] if course else product_key
 
@@ -1184,7 +1246,8 @@ def sales_rows():
         member_id = member_by_email.get((s.get("buyer_email") or "").lower())
         granted = bool(
             member_id and product_key
-            and product_key in access_by_member.get(member_id, set()))
+            and any(k in access_by_member.get(member_id, set())
+                    for k in grant_keys_for(product_key)))
         amount_minor = s.get("amount_minor")
         rows.append({
             "epoch": epoch,

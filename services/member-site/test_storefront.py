@@ -124,7 +124,12 @@ def main():
     check("home page renders", status == 200)
     check("home catalog drops the prototypes buy card",
           "/buy/prototypes" not in home)
-    for key in ("ccce", "emspr", "packet", "emspackage", "phonolium"):
+    # Phonolium drops out too (Taylor, 2026-12-11): it is a $5
+    # add-on to the EMS Package now, bought from that buy page —
+    # the full add-on behavior is covered by test_addon.py.
+    check("home catalog drops the phonolium standalone buy card",
+          "/buy/phonolium" not in home)
+    for key in ("ccce", "emspr", "packet", "emspackage"):
         check(f"home catalog still lists {key}",
               f"/buy/{key}" in home)
 
