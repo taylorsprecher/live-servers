@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#000000" />
+    <!-- FLEET-CSS -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="AWS Feed" />
+    <link rel="icon" href="data:," />
+    <title>AWS Feed — Taylor&rsquo;s Transgender Patient Awareness, LLC</title>
+    <style>
+      :root{--bg:#000;--raise:#1c1c1e;--line:#38383a;--ink:#fff;--ink2:#98989f;--acc:#17a398;--accink:#4fd8cf}
+      *{box-sizing:border-box}
+      body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-rounded,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;line-height:1.45}
+      .wrap{max-width:680px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 18px calc(32px + env(safe-area-inset-bottom))}
+      .owner{margin:0 0 6px;font-size:.82rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accink)}
+      h1{margin:0;font-size:1.9rem;line-height:1.12;font-weight:800}
+      h2{font-size:1.15rem;margin:0 0 6px}
+      .sub,.note{color:var(--ink2)}
+      .card{margin-top:16px;background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:16px}
+      ul{margin:6px 0 6px 18px;padding:0}
+      li{margin:4px 0}
+      a{color:var(--accink)}
+      code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em;word-break:break-all}
+      .nine{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+      .nine span{background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:9px 6px;text-align:center;font-size:.85rem;font-weight:700}
+      footer{margin-top:20px;color:var(--ink2);font-size:.85rem}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <p class="owner">Taylor&rsquo;s Transgender Patient Awareness, LLC</p>
+      <h1>AWS Feed</h1>
+      <p class="sub">The two AWS console Feed items from Taylor&rsquo;s screenshot of December 11, 2026 (1234 PST), installed December 11, 2026 at Taylor&rsquo;s direction (&ldquo;Make wrapper with those specs&rdquo;). Layout at Taylor&rsquo;s direction: &ldquo;9on too the sites then 9 on bottom&rdquo; — 9 on top, then the items, then 9 on bottom. The specs below are the items as they appeared; nothing is added or inferred. Signed-in members only.</p>
+
+      <div class="nine" aria-label="Top — 9 on top">
+        <span>AWS</span>
+        <span>Feed</span>
+        <span>Oregon</span>
+        <span>us-west-2</span>
+        <span>MEDIUM</span>
+        <span>LOW</span>
+        <span>Cost</span>
+        <span>SSM</span>
+        <span>jasmine</span>
+      </div>
+
+      <div class="card">
+        <h2>MEDIUM — Projected monthly cost increase</h2>
+        <p>Projected monthly cost increase in us-west-2 (Oregon): January 2027 forecast $550.35, up 14% from December&rsquo;s $480.85.</p>
+        <p class="note">CloudShell forecast run, December 11, 2026 (<code>aws ce get-cost-forecast</code>, Start=2026-12-11): December $480.42, January $549.68, total $1,030.10. A forecast Start must be today or later — the original Start=2026-12-01 failed with &ldquo;Earliest supported Start is 2026-12-11&rdquo;.</p>
+      </div>
+
+      <div class="card">
+        <h2>LOW — SSM agent polling spike on compute instance</h2>
+        <p>Instance <code>i-04abda08044c43247</code> (the &lsquo;jasmine&rsquo; instance) in us-west-2 sent 10 UpdateInstanceInformation status updates to Systems Manager in 85 seconds, 20:32:49&ndash;20:33:17 UTC on December 11, 2026 (= 1232&ndash;1233 PST), running SSM agent version 3.3.5828.0.</p>
+        <p class="note">The window matches the CloudShell session run for Taylor at that time.</p>
+      </div>
+
+      <div class="nine" aria-label="Bottom — 9 on bottom">
+        <span>December $480.85</span>
+        <span>January $550.35</span>
+        <span>up 14%</span>
+        <span>Dec $480.42</span>
+        <span>Jan $549.68</span>
+        <span>Total $1,030.10</span>
+        <span>10 updates</span>
+        <span>85 seconds</span>
+        <span>SSM 3.3.5828.0</span>
+      </div>
+
+      <footer>AWS Feed — Taylor&rsquo;s Transgender Patient Awareness, LLC &middot; <a href="/members/">Members home</a></footer>
+    </div>
+  </body>
+</html>

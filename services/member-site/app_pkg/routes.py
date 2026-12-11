@@ -115,6 +115,7 @@ from .pages import (
     melissa_page,
     dochub_page,
     funds_page,
+    awsfeed_page,
     celltowerlan_page,
     wrapper_page,
     dossier_page,
@@ -567,6 +568,19 @@ class Handler(BaseHTTPRequestHandler):
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(funds_page())
+        if path in (BASE + "/aws-feed", BASE + "/aws-feed/"):
+            # AWS Feed (2026-12-11, Taylor: "Make wrapper with
+            # those specs"): the wrapper for the two AWS console
+            # Feed items from Taylor's screenshot of today (1234
+            # PST) — the MEDIUM projected monthly cost increase
+            # with the same day's CloudShell forecast run, and the
+            # LOW SSM agent polling spike on the 'jasmine'
+            # instance. Signed-in members only, like /funds;
+            # trailing-slash form serves the same page.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(awsfeed_page())
         if path in (BASE + "/guards", BASE + "/guards/"):
             # Python Guards (2026-12-08, Taylor: "Put on training
             # and members"): the guard suite record — memory lock

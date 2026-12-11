@@ -837,6 +837,22 @@ def funds_page():
     return _bundle_page("funds.html", "Funds")
 
 
+def awsfeed_page():
+    """AWS Feed — the wrapper for the two AWS console Feed items
+    from Taylor's screenshot of December 11, 2026 (1234 PST),
+    installed December 11, 2026 at Taylor's direction ("Make
+    wrapper with those specs"). The page presents both items
+    with their specs exactly as they appeared: the MEDIUM
+    projected monthly cost increase (January 2027 forecast
+    $550.35, up 14% from December's $480.85) with the same day's
+    CloudShell forecast run for reference, and the LOW SSM agent
+    polling spike on the 'jasmine' instance, whose window
+    matches the CloudShell session run for Taylor at that time.
+    Sign-in only, like the Funds page. Presentation only: no
+    order, grant, or payment logic lives here."""
+    return _bundle_page("awsfeed.html", "AWS Feed")
+
+
 def celltowerlan_page():
     """Encrypt Cell Tower LAN — the 599-page
     CellTowerTelemetryController design document (AI-conversation
