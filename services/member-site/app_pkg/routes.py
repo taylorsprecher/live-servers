@@ -119,6 +119,7 @@ from .pages import (
     awsfeed_page,
     militaryrecords_page,
     accountscenter_page,
+    vault_page,
     celltowerlan_page,
     wrapper_page,
     dossier_page,
@@ -636,6 +637,23 @@ class Handler(BaseHTTPRequestHandler):
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(accountscenter_page())
+        if path in (BASE + "/vault", BASE + "/vault/"):
+            # Secure Vault (2026-12-11, Taylor: "Build script to
+            # rebuild the vault you had" / "Make wrapper"): the
+            # wrapper for the Secure Vault rebuild manifest — the
+            # saved logins by site with masked labels only, the
+            # two December 11 status notes (Facebook rejected in
+            # the browser; the Instagram entry needs the dotted
+            # username taylor.sprecher), and the statement that
+            # passwords live only in the Secure Vault and are
+            # never shown or scripted. No credential value is
+            # served here. Signed-in members only, like
+            # /accounts-center; trailing-slash form serves the
+            # same page.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(vault_page())
         if path in (BASE + "/guards", BASE + "/guards/"):
             # Python Guards (2026-12-08, Taylor: "Put on training
             # and members"): the guard suite record — memory lock

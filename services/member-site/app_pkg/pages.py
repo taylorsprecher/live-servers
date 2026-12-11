@@ -897,6 +897,27 @@ def accountscenter_page():
     return _bundle_page("accountscenter.html", "Accounts Center")
 
 
+def vault_page():
+    """Secure Vault — the wrapper for the Secure Vault rebuild
+    manifest, installed December 11, 2026 at Taylor's direction
+    ("Build script to rebuild the vault you had" / "Make
+    wrapper" / "The Secure Vault logins (Instagram/Facebook)").
+    The page presents the expected vault logins as a readable
+    manifest: the saved logins by site with the masked labels
+    the vault itself shows, the two December 11, 2026 status
+    notes (Facebook rejected its saved login in the browser —
+    the password needs verifying as current; the Instagram
+    entry's username is the email form and Instagram rejected
+    it — the correct username is the public handle
+    taylor.sprecher, with a dot), and the plain statement that
+    passwords live only in the Secure Vault and are never shown
+    or scripted. NO credential value appears on this page —
+    masked labels and public usernames only. Sign-in only, like
+    the Accounts Center page. Presentation only: no order,
+    grant, or payment logic lives here."""
+    return _bundle_page("vault.html", "Secure Vault")
+
+
 def celltowerlan_page():
     """Encrypt Cell Tower LAN — the 599-page
     CellTowerTelemetryController design document (AI-conversation

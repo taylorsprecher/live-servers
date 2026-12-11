@@ -431,7 +431,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "apps.html"), encoding="utf-8") as fh:
         tiles = fh.read().count('class="app" href')
-    check("apps.html tile count is 68", tiles == 68)
+    check("apps.html tile count is 69", tiles == 69)
     check("apps hub serves the AppSync tile",
           "AppSync" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
@@ -481,6 +481,11 @@ def main():
           "Accounts Center" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
           and "/members/accounts-center" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read())
+    check("apps hub serves the Secure Vault tile",
+          "Secure Vault" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read()
+          and "/members/vault" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read())
     check("apps hub serves the Flex Legal Record tile",
           "Flex Legal Record" in open(
@@ -694,6 +699,31 @@ def main():
         anon_acctcenter = (e.code, e.headers.get("Location", ""))
     check("anon GET /accounts-center redirects to sign-in",
           anon_acctcenter[0] == 303 and anon_acctcenter[1].endswith("/members/"))
+
+    # -- Secure Vault page (2026-12-11 install) --------------
+    status, text = req(alice, "GET", "/vault")
+    check("signed-in GET /vault is 200 with the vault manifest wrapper",
+          status == 200 and "Secure Vault" in text
+          and "Passwords stay in the vault" in text
+          and "never shown on this page, never printed, and never scripted" in text
+          and "Needs attention" in text
+          and "facebook.com" in text
+          and "taylorsprecher@gmail.com" in text
+          and "Facebook rejected this login in the browser" in text
+          and "instagram.com" in text
+          and "taylor.sprecher" in text
+          and "Saved logins on record" in text
+          and "911transedu.net — t***om" in text
+          and "authorize.net — t***r1" in text
+          and "p3tips.com — 8***14" in text
+          and "wisefax.com — t***er@g***.com" in text)
+    try:
+        noredir.open(BASE + "/vault", timeout=10)
+        anon_vault = (None, "")
+    except urllib.error.HTTPError as e:
+        anon_vault = (e.code, e.headers.get("Location", ""))
+    check("anon GET /vault redirects to sign-in",
+          anon_vault[0] == 303 and anon_vault[1].endswith("/members/"))
 
     # -- Apple TV wrapper (wired into the Stream Mic flow) --------------
     status, text = req(alice, "GET", "/appletv")
