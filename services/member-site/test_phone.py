@@ -594,6 +594,11 @@ def main():
           and "SSM agent polling spike" in text
           and "i-04abda08044c43247" in text
           and "3.3.5828.0" in text
+          and "CloudWatch: 0 in alarm, 0 insufficient data" in text
+          and "AWS Health: 0 open issues" in text
+          and "2 other notifications" in text
+          and "$171.86 month-to-date costs" in text
+          and "Home screen, Oregon, December 11, 2026, 1240 PST" in text
           and "9 on top" in text
           and "9 on bottom" in text
           and "Cost forecast — color chart" in text

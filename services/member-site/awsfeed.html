@@ -37,13 +37,14 @@
       <h1>AWS Feed</h1>
       <p class="sub">The two AWS console Feed items from Taylor&rsquo;s screenshot of December 11, 2026 (1234 PST), installed December 11, 2026 at Taylor&rsquo;s direction (&ldquo;Make wrapper with those specs&rdquo;). Layout at Taylor&rsquo;s direction: &ldquo;9on too the sites then 9 on bottom&rdquo; — 9 on top, then the items, then 9 on bottom. The specs below are the items as they appeared; nothing is added or inferred. Signed-in members only.</p>
 
-      <!-- AWS-FEED-DATA:BEGIN — AUTOMATION HOOK: every number on this page lives inside this one marked block (the JSON data script, the 9-on-top chips, the two item cards, the color chart, and the 9-on-bottom chips). The daily refresh job re-runs the forecast and updates ONLY inside these BEGIN/END markers; it must not touch anything outside them. -->
+      <!-- AWS-FEED-DATA:BEGIN — AUTOMATION HOOK: every number on this page lives inside this one marked block (the JSON data script, the 9-on-top chips, the item cards, the color chart, and the 9-on-bottom chips). The daily refresh job re-runs the forecast and updates ONLY inside these BEGIN/END markers; it must not touch anything outside them. -->
       <script type="application/json" id="aws-feed-data">
 {
   "updated": "2026-12-11",
   "app_forecast": {"december": 480.85, "january": 550.35, "january_vs_december": "up 14%"},
   "cloudshell_forecast": {"command": "aws ce get-cost-forecast", "start": "2026-12-11", "end": "2027-02-01", "december": 480.42, "january": 549.68, "total": 1030.10},
-  "ssm_polling_spike": {"severity": "LOW", "instance": "i-04abda08044c43247", "region": "us-west-2", "updates": 10, "window_seconds": 85, "window_utc": "20:32:49-20:33:17", "window_pst": "1232-1233", "date": "2026-12-11", "ssm_agent_version": "3.3.5828.0"}
+  "ssm_polling_spike": {"severity": "LOW", "instance": "i-04abda08044c43247", "region": "us-west-2", "updates": 10, "window_seconds": 85, "window_utc": "20:32:49-20:33:17", "window_pst": "1232-1233", "date": "2026-12-11", "ssm_agent_version": "3.3.5828.0"},
+  "home": {"source": "AWS console app Home screen, Oregon", "date": "2026-12-11", "time_pst": "1240", "cloudwatch": {"in_alarm": 0, "insufficient_data": 0}, "aws_health": {"open_issues_past_7_days": 0, "scheduled_changes": 0, "other_notifications_past_7_days": 2}, "billing_and_cost": {"month_to_date_costs": 171.86}}
 }
       </script>
       <p class="note">Kept current automatically: a daily refresh re-runs the forecast and updates the marked data block on this page.</p>
@@ -93,6 +94,16 @@
         <h2>LOW — SSM agent polling spike on compute instance</h2>
         <p>Instance <code>i-04abda08044c43247</code> (the &lsquo;jasmine&rsquo; instance) in us-west-2 sent 10 UpdateInstanceInformation status updates to Systems Manager in 85 seconds, 20:32:49&ndash;20:33:17 UTC on December 11, 2026 (= 1232&ndash;1233 PST), running SSM agent version 3.3.5828.0.</p>
         <p class="note">The window matches the CloudShell session run for Taylor at that time.</p>
+      </div>
+
+      <div class="card">
+        <h2>Home — CloudWatch, AWS Health, Billing and Cost</h2>
+        <ul>
+          <li>CloudWatch: 0 in alarm, 0 insufficient data.</li>
+          <li>AWS Health: 0 open issues (past 7 days), 0 scheduled changes, 2 other notifications (past 7 days).</li>
+          <li>Billing and Cost: $171.86 month-to-date costs.</li>
+        </ul>
+        <p class="note">Source: AWS console app Home screen, Oregon, December 11, 2026, 1240 PST.</p>
       </div>
 
       <div class="nine" aria-label="Bottom — 9 on bottom">
