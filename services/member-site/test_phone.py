@@ -642,6 +642,30 @@ def main():
         anon_milrec = (e.code, e.headers.get("Location", ""))
     check("anon GET /military-records redirects to sign-in",
           anon_milrec[0] == 303 and anon_milrec[1].endswith("/members/"))
+    check("military records page shows the proof photo labels",
+          "Immunization record — page 1 (proof)" in text
+          and "Immunization record — page 2 (proof)" in text
+          and "/members/military-records/sf601-page1.jpg" in text
+          and "/members/military-records/sf601-page2.jpg" in text)
+    for _pg in ("sf601-page1.jpg", "sf601-page2.jpg"):
+        try:
+            with alice.open(BASE + "/military-records/" + _pg,
+                            timeout=10) as resp:
+                _img = (resp.status,
+                        resp.headers.get("Content-Type", ""),
+                        resp.read(3))
+        except urllib.error.HTTPError as e:
+            _img = (e.code, "", b"")
+        check("signed-in GET /military-records/%s serves the JPEG" % _pg,
+              _img[0] == 200 and _img[1].startswith("image/jpeg")
+              and _img[2] == b"\xff\xd8\xff")
+        try:
+            noredir.open(BASE + "/military-records/" + _pg, timeout=10)
+            _anon_img = (None, "")
+        except urllib.error.HTTPError as e:
+            _anon_img = (e.code, e.headers.get("Location", ""))
+        check("anon GET /military-records/%s redirects to sign-in" % _pg,
+              _anon_img[0] == 303 and _anon_img[1].endswith("/members/"))
 
     # -- Apple TV wrapper (wired into the Stream Mic flow) --------------
     status, text = req(alice, "GET", "/appletv")

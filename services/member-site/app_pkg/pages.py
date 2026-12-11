@@ -873,11 +873,17 @@ def militaryrecords_page():
     status on record (30% combined, $552.47 per month; IBS 30%
     and hemorrhoids 0% service-connected; restless leg
     syndrome, interstitial lung disease/asthma, and
-    anal/perianal fistula not service-connected). Identifiers
-    printed on the record form (SSN, date of birth) stay in the
-    filed photos only and are never reproduced. Sign-in only,
-    like the AWS Feed page. Presentation only: no order, grant,
-    or payment logic lives here."""
+    anal/perianal fistula not service-connected). At Taylor's
+    direction the page also shows the two SF 601 photos
+    themselves as the proof, served only through this page's
+    authenticated image routes — the form carries printed
+    identifiers (SSN, date of birth), so the photos stay on
+    this signed-in member page only and are never posted on
+    the public training site, whose matching section is text
+    and reference only; no identifier value is transcribed
+    into any text. Sign-in only, like the AWS Feed page.
+    Presentation only: no order, grant, or payment logic lives
+    here."""
     return _bundle_page("militaryrecords.html", "Military Records")
 
 

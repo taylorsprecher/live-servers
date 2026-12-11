@@ -596,6 +596,30 @@ class Handler(BaseHTTPRequestHandler):
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(militaryrecords_page())
+        # SF 601 proof photos (2026-12-11, Taylor's decision:
+        # show the two immunization record photos on the member
+        # page only, as the proof). Sign-in only, exactly like
+        # the page itself — anonymous requests get the sign-in
+        # redirect, never the image bytes. The photos are NOT on
+        # the public training site: the form carries printed
+        # identifiers (SSN, date of birth).
+        _sf601_files = {
+            "sf601-page1.jpg": "militaryrecords-sf601-page1.jpg",
+            "sf601-page2.jpg": "militaryrecords-sf601-page2.jpg",
+        }
+        if path.startswith(BASE + "/military-records/"):
+            _sf601_name = path[len(BASE + "/military-records/"):]
+            if _sf601_name in _sf601_files:
+                member, _ = self.current_member()
+                if not member:
+                    return self.redirect(BASE + "/")
+                return self.stream_file(
+                    os.path.join(
+                        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        _sf601_files[_sf601_name],
+                    ),
+                    "image/jpeg",
+                )
         if path in (BASE + "/guards", BASE + "/guards/"):
             # Python Guards (2026-12-08, Taylor: "Put on training
             # and members"): the guard suite record — memory lock
