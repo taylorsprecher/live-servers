@@ -113,6 +113,7 @@ from .pages import (
     awsapi_page,
     fraud_page,
     melissa_page,
+    dochub_page,
     celltowerlan_page,
     wrapper_page,
     dossier_page,
@@ -539,6 +540,19 @@ class Handler(BaseHTTPRequestHandler):
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(melissa_page())
+        if path in (BASE + "/dochub", BASE + "/dochub/"):
+            # Protocols — DocHub (2026-12-11, Taylor: "Wrap around
+            # protocol link at Dochub and add all comments"): the
+            # wrapper for the Metro Regional EMS Consortium 2026
+            # Patient Treatment Protocols on Clackamas County
+            # DocHub, carrying all of Taylor's comments on record
+            # about the document, verbatim and dated. Signed-in
+            # members only, like /melissa; trailing-slash form
+            # serves the same page.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(dochub_page())
         if path in (BASE + "/guards", BASE + "/guards/"):
             # Python Guards (2026-12-08, Taylor: "Put on training
             # and members"): the guard suite record — memory lock

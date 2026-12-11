@@ -431,7 +431,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "apps.html"), encoding="utf-8") as fh:
         tiles = fh.read().count('class="app" href')
-    check("apps.html tile count is 63", tiles == 63)
+    check("apps.html tile count is 64", tiles == 64)
     check("apps hub serves the AppSync tile",
           "AppSync" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
@@ -456,6 +456,11 @@ def main():
           "Melissa Morgan Protection" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
           and "/members/melissa" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read())
+    check("apps hub serves the Protocols — DocHub tile",
+          "Protocols — DocHub" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read()
+          and "/members/dochub" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read())
     check("apps hub serves the Flex Legal Record tile",
           "Flex Legal Record" in open(
@@ -531,6 +536,23 @@ def main():
         anon_melissa = (e.code, e.headers.get("Location", ""))
     check("anon GET /melissa redirects to sign-in",
           anon_melissa[0] == 303 and anon_melissa[1].endswith("/members/"))
+
+    # -- Protocols — DocHub page (2026-12-11 install) ------------
+    status, text = req(alice, "GET", "/dochub")
+    check("signed-in GET /dochub is 200 with the protocols wrapper",
+          status == 200 and "Protocols — DocHub" in text
+          and "Metro Regional EMS Consortium" in text
+          and "dochub.clackamas.us" in text
+          and "Acute Coronary Syndrome" in text
+          and "Ritu Sahni" in text
+          and "January 6 2020" in text)
+    try:
+        noredir.open(BASE + "/dochub", timeout=10)
+        anon_dochub = (None, "")
+    except urllib.error.HTTPError as e:
+        anon_dochub = (e.code, e.headers.get("Location", ""))
+    check("anon GET /dochub redirects to sign-in",
+          anon_dochub[0] == 303 and anon_dochub[1].endswith("/members/"))
 
     # -- Apple TV wrapper (wired into the Stream Mic flow) --------------
     status, text = req(alice, "GET", "/appletv")

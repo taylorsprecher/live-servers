@@ -804,6 +804,22 @@ def melissa_page():
     return _bundle_page("melissa.html", "Melissa Morgan Protection")
 
 
+def dochub_page():
+    """Protocols — DocHub — the wrapper for the Metro Regional EMS
+    Consortium 2026 Patient Treatment Protocols document on
+    Clackamas County DocHub, installed December 11, 2026 at
+    Taylor's direction ("Wrap around protocol link at Dochub and
+    add all comments"). The page wraps the DocHub link and carries
+    every comment of Taylor's on record about the document,
+    verbatim and dated — his recorded statements, unverified,
+    presented exactly as recorded, nothing expanded or added —
+    plus the neutral checked-facts note from the November 30, 2026
+    check of the document text. Sign-in only, like the Fraud
+    Tracker page. Presentation only: no order, grant, or payment
+    logic lives here."""
+    return _bundle_page("dochub.html", "Protocols — DocHub")
+
+
 def celltowerlan_page():
     """Encrypt Cell Tower LAN — the 599-page
     CellTowerTelemetryController design document (AI-conversation
