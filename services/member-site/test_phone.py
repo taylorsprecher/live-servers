@@ -431,7 +431,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "apps.html"), encoding="utf-8") as fh:
         tiles = fh.read().count('class="app" href')
-    check("apps.html tile count is 61", tiles == 61)
+    check("apps.html tile count is 62", tiles == 62)
     check("apps hub serves the AppSync tile",
           "AppSync" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
@@ -446,6 +446,11 @@ def main():
           "Payments" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
           and "/members/payments" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read())
+    check("apps hub serves the Fraud Tracker tile",
+          "Fraud Tracker" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read()
+          and "/members/fraud" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read())
     check("apps hub serves the Flex Legal Record tile",
           "Flex Legal Record" in open(
@@ -488,6 +493,22 @@ def main():
         anon_guards = (e.code, e.headers.get("Location", ""))
     check("anon GET /guards redirects to sign-in",
           anon_guards[0] == 303 and anon_guards[1].endswith("/members/"))
+
+    # -- Fraud Tracker page (2026-12-11 install) -----------------
+    status, text = req(alice, "GET", "/fraud")
+    check("signed-in GET /fraud is 200 with the tracker log",
+          status == 200 and "Fraud Tracker" in text
+          and "Jasper Sprecher" in text
+          and "81936576073" in text
+          and "002893763" in text
+          and "Mark for immediate fraud" in text)
+    try:
+        noredir.open(BASE + "/fraud", timeout=10)
+        anon_fraud = (None, "")
+    except urllib.error.HTTPError as e:
+        anon_fraud = (e.code, e.headers.get("Location", ""))
+    check("anon GET /fraud redirects to sign-in",
+          anon_fraud[0] == 303 and anon_fraud[1].endswith("/members/"))
 
     # -- Apple TV wrapper (wired into the Stream Mic flow) --------------
     status, text = req(alice, "GET", "/appletv")

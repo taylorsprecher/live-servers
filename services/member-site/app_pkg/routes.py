@@ -111,6 +111,7 @@ from .pages import (
     secure_checkout_page,
     payments_page,
     awsapi_page,
+    fraud_page,
     celltowerlan_page,
     wrapper_page,
     dossier_page,
@@ -513,6 +514,18 @@ class Handler(BaseHTTPRequestHandler):
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(awsapi_page())
+        if path in (BASE + "/fraud", BASE + "/fraud/"):
+            # Fraud Tracker (2026-12-11, Taylor: "Make wrapper to
+            # track fraud"): Taylor's fraud tracking log for his
+            # address and business, opened Dec 9, 2026. Entries are
+            # his recorded statements and directions, verbatim and
+            # unverified, presented as the log presents them.
+            # Signed-in members only, like /aws-api; trailing-slash
+            # form serves the same page.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(fraud_page())
         if path in (BASE + "/guards", BASE + "/guards/"):
             # Python Guards (2026-12-08, Taylor: "Put on training
             # and members"): the guard suite record — memory lock

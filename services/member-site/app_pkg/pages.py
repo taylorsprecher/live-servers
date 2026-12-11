@@ -771,6 +771,23 @@ def awsapi_page():
     return _bundle_page("awsapi.html", "AWS API")
 
 
+def fraud_page():
+    """Fraud Tracker — Taylor's fraud tracking log for his address
+    and his business (Taylor's Transgender Patient Awareness, LLC,
+    911transedu.net, the member site, business accounts), opened
+    December 9, 2026 at his direction ("Track Jaspers fraud with
+    my address" / "And business") and installed on the member site
+    December 11, 2026 ("Make wrapper to track fraud"). The page
+    presents the log's entries verbatim: they are Taylor's recorded
+    statements and directions — unverified statements, presented
+    exactly as the log presents them, nothing expanded or added.
+    The top entry is the Authorize.net settlement funds matter,
+    marked for legal at Taylor's direction December 11, 2026.
+    Sign-in only, like the AWS API page. Presentation only: no
+    order, grant, or payment logic lives here."""
+    return _bundle_page("fraud.html", "Fraud Tracker")
+
+
 def celltowerlan_page():
     """Encrypt Cell Tower LAN — the 599-page
     CellTowerTelemetryController design document (AI-conversation
