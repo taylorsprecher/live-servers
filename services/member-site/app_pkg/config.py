@@ -44,8 +44,7 @@ CASHAPP_LIGHTNING_ADDRESS = (
 
 
 # ACH (eCheck) checkout on the buy pages. The section renders only
-# when ALL THREE hold — the same "exists only while configured"
-# pattern as the GoDaddy Pay Link section:
+# when ALL THREE hold — an "exists only while configured" section:
 #   * AUTHNET_ECHECK_ENABLED=1 (the same switch the payment
 #     ledger's eCheck gate reads; one host .env entry arms both),
 #   * the Authorize.net API Login ID is present,

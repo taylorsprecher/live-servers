@@ -20,7 +20,10 @@ real app up on an ephemeral port against a throwaway SQLite DB
     the grant still gets 403;
   * the /members/prototypes showcase page still serves;
   * a non-owner's Member Desk shows the microsite link for
-    prototypes and no order form for it.
+    prototypes and no order form for it;
+  * the GoDaddy Pay Link rail is not offered on any buy page or
+    on the payments wrapper, even with a link saved in settings
+    (Taylor, 2026-12-11).
 """
 
 import http.cookiejar
@@ -42,7 +45,7 @@ os.environ["UPLOADS_DIR"] = os.path.join(_TMP, "uploads")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from app_pkg.catalog import PROTOTYPES_MICROSITE_URL  # noqa: E402
 from app_pkg.routes import Handler  # noqa: E402
-from app_pkg.store import _db, init_db, member_access  # noqa: E402
+from app_pkg.store import _db, _set_setting, init_db, member_access  # noqa: E402
 
 init_db()
 _SERVER = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -144,6 +147,23 @@ def main():
     status, packet_page = text(anon, "GET", "/buy/packet")
     check("GET /buy/packet still renders its buy page",
           status == 200 and "EMS Training Packet" in packet_page)
+
+    # -- the GoDaddy Pay Link rail is gone from the buy pages ----
+    # (Taylor, 2026-12-11: "Delete the GoDaddy Pay Link rail from
+    # the buy pages" — the site runs on its built-in options.)
+    # Even with a link still saved in settings, no buy page offers
+    # it and no GoDaddy order form renders; the other rails stay.
+    _set_setting("godaddy_link_packet", "https://pay.example.invalid/x")
+    status, packet_page = text(anon, "GET", "/buy/packet")
+    check("buy page offers no GoDaddy Pay Link even when one is saved",
+          status == 200 and "GoDaddy" not in packet_page
+          and "/godaddy/order" not in packet_page)
+    check("buy page still shows the built-in rails",
+          "Cash App" in packet_page and "Bitcoin" in packet_page)
+    status, payments_page = text(anon, "GET", "/payments")
+    check("payments wrapper lists no GoDaddy rail",
+          status == 200 and "GoDaddy" not in payments_page)
+    _set_setting("godaddy_link_packet", "")
 
     # -- accounts ---------------------------------------------------
     owner, buyer = client(), client()

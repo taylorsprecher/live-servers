@@ -38,7 +38,6 @@ from .store import (
     _db,
     _lock,
     all_member_uploads,
-    any_godaddy_link,
     AUTO_PROCESSED_BY,
     BLOCK_AUTO_CRITERIA,
     block_submissions,
@@ -164,21 +163,16 @@ accessories</td></tr>
 
 def home_page(message="", ok=False):
     msg = f'<p class="msg{" ok" if ok else ""}">{esc(message)}</p>' if message else ""
-    if any_godaddy_link():
-        pay_note = (
-            "Or pay by credit or debit card through the GoDaddy Pay "
-            "Link on each product's buy page — access opens when "
-            "that payment is confirmed. "
-            "You can also pay with Bitcoin inside Cash App — each "
-            "course's buy page shows the Bitcoin amount to send."
-        )
-    else:
-        pay_note = (
-            "Or pay with Bitcoin inside Cash App — each course's buy "
-            "page shows the exact Bitcoin amount to send to the same "
-            "cashtag, with the same email note; access opens when "
-            "the payment is confirmed."
-        )
+    # The GoDaddy Pay Link rail was removed from the buy pages
+    # (Taylor, 2026-12-11: "Delete the GoDaddy Pay Link rail from
+    # the buy pages" — the site runs on its built-in payment
+    # options: on-site card, ACH, Cash App, Bitcoin/Lightning).
+    pay_note = (
+        "Or pay with Bitcoin inside Cash App — each course's buy "
+        "page shows the exact Bitcoin amount to send to the same "
+        "cashtag, with the same email note; access opens when "
+        "the payment is confirmed."
+    )
     body = f"""
 <h1>Training Site — Member Sign-In</h1>
 <p class="small">Taylor's Transgender Patient Awareness, LLC · 911transedu.net</p>
@@ -210,20 +204,11 @@ when that payment is confirmed.
 
 
 def preview_page():
-    if any_godaddy_link():
-        card_line = (
-            "Card payment is live on each product's buy page — pay "
-            "by card right on this site and access opens the moment "
-            "the payment is approved. A GoDaddy Pay Link is also on "
-            "each buy page; orders on it open access once the "
-            "payment is confirmed."
-        )
-    else:
-        card_line = (
-            "Card payment is live on each product's buy page — pay "
-            "by card right on this site and access opens the moment "
-            "the payment is approved."
-        )
+    card_line = (
+        "Card payment is live on each product's buy page — pay "
+        "by card right on this site and access opens the moment "
+        "the payment is approved."
+    )
     body = f"""
 <h1>Course Preview</h1>
 <p class="small">Taylor's Transgender Patient Awareness, LLC</p>
@@ -387,9 +372,8 @@ def apps_page(member=None):
     file so the markup stays out of the code; the Dockerfile copies
     it into the image next to app.py. The ACCOUNT-CARD marker in the
     markup is replaced with the visitor's account/profile card, and
-    the PAY-NOTE marker with the payment note for the card state in
-    force: when the owner has saved a GoDaddy Pay Link, the note
-    points buyers at it; otherwise it says Cash App works today."""
+    the PAY-NOTE marker with the payment note (card payment is live
+    on each buy page)."""
     try:
         with open(
             os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "apps.html"),
@@ -401,20 +385,11 @@ def apps_page(member=None):
             "<h1>Apps hub unavailable</h1>"
             "<p>The apps page is missing on the server.</p>"
         )
-    if any_godaddy_link():
-        pay_note = (
-            "Card payment is live on each product's buy page — pay "
-            "by card right on this site and access opens at "
-            "approval. A GoDaddy Pay Link is also on each buy "
-            "page; orders on it open access once the payment is "
-            "confirmed."
-        )
-    else:
-        pay_note = (
-            "Card payment is live on each product's buy page — pay "
-            "by card right on this site and access opens at "
-            "approval."
-        )
+    pay_note = (
+        "Card payment is live on each product's buy page — pay "
+        "by card right on this site and access opens at "
+        "approval."
+    )
     return page.replace(
         "<!-- ACCOUNT-CARD -->", apps_account_card(member)
     ).replace("<!-- PAY-NOTE -->", pay_note).replace(
@@ -1384,8 +1359,8 @@ def blocks_page():
 def _ach_section(course, member, amount, addon=None):
     """ACH (eCheck) section for the buy page — "" unless the
     checkout is configured (config.ACH_CHECKOUT_READY: the eCheck
-    switch plus the Accept.js identifiers), the same
-    exists-only-while-configured pattern as the GoDaddy section.
+    switch plus the Accept.js identifiers) — an
+    exists-only-while-configured section.
 
     addon (the Phonolium add-on, Taylor, 2026-12-11): when the
     buy page offers the add-on checkbox, the section's amounts
@@ -1803,7 +1778,7 @@ def buy_page(course, member=None, message="", ok=False):
     guidance (the buyer's account email). Payment enforcement
     (Taylor, 2026-12-01): the on-site card payment is LIVE and
     the standing way to pay — card/ACH access opens at approval;
-    manual-rail orders (Cash App / Bitcoin / GoDaddy) record as
+    manual-rail orders (Cash App / Bitcoin) record as
     awaiting payment and open access only at confirmed payment.
     This supersedes the 2026-11-30 automatic processing for the
     manual rails.
@@ -1818,8 +1793,8 @@ def buy_page(course, member=None, message="", ok=False):
     when the payment is confirmed, exactly like Cash App and Bitcoin;
     no order or grant logic changes.
     Card subscriptions (card, Apple Pay, Google Pay, ACH) run on
-    this page presents the manual rails — Cash App, Bitcoin inside Cash App, and a
-    GoDaddy Pay Link when the owner has saved one. Signed-in
+    this page presents the manual rails — Cash App and Bitcoin inside Cash App (the
+    GoDaddy Pay Link rail was removed 2026-12-11). Signed-in
     members get the order buttons on this page; everyone else
     gets the sign-in/create-account step first (their account
     email is the identity the payment note must carry)."""
@@ -1984,69 +1959,13 @@ diagnostic guide, and the quick reference card.</li>
 Package page</a> for the summary.</p>"""
     else:
         intro = ""
-    # Card via GoDaddy Pay Link (Taylor, 2026-11-15: "Use GoDaddy
-    # Pay Links for cards"). The section exists only while the
-    # owner has saved a link for this product on the owner Pay
-    # Links page — the buy page is built around the link. The
-    # buyer pays on GoDaddy's page and records the order here;
-    # the order records as awaiting payment and access opens at
-    # confirmed payment (enforcement, 2026-12-01): the Cash App
-    # flow, on a card rail. Pay Links are
-    # one-time payments, so the cadence price is paid per period
-    # and does not auto-renew — the copy says so.
-    godaddy_section = ""
-    gd_link = godaddy_link(course["key"])
-    if gd_link and (
-        member is None or course["key"] not in member_access(member["id"])
-    ):
-        if member is not None:
-            with _lock:
-                gd_pending = _db.execute(
-                    "SELECT * FROM manual_orders WHERE member_id = ? AND "
-                    "course_key = ? AND method = 'godaddy' AND "
-                    "status = 'pending' ORDER BY created_at",
-                    (member["id"], course["key"]),
-                ).fetchall()
-            if gd_pending:
-                o = gd_pending[-1]
-                gd_action = (
-                    f'<p>Your card order #{o["id"]} is recorded and '
-                    "awaiting payment. Access opens when the payment "
-                    "is confirmed.</p>"
-                )
-            else:
-                gd_action = (
-                    f'<form method="post" action="{BASE}/godaddy/order">'
-                    f'<input type="hidden" name="course_key" value="{course["key"]}">'
-                    f'<button class="secondary" type="submit">Record my '
-                    f"card order — {amount}</button></form>"
-                    '<p class="small">Recording the order reserves '
-                    "it — your access opens when the payment is "
-                    "confirmed. For instant access, pay by card on "
-                    "this site above.</p>"
-                )
-            gd_body = (
-                f"<p>Pay {amount} by credit or debit card on GoDaddy's "
-                "secure pay page. Use the same email as your account "
-                "here so the payment can be matched. This is a "
-                f"one-time card payment for the current period "
-                f"({esc(course['cadence'])}); it does not auto-renew.</p>"
-                f'<p><a class="btn" href="{esc(gd_link)}" '
-                f'target="_blank" rel="noopener">Pay by card — '
-                f"{amount}</a></p>"
-                f"{gd_action}"
-            )
-        else:
-            gd_body = (
-                '<p class="small">You can also pay by credit or debit '
-                "card through this product's GoDaddy Pay Link once "
-                "you sign in — your account comes first, because your "
-                "account email is how the payment is matched.</p>"
-            )
-        godaddy_section = (
-            '<div class="card"><h2>Or pay by card — GoDaddy Pay '
-            f"Link</h2>{gd_body}</div>"
-        )
+    # The GoDaddy Pay Link section that used to sit here was
+    # removed (Taylor, 2026-12-11: "Delete the GoDaddy Pay Link
+    # rail from the buy pages" — the site runs on its built-in
+    # payment options: on-site card, ACH, Cash App, Bitcoin and
+    # Lightning). Past GoDaddy orders stay on the record: the
+    # roster/desk labels and the /godaddy/order recording route
+    # are untouched, only the buyer-facing offering is gone.
     # Bitcoin alongside Cash App cash (Taylor, 2026-11-12: "Offer
     # bitcoin alongside"): paid INSIDE Cash App to the cashtag — Cash
     # App shows Taylor no on-chain deposit address ("There isn't
@@ -2294,7 +2213,7 @@ only — access unlocks here on this site.</p>
 <p><strong>Pay by card right here on this page — it is live and it
 is the standing way to pay.</strong> Your card payment is processed
 on this site and your access opens the moment it is approved. Cash
-App, Bitcoin, and GoDaddy orders are still recorded, but they open
+App and Bitcoin orders are still recorded, but they open
 access only once the payment itself is confirmed — recording an
 order alone no longer opens anything.</p>
 </div>
@@ -2320,7 +2239,6 @@ card payment is live.</li>
 </ol>
 {action}
 </div>
-{godaddy_section}
 {btc_section}
 {lightning_section}
 <p><a class="btn secondary" href="{BASE}/preview">Preview the courses</a>
@@ -2979,7 +2897,7 @@ member. Only you can see other members' uploads.</p>
 <ul>
 <li>your on-site card or bank account (ACH) payment is approved —
 card payment is live and is the standing way to pay, or</li>
-<li>your Cash App, Bitcoin, or GoDaddy Pay Link payment is
+<li>your Cash App or Bitcoin payment is
 confirmed: record the order, send the payment with your account
 email in the note, and access opens when the payment is
 confirmed — recording alone opens nothing, or</li>

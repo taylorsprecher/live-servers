@@ -19,14 +19,14 @@ on our own site — buyers pay through members.911transedu.net"):
     2026-11-12 that Cash App shows none ("There isn't one"), so
     Bitcoin is received through Cash App's own Bitcoin send to the
     cashtag and no address is ever displayed.
-  * GoDaddy Pay Links (the card rail, Taylor 2026-11-15: "Use
-    GoDaddy Pay Links for cards"): per-product links saved by the
-    owner in the settings table (godaddy_link_<course>) render a
-    Pay by card section on each buy page; the buyer records the
-    order on the site (method 'godaddy') and the owner's roster
-    confirmation unlocks, like Cash App. Pay Links are one-time
-    payments — the cadence price is paid per period, no
-    auto-renewal.
+  * GoDaddy Pay Links (the former card rail, Taylor 2026-11-15:
+    "Use GoDaddy Pay Links for cards"): REMOVED from the buy
+    pages 2026-12-11 (Taylor: "Delete the GoDaddy Pay Link rail
+    from the buy pages" — the site runs on its built-in payment
+    options: on-site card, ACH, Cash App, Bitcoin/Lightning).
+    The recording side stays: past 'godaddy' orders remain on
+    the record with their roster/desk labels, and the owner Pay
+    Links settings page is unchanged.
   * Recurring subscriptions are NOT currently offered: a
     Braintree service briefly stood at /subs/ and was removed the
     same day (2026-11-15) when Taylor ruled PayPal out ("PayPal
