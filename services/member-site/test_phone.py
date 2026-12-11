@@ -595,7 +595,11 @@ def main():
           and "i-04abda08044c43247" in text
           and "3.3.5828.0" in text
           and "9 on top" in text
-          and "9 on bottom" in text)
+          and "9 on bottom" in text
+          and "Cost forecast — color chart" in text
+          and "AWS-FEED-DATA:BEGIN" in text
+          and "AWS-FEED-DATA:END" in text
+          and 'id="aws-feed-data"' in text)
     try:
         noredir.open(BASE + "/aws-feed", timeout=10)
         anon_awsfeed = (None, "")

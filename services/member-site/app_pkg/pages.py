@@ -848,8 +848,15 @@ def awsfeed_page():
     CloudShell forecast run for reference, and the LOW SSM agent
     polling spike on the 'jasmine' instance, whose window
     matches the CloudShell session run for Taylor at that time.
-    Sign-in only, like the Funds page. Presentation only: no
-    order, grant, or payment logic lives here."""
+    At Taylor's direction the page also carries color graphs (a
+    bar chart of the cost forecast, app figures vs the CloudShell
+    run, labeled by source) and is kept current automatically:
+    every number on the page lives in one marked data block in
+    awsfeed.html (AWS-FEED-DATA:BEGIN/END, with a JSON data
+    script, id="aws-feed-data") that a daily refresh job updates
+    without touching the rest of the page. Sign-in only, like
+    the Funds page. Presentation only: no order, grant, or
+    payment logic lives here."""
     return _bundle_page("awsfeed.html", "AWS Feed")
 
 
