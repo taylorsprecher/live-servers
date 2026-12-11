@@ -15,6 +15,12 @@ name: Revoke VPN peers
 
 on:
   workflow_dispatch:
+    inputs:
+      keep_peers:
+        description: "Space-separated peer names to KEEP (all other peers are revoked). Default 'taylor' preserves the original 2026-11-18 behavior. The 2026-12-11 run used 'taylor phone2' to revoke only phone3 (Jasper) while leaving phone2 (Eva) untouched; PEERS in docker-compose.yml must match this list."
+        required: false
+        default: "taylor"
+        type: string
 
 jobs:
   revoke-vpn-peers:
@@ -46,7 +52,7 @@ jobs:
             -e "ssh -i ~/.ssh/id_deploy" \
             ./ "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/live-servers/"
 
-      - name: Revoke all VPN peers except taylor on host
+      - name: Revoke all VPN peers except the keep-list on host
         run: |
           ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
-            'bash /home/deploy/live-servers/ops/revoke-vpn-peers.sh'
+            'bash /home/deploy/live-servers/ops/revoke-vpn-peers.sh ${{ inputs.keep_peers }}'

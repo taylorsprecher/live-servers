@@ -77,6 +77,18 @@ docker-compose.yml, redeploy the vpn service so the image
 regenerates its config, then export the new config through the
 encrypted path above and deliver it to the phone.
 
+## Revocation (2026-12-11) — phone3 (Jasper) only
+
+After the 2026-11-18 revocation, phone2 (Eva, new key) and phone3
+(Jasper) had been restored as peers (`PEERS: taylor,phone2,phone3`).
+On 2026-12-11 Taylor directed that Jasper's access be cut
+everywhere. phone3 was revoked with the same tool, run with the
+keep-list `taylor phone2` (the workflow's `keep_peers` input), and
+`PEERS` in docker-compose.yml was set to `taylor,phone2` in the
+same change so the image cannot regenerate phone3. phone2 (Eva)
+was not touched. End state: peers `taylor` (10.8.0.2) and `phone2`
+(10.8.0.3) only.
+
 ## Deploy / verify
 
 - Deploy: the **Deploy VPN service** workflow (rsync + 

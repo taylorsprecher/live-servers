@@ -1,0 +1,37 @@
+name: Inspect Jasper access in member DB (read-only)
+
+# Read-only, manually dispatched. Searches the live member-site DB
+# for any account or record tied to Jasper Sprecher, at Taylor's
+# 2026-12-11 direction to cut Jasper's access everywhere — this is
+# the fact-finding step before any disable. Runs
+# ops/inspect-jasper-access.py inside the live-members container
+# (opened read-only; only matching rows are printed). Data-only:
+# no service is rebuilt, restarted, or redeployed.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect-jasper-access:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Copy inspect scripts to host
+        run: |
+          scp -i ~/.ssh/id_deploy ops/inspect-jasper-access.py ops/inspect-jasper-access.sh \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/"
+
+      - name: Run read-only inspection in the members container
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/inspect-jasper-access.sh'
