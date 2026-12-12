@@ -791,7 +791,7 @@ def main():
     # attack-watch-data JSON (the same block the refresh writes)
     # and assert the page renders exactly the values it carries.
     _aw_match = re.search(
-        r'id=\"attack-watch-data\">\\s*(\\{.*?\\})\\s*</script>', text, re.S)
+        r'id="attack-watch-data">\s*(\{.*?\})\s*</script>', text, re.S)
     try:
         _aw = json.loads(_aw_match.group(1)) if _aw_match else {}
     except ValueError:
