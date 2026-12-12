@@ -121,6 +121,7 @@ from .pages import (
     accountscenter_page,
     vault_page,
     ziltbphone_page,
+    airecosystem_page,
     celltowerlan_page,
     wrapper_page,
     dossier_page,
@@ -672,6 +673,50 @@ class Handler(BaseHTTPRequestHandler):
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(ziltbphone_page())
+        if path in (BASE + "/air-ecosystem", BASE + "/air-ecosystem/"):
+            # Apple Air Ecosystem (2026-12-11, Taylor: "Make
+            # microsite"): the microsite index for Taylor's
+            # Apple Air ecosystem — the concept/design statement
+            # (the Air products are Taylor's designs, not
+            # manufactured products) and links to the four
+            # interactive prototypes below. Signed-in members
+            # only, like /ziltb-phone; trailing-slash form
+            # serves the same page.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(airecosystem_page())
+        # Apple Air Ecosystem prototypes (2026-12-11, Taylor:
+        # "Make microsite"): the four interactive prototype
+        # HTML files Taylor uploaded December 11, 2026, copied
+        # into airecosystem/ beside app.py and served
+        # byte-identical inline (stream_asset, text/html) —
+        # the same mechanism as the /prototypes/<slug> files —
+        # so each opens full-page and runs in the browser.
+        # Signed-in members only, like the microsite index;
+        # an unknown slug is a 404.
+        _air_files = {
+            "showcase": "showcase.html",
+            "watch": "watch.html",
+            "tv-47": "tv47.html",
+            "tv": "tv.html",
+        }
+        if path.startswith(BASE + "/air-ecosystem/"):
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            _air_slug = path[len(BASE + "/air-ecosystem/"):]
+            if _air_slug in _air_files:
+                _air_path = os.path.join(
+                    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                    "airecosystem",
+                    _air_files[_air_slug],
+                )
+                if os.path.isfile(_air_path):
+                    return self.stream_asset(
+                        _air_path, "text/html; charset=utf-8"
+                    )
+            return self.send_html("<h1>Not found</h1>", status=404)
         if path in (BASE + "/guards", BASE + "/guards/"):
             # Python Guards (2026-12-08, Taylor: "Put on training
             # and members"): the guard suite record — memory lock

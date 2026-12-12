@@ -431,7 +431,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "apps.html"), encoding="utf-8") as fh:
         tiles = fh.read().count('class="app" href')
-    check("apps.html tile count is 70", tiles == 70)
+    check("apps.html tile count is 71", tiles == 71)
     check("apps hub serves the AppSync tile",
           "AppSync" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
@@ -491,6 +491,11 @@ def main():
           "1ZilTB Phone &amp; Air iOS" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
           and "/members/ziltb-phone" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read())
+    check("apps hub serves the Apple Air Ecosystem tile",
+          "Apple Air Ecosystem" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read()
+          and "/members/air-ecosystem" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read())
     check("apps hub serves the Flex Legal Record tile",
           "Flex Legal Record" in open(
@@ -750,6 +755,41 @@ def main():
         anon_ziltb = (e.code, e.headers.get("Location", ""))
     check("anon GET /ziltb-phone redirects to sign-in",
           anon_ziltb[0] == 303 and anon_ziltb[1].endswith("/members/"))
+
+    # -- Apple Air Ecosystem microsite (2026-12-11 install) ------------
+    status, text = req(alice, "GET", "/air-ecosystem")
+    check("signed-in GET /air-ecosystem is 200 with the microsite index",
+          status == 200 and "Apple Air Ecosystem" in text
+          and "not manufactured products" in text
+          and "/members/air-ecosystem/showcase" in text
+          and "/members/air-ecosystem/watch" in text
+          and "/members/air-ecosystem/tv-47" in text
+          and "/members/air-ecosystem/tv" in text)
+    try:
+        noredir.open(BASE + "/air-ecosystem", timeout=10)
+        anon_air = (None, "")
+    except urllib.error.HTTPError as e:
+        anon_air = (e.code, e.headers.get("Location", ""))
+    check("anon GET /air-ecosystem redirects to sign-in",
+          anon_air[0] == 303 and anon_air[1].endswith("/members/"))
+    for slug, marker in (
+            ("showcase", "Apple Air Ecosystem - Interactive Showcase"),
+            ("watch", "Apple Air Watch - Interactive Prototype Showcase"),
+            ("tv-47", "Apple Air TV 47"),
+            ("tv", "Spatial Cinema")):
+        status, text = req(alice, "GET", "/air-ecosystem/" + slug)
+        check(f"signed-in GET /air-ecosystem/{slug} is 200 with the prototype",
+              status == 200 and marker in text)
+        try:
+            noredir.open(BASE + "/air-ecosystem/" + slug, timeout=10)
+            anon_sub = (None, "")
+        except urllib.error.HTTPError as e:
+            anon_sub = (e.code, e.headers.get("Location", ""))
+        check(f"anon GET /air-ecosystem/{slug} redirects to sign-in",
+              anon_sub[0] == 303 and anon_sub[1].endswith("/members/"))
+    status, text = req(alice, "GET", "/air-ecosystem/nope")
+    check("signed-in GET /air-ecosystem/nope is 404",
+          status == 404)
 
     # -- Apple TV wrapper (wired into the Stream Mic flow) --------------
     status, text = req(alice, "GET", "/appletv")

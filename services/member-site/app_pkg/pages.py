@@ -942,6 +942,27 @@ def ziltbphone_page():
     return _bundle_page("ziltbphone.html", "1ZilTB Phone & Air iOS")
 
 
+def airecosystem_page():
+    """Apple Air Ecosystem — the microsite for Taylor's Apple
+    Air ecosystem, installed December 11, 2026 at Taylor's
+    direction ("Make microsite"). The page presents the
+    ecosystem and links four interactive prototype HTML files
+    Taylor uploaded December 11, 2026 — the Ecosystem Showcase,
+    the Air Watch prototype, the Air TV 47-inch prototype, and
+    the Air TV prototype — each served byte-identical and
+    sign-in only from airecosystem/ beside app.py by the
+    /air-ecosystem/<slug> routes in routes.py, so a signed-in
+    member can open each prototype full-page. The page carries
+    the standing statement that the Air products are Taylor's
+    concept and design material, not manufactured products.
+    The same four files also appear in the Apple Air
+    Prototypes set published November 29, 2026; this microsite
+    is their ecosystem home. Sign-in only, like the 1ZilTB
+    Phone page. Presentation only: no order, grant, or payment
+    logic lives here."""
+    return _bundle_page("airecosystem.html", "Apple Air Ecosystem")
+
+
 def celltowerlan_page():
     """Encrypt Cell Tower LAN — the 599-page
     CellTowerTelemetryController design document (AI-conversation
