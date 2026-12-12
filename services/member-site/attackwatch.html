@@ -50,6 +50,26 @@
       </div>
 
       <div class="card">
+      <!-- ATTACK-WATCH-DATA:BEGIN — AUTOMATION HOOK: every figure in this card lives inside this one marked block (the JSON data script, the headline table, the new-activity list, and the caption). The daily fleet attacks graph rebuild refreshes ONLY inside these BEGIN/END markers via ~/workspace/tools/attack_watch_refresh/refresh_attack_watch.py, fed by ~/workspace/tools/fleet_attacks_graph/attack_watch_data.json; it must not touch anything outside them. -->
+        <script type="application/json" id="attack-watch-data">
+{
+  "caption": "Fleet Attacks — On Record. 4,805 requests from 823 IPs against the 911transedu.net fleet; 81.8% returned 404. New today: NemesIIS ASP.NET sweep (250 probes, all 404), a 33-IP cluster hunting config/secret files, BoaForm up to 248 (all 308). No probe succeeded. — Taylor Sprecher, Taylor's Transgender Patient Awareness, LLC",
+  "date_label": "December 12, 2026",
+  "ips": 823,
+  "new_activity": [
+    "<strong>NemesIIS sweep</strong> — one source (188.166.115.134) sent 250 ASP.NET marker probes (new prefixes /owa/, /RDWeb/, /citrix/storeweb/, /microsoft-server-activesync/), December 12, 0735–0739 UTC. All 404.",
+    "<strong>82.118.29.* cluster</strong> — 33 new IPs sent 56 config/secret-file probes: 55 returned 404, 1 returned 308.",
+    "<strong>BoaForm</strong> — up to 248 requests, all 308, from 29 new IPs.",
+    "<strong>MCP endpoint probes</strong> from new IPs 69.5.169.183 and 109.105.210.52 — all 404.",
+    "No SSH logins or attempts. WireGuard: exactly the two correct peers (Taylor, Eva)."
+  ],
+  "pct_404": 81.8,
+  "probes_succeeded": "None — no probe got a 2xx",
+  "requests": 4805,
+  "updated": "2026-12-12"
+}
+        </script>
+        <p class="note">Kept current automatically: the daily fleet attacks graph rebuild refreshes the figures, the new-activity lines, and the graph in this card.</p>
         <h2>Fleet attacks — December 12, 2026</h2>
         <table>
           <tbody>
@@ -61,14 +81,16 @@
         </table>
         <p>New today:</p>
         <ul>
-          <li><strong>NemesIIS sweep</strong> — one source (188.166.115.134) sent 250 ASP.NET marker probes (new prefixes /owa/, /RDWeb/, /citrix/storeweb/, /microsoft-server-activesync/), December 12, 0735&ndash;0739 UTC. All 404.</li>
+          <li><strong>NemesIIS sweep</strong> — one source (188.166.115.134) sent 250 ASP.NET marker probes (new prefixes /owa/, /RDWeb/, /citrix/storeweb/, /microsoft-server-activesync/), December 12, 0735–0739 UTC. All 404.</li>
           <li><strong>82.118.29.* cluster</strong> — 33 new IPs sent 56 config/secret-file probes: 55 returned 404, 1 returned 308.</li>
           <li><strong>BoaForm</strong> — up to 248 requests, all 308, from 29 new IPs.</li>
           <li><strong>MCP endpoint probes</strong> from new IPs 69.5.169.183 and 109.105.210.52 — all 404.</li>
           <li>No SSH logins or attempts. WireGuard: exactly the two correct peers (Taylor, Eva).</li>
         </ul>
         <p><img class="graph" src="/members/attack-watch/fleet-graph.png" alt="Fleet Attacks graph — December 12, 2026" /></p>
-        <p class="note">Fleet Attacks — On Record. 4,805 requests from 823 IPs against the 911transedu.net fleet; 81.8% returned 404. New today: NemesIIS ASP.NET sweep (250 probes, all 404), a 33-IP cluster hunting config/secret files, BoaForm up to 248 (all 308). No probe succeeded. — Taylor Sprecher, Taylor&rsquo;s Transgender Patient Awareness, LLC</p>
+        <p class="note">Fleet Attacks — On Record. 4,805 requests from 823 IPs against the 911transedu.net fleet; 81.8% returned 404. New today: NemesIIS ASP.NET sweep (250 probes, all 404), a 33-IP cluster hunting config/secret files, BoaForm up to 248 (all 308). No probe succeeded. — Taylor Sprecher, Taylor's Transgender Patient Awareness, LLC</p>
+
+      <!-- ATTACK-WATCH-DATA:END -->
       </div>
 
       <div class="card">
