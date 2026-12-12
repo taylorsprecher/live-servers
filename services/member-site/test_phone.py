@@ -431,7 +431,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "apps.html"), encoding="utf-8") as fh:
         tiles = fh.read().count('class="app" href')
-    check("apps.html tile count is 69", tiles == 69)
+    check("apps.html tile count is 70", tiles == 70)
     check("apps hub serves the AppSync tile",
           "AppSync" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
@@ -486,6 +486,11 @@ def main():
           "Secure Vault" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
           and "/members/vault" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read())
+    check("apps hub serves the 1ZilTB Phone & Air iOS tile",
+          "1ZilTB Phone &amp; Air iOS" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read()
+          and "/members/ziltb-phone" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read())
     check("apps hub serves the Flex Legal Record tile",
           "Flex Legal Record" in open(
@@ -724,6 +729,27 @@ def main():
         anon_vault = (e.code, e.headers.get("Location", ""))
     check("anon GET /vault redirects to sign-in",
           anon_vault[0] == 303 and anon_vault[1].endswith("/members/"))
+
+    # -- 1ZilTB Phone & Air iOS page (2026-12-11 install) --------------
+    status, text = req(alice, "GET", "/ziltb-phone")
+    check("signed-in GET /ziltb-phone is 200 with the 1ZilTB Phone & Air iOS wrapper",
+          status == 200 and "1ZilTB Phone &amp; Air iOS" in text
+          and "The 1ZilTB Phone project" in text
+          and "Grade 5 titanium" in text
+          and "not a manufactured product" in text
+          and "Air iOS — the Air platform with iOS" in text
+          and "BlackBerry LAN" in text
+          and "AirCore" in text
+          and "members.911transedu.net/blackberry" in text
+          and "Installed in full text — December 11, 2026" in text
+          and "623 mirrored documents" in text)
+    try:
+        noredir.open(BASE + "/ziltb-phone", timeout=10)
+        anon_ziltb = (None, "")
+    except urllib.error.HTTPError as e:
+        anon_ziltb = (e.code, e.headers.get("Location", ""))
+    check("anon GET /ziltb-phone redirects to sign-in",
+          anon_ziltb[0] == 303 and anon_ziltb[1].endswith("/members/"))
 
     # -- Apple TV wrapper (wired into the Stream Mic flow) --------------
     status, text = req(alice, "GET", "/appletv")

@@ -120,6 +120,7 @@ from .pages import (
     militaryrecords_page,
     accountscenter_page,
     vault_page,
+    ziltbphone_page,
     celltowerlan_page,
     wrapper_page,
     dossier_page,
@@ -654,6 +655,23 @@ class Handler(BaseHTTPRequestHandler):
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(vault_page())
+        if path in (BASE + "/ziltb-phone", BASE + "/ziltb-phone/"):
+            # 1ZilTB Phone & Air iOS (2026-12-11, Taylor:
+            # "Install" / "Add to all 3"): the wrapper for the
+            # 1ZilTB Phone project and the Air iOS material —
+            # the phone's DFM/DFT + launch document in summary
+            # with the standing statement that it is design and
+            # concept material, not a manufactured product; the
+            # Air platform's Air-on-iOS material from the
+            # BlackBerry LAN document; and the December 11, 2026
+            # full-text install record (Cloud Run library,
+            # bucket, VM, offline package). Signed-in members
+            # only, like /vault; trailing-slash form serves the
+            # same page.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(ziltbphone_page())
         if path in (BASE + "/guards", BASE + "/guards/"):
             # Python Guards (2026-12-08, Taylor: "Put on training
             # and members"): the guard suite record — memory lock

@@ -918,6 +918,30 @@ def vault_page():
     return _bundle_page("vault.html", "Secure Vault")
 
 
+def ziltbphone_page():
+    """1ZilTB Phone & Air iOS — the wrapper for the 1ZilTB Phone
+    project and the Air iOS material, installed December 11, 2026
+    at Taylor's direction ("Install" / "Add to all 3"). The page
+    presents the 1ZilTB Phone manufacturing DFM/DFT guide and
+    product-launch document in summary (Grade 5 titanium /
+    7000-series aluminum chassis at sub-5.3mm, 518-page document
+    on file) with the standing statement that the phone is
+    design and concept material — a project on the record, not
+    a manufactured product; the Air iOS material from the
+    BlackBerry LAN document (the Air platform — AirCore /
+    AirBridge / AirShield — with its Air-on-iOS chapters on
+    embedding Python in iOS apps and the BlackBerry Dynamics
+    SDK for iOS), noting the fleet service built from that
+    document runs live on this member site; and the December 11,
+    2026 install record: both documents' full texts installed
+    from Google Drive into the Google Cloud library (Cloud Run
+    page, bucket, and the taylor-vm-1 VM — 623 mirrored
+    documents) and into the offline wrappers package. Sign-in
+    only, like the Secure Vault page. Presentation only: no
+    order, grant, or payment logic lives here."""
+    return _bundle_page("ziltbphone.html", "1ZilTB Phone & Air iOS")
+
+
 def celltowerlan_page():
     """Encrypt Cell Tower LAN — the 599-page
     CellTowerTelemetryController design document (AI-conversation
