@@ -921,6 +921,38 @@ def vault_page():
     return _bundle_page("vault.html", "Secure Vault")
 
 
+def attackwatch_page():
+    """Attack Watch — the wrapper for the fleet's attack
+    detection, installed December 12, 2026 at Taylor's direction
+    ("Create wrapper to detect attacks using that method and
+    show graph"). The page states the fleet log method plainly:
+    the fleet's web traffic is pulled hourly into one master
+    log, attacks are detected as probe requests in that log
+    (credential sweeps, PHP-shell attempts, .git/WHM hunting,
+    config and secret-file probes, scanner user-agents such as
+    NemesIIS and BoaForm), measured by request counts, distinct
+    IPs, and HTTP status — probes overwhelmingly return 404 or
+    308 (failed), and a probe counts as succeeded only on a
+    2xx; the daily check runs at 0804 and the graph rebuild at
+    0901 on the same method. It carries the current numbers
+    from the December 12, 2026 graph build (4,805 requests, 823
+    IPs, 81.8% 404; the day's new activity: the NemesIIS sweep,
+    the 82.118.29.* config/secret cluster, BoaForm at 248; no
+    probe succeeded) and shows the fleet attacks graph itself,
+    with the social media attacks graph below it — both PNGs
+    served only through this page's authenticated image routes,
+    like the Military Records proof photos. It also notes the
+    standing pieces: the attack blocker (69 DROP rules, block
+    only after an observed probe), the account-defense watch
+    (every 3 hours), and the fleet guard (every 5 minutes).
+    The numbers and graph are the build on file at install
+    time; the daily graph rebuild keeps the source graph
+    current. Sign-in only, like the Secure Vault page.
+    Presentation only: no order, grant, or payment logic lives
+    here."""
+    return _bundle_page("attackwatch.html", "Attack Watch")
+
+
 def ziltbphone_page():
     """1ZilTB Phone & Air iOS — the wrapper for the 1ZilTB Phone
     project and the Air iOS material, installed December 11, 2026

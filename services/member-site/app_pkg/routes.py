@@ -120,6 +120,7 @@ from .pages import (
     militaryrecords_page,
     accountscenter_page,
     vault_page,
+    attackwatch_page,
     ziltbphone_page,
     airecosystem_page,
     airecosystem_watch_page,
@@ -661,6 +662,47 @@ class Handler(BaseHTTPRequestHandler):
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(vault_page())
+        if path in (BASE + "/attack-watch", BASE + "/attack-watch/"):
+            # Attack Watch (2026-12-12, Taylor: "Create wrapper
+            # to detect attacks using that method and show
+            # graph"): the wrapper for the fleet's attack
+            # detection — the fleet log method stated plainly
+            # (hourly log pull into the master log, probe
+            # families watched, 404/308 = failed probe, 2xx =
+            # success, daily 0804 check + 0901 graph rebuild),
+            # the current numbers from the December 12, 2026
+            # graph build, the fleet attacks graph and the
+            # social media attacks graph, and the standing
+            # defenses (attack blocker, account-defense watch,
+            # fleet guard). Signed-in members only, like /vault;
+            # trailing-slash form serves the same page.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(attackwatch_page())
+        # Attack Watch graphs (2026-12-12): the fleet attacks
+        # graph and the social media attacks graph shown on the
+        # Attack Watch page. Sign-in only, exactly like the page
+        # itself — anonymous requests get the sign-in redirect,
+        # never the image bytes — the same pattern as the
+        # SF 601 proof photos on /military-records.
+        _attackwatch_files = {
+            "fleet-graph.png": "attackwatch-fleet-graph.png",
+            "social-graph.png": "attackwatch-social-graph.png",
+        }
+        if path.startswith(BASE + "/attack-watch/"):
+            _attackwatch_name = path[len(BASE + "/attack-watch/"):]
+            if _attackwatch_name in _attackwatch_files:
+                member, _ = self.current_member()
+                if not member:
+                    return self.redirect(BASE + "/")
+                return self.stream_file(
+                    os.path.join(
+                        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        _attackwatch_files[_attackwatch_name],
+                    ),
+                    "image/png",
+                )
         if path in (BASE + "/ziltb-phone", BASE + "/ziltb-phone/"):
             # 1ZilTB Phone & Air iOS (2026-12-11, Taylor:
             # "Install" / "Add to all 3"): the wrapper for the

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#000000" />
+    <!-- FLEET-CSS -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Attack Watch" />
+    <link rel="icon" href="data:," />
+    <title>Attack Watch — Taylor&rsquo;s Transgender Patient Awareness, LLC</title>
+    <style>
+      :root{--bg:#000;--raise:#1c1c1e;--line:#38383a;--ink:#fff;--ink2:#98989f;--acc:#17a398;--accink:#4fd8cf}
+      *{box-sizing:border-box}
+      body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-rounded,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;line-height:1.45}
+      .wrap{max-width:680px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 18px calc(32px + env(safe-area-inset-bottom))}
+      .owner{margin:0 0 6px;font-size:.82rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accink)}
+      h1{margin:0;font-size:1.9rem;line-height:1.12;font-weight:800}
+      h2{font-size:1.15rem;margin:0 0 6px}
+      .sub,.note{color:var(--ink2)}
+      .card{margin-top:16px;background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:16px}
+      ul{margin:6px 0 6px 18px;padding:0}
+      li{margin:4px 0}
+      a{color:var(--accink)}
+      code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em;word-break:break-all}
+      table{width:100%;border-collapse:collapse;margin-top:8px}
+      th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;font-size:.95rem}
+      th{background:#2c2c2e}
+      img.graph{max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
+      footer{margin-top:20px;color:var(--ink2);font-size:.85rem}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <p class="owner">Taylor&rsquo;s Transgender Patient Awareness, LLC</p>
+      <h1>Attack Watch</h1>
+      <p class="sub">Attack detection for the 911transedu.net fleet, using the fleet log method, with the current graph. Installed December 12, 2026 at Taylor&rsquo;s direction (&ldquo;Create wrapper to detect attacks using that method and show graph&rdquo;). Signed-in members only.</p>
+
+      <div class="card">
+        <h2>How detection works — the fleet log method</h2>
+        <ul>
+          <li>The fleet&rsquo;s web traffic is pulled every hour into one master log (the fleet web log), so every request against every fleet site lands in a single record.</li>
+          <li>Attacks are detected as <strong>probe requests</strong> in that log. The probe families watched: credential sweeps, PHP-shell attempts, <code>.git</code> and WHM hunting, config and secret-file probes, and known scanner user-agents (for example NemesIIS and BoaForm).</li>
+          <li>Each day&rsquo;s traffic is measured by request counts, distinct source IPs, and HTTP status. Probes overwhelmingly come back <strong>404</strong> (not found) or <strong>308</strong> (redirect) — a failed probe. A probe counts as succeeded only when it gets a 2xx response.</li>
+          <li>The daily check runs at 0804 and the graph is rebuilt at 0901 on this same method. On any day with new attacks, the day&rsquo;s encrypted evidence bundle goes to INTERPOL (Attn: Agent Lee) and Eva is updated by email.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>Fleet attacks — December 12, 2026</h2>
+        <table>
+          <tbody>
+            <tr><th>Requests</th><td>4,805</td></tr>
+            <tr><th>Distinct IPs</th><td>823</td></tr>
+            <tr><th>Returned 404</th><td>81.8%</td></tr>
+            <tr><th>Probes succeeded</th><td>None — no probe got a 2xx</td></tr>
+          </tbody>
+        </table>
+        <p>New today:</p>
+        <ul>
+          <li><strong>NemesIIS sweep</strong> — one source (188.166.115.134) sent 250 ASP.NET marker probes (new prefixes /owa/, /RDWeb/, /citrix/storeweb/, /microsoft-server-activesync/), December 12, 0735&ndash;0739 UTC. All 404.</li>
+          <li><strong>82.118.29.* cluster</strong> — 33 new IPs sent 56 config/secret-file probes: 55 returned 404, 1 returned 308.</li>
+          <li><strong>BoaForm</strong> — up to 248 requests, all 308, from 29 new IPs.</li>
+          <li><strong>MCP endpoint probes</strong> from new IPs 69.5.169.183 and 109.105.210.52 — all 404.</li>
+          <li>No SSH logins or attempts. WireGuard: exactly the two correct peers (Taylor, Eva).</li>
+        </ul>
+        <p><img class="graph" src="/members/attack-watch/fleet-graph.png" alt="Fleet Attacks graph — December 12, 2026" /></p>
+        <p class="note">Fleet Attacks — On Record. 4,805 requests from 823 IPs against the 911transedu.net fleet; 81.8% returned 404. New today: NemesIIS ASP.NET sweep (250 probes, all 404), a 33-IP cluster hunting config/secret files, BoaForm up to 248 (all 308). No probe succeeded. — Taylor Sprecher, Taylor&rsquo;s Transgender Patient Awareness, LLC</p>
+      </div>
+
+      <div class="card">
+        <h2>Social media attacks — on record</h2>
+        <p><img class="graph" src="/members/attack-watch/social-graph.png" alt="Social Media Attacks graph — on record" /></p>
+        <p class="note">Social Media Attacks — On Record. Dec 19, 2025: Instagram spam group request with an unfamiliar link. Dec 1, 2026: Messenger scam solicitation (Ps Sunny Khan). Dec 8, 2026: Messenger lottery bait (Ju Leach). Messenger inbox: the 50 most recent threads are almost entirely spam. — Taylor Sprecher, Taylor&rsquo;s Transgender Patient Awareness, LLC</p>
+      </div>
+
+      <div class="card">
+        <h2>Standing defenses</h2>
+        <ul>
+          <li><strong>Attack blocker</strong> — enforces at the host packet filter in front of both stacks, 69 DROP rules. A block is added only after an observed probe in the fleet&rsquo;s own logs — no external feeds, no blocking on suspicion alone.</li>
+          <li><strong>Account-defense watch</strong> — every 3 hours: Gmail, Instagram, and Messenger are scanned for new security events and new scam approaches of the kinds already on record. Reports only when something new appears.</li>
+          <li><strong>Fleet guard</strong> — every 5 minutes, local and fleet: HTTP 200 means the link is alive; content is checked by browser inspection.</li>
+          <li><strong>Daily fleet check</strong> — 0804: new attacks are bundled, encrypted, and sent to INTERPOL (Attn: Agent Lee); Eva is emailed the same facts. The cycle ends on the first morning with no new attacks; the daily check keeps running.</li>
+        </ul>
+      </div>
+
+      <footer>Attack Watch — Taylor&rsquo;s Transgender Patient Awareness, LLC &middot; <a href="/members/">Members home</a></footer>
+    </div>
+  </body>
+</html>

@@ -431,7 +431,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "apps.html"), encoding="utf-8") as fh:
         tiles = fh.read().count('class="app" href')
-    check("apps.html tile count is 71", tiles == 71)
+    check("apps.html tile count is 72", tiles == 72)
     check("apps hub serves the AppSync tile",
           "AppSync" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
@@ -486,6 +486,11 @@ def main():
           "Secure Vault" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
           and "/members/vault" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read())
+    check("apps hub serves the Attack Watch tile",
+          "Attack Watch" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read()
+          and "/members/attack-watch" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read())
     check("apps hub serves the 1ZilTB Phone & Air iOS tile",
           "1ZilTB Phone &amp; Air iOS" in open(
@@ -734,6 +739,52 @@ def main():
         anon_vault = (e.code, e.headers.get("Location", ""))
     check("anon GET /vault redirects to sign-in",
           anon_vault[0] == 303 and anon_vault[1].endswith("/members/"))
+
+    # -- Attack Watch page (2026-12-12 install) --------------
+    status, text = req(alice, "GET", "/attack-watch")
+    check("signed-in GET /attack-watch is 200 with the detection wrapper",
+          status == 200 and "Attack Watch" in text
+          and "How detection works" in text
+          and "fleet log method" in text
+          and "probe requests" in text
+          and "NemesIIS" in text
+          and "BoaForm" in text
+          and "4,805" in text
+          and "823" in text
+          and "81.8%" in text
+          and "No probe succeeded" in text
+          and "69 DROP rules" in text
+          and "Account-defense watch" in text
+          and "Fleet guard" in text
+          and "/members/attack-watch/fleet-graph.png" in text
+          and "/members/attack-watch/social-graph.png" in text)
+    try:
+        noredir.open(BASE + "/attack-watch", timeout=10)
+        anon_attackwatch = (None, "")
+    except urllib.error.HTTPError as e:
+        anon_attackwatch = (e.code, e.headers.get("Location", ""))
+    check("anon GET /attack-watch redirects to sign-in",
+          anon_attackwatch[0] == 303
+          and anon_attackwatch[1].endswith("/members/"))
+    for _g in ("fleet-graph.png", "social-graph.png"):
+        try:
+            with alice.open(BASE + "/attack-watch/" + _g,
+                            timeout=10) as resp:
+                _img = (resp.status,
+                        resp.headers.get("Content-Type", ""),
+                        resp.read(4))
+        except urllib.error.HTTPError as e:
+            _img = (e.code, "", b"")
+        check("signed-in GET /attack-watch/%s serves the PNG" % _g,
+              _img[0] == 200 and _img[1].startswith("image/png")
+              and _img[2] == b"\x89PNG")
+        try:
+            noredir.open(BASE + "/attack-watch/" + _g, timeout=10)
+            _anon_img = (None, "")
+        except urllib.error.HTTPError as e:
+            _anon_img = (e.code, e.headers.get("Location", ""))
+        check("anon GET /attack-watch/%s redirects to sign-in" % _g,
+              _anon_img[0] == 303 and _anon_img[1].endswith("/members/"))
 
     # -- 1ZilTB Phone & Air iOS page (2026-12-11 install) --------------
     status, text = req(alice, "GET", "/ziltb-phone")
