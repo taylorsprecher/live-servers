@@ -124,6 +124,7 @@ from .pages import (
     airecosystem_page,
     airecosystem_watch_page,
     airecosystem_computer_page,
+    airecosystem_questions_page,
     celltowerlan_page,
     wrapper_page,
     dossier_page,
@@ -728,6 +729,24 @@ class Handler(BaseHTTPRequestHandler):
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(airecosystem_computer_page())
+        if path in (BASE + "/air-ecosystem/questions",
+                    BASE + "/air-ecosystem/questions/"):
+            # Questions to Answer — for Taylor (2026-12-11,
+            # Taylor: "Add questions that have to be answered"
+            # / "For me"): the 34 open decisions from the Air
+            # Ecosystem Gap Closure addendum, grouped by
+            # product with their numbers (E-1..E-10, W-1..W-9,
+            # T-1..T-11, V-1..V-3, X-1). The two decisions
+            # Taylor already made 2026-12-11 (Watch weight
+            # 14.2g; TV edge titanium) are closed and are not
+            # listed as open. Signed-in members only, like the
+            # microsite index; checked before the prototype
+            # slug handler below so the slug handler does not
+            # 404 it.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(airecosystem_questions_page())
         # Apple Air Ecosystem prototypes (2026-12-11, Taylor:
         # "Make microsite"): the four interactive prototype
         # HTML files Taylor uploaded December 11, 2026, copied

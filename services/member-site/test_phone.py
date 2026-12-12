@@ -849,6 +849,30 @@ def main():
           anon_aircomputer[0] == 303
           and anon_aircomputer[1].endswith("/members/"))
 
+    # -- Apple Air Ecosystem Questions to Answer (2026-12-11) ---------
+    status, text = req(alice, "GET", "/air-ecosystem")
+    check("signed-in GET /air-ecosystem links the Questions page",
+          status == 200
+          and "/members/air-ecosystem/questions" in text)
+    status, text = req(alice, "GET", "/air-ecosystem/questions")
+    check("signed-in GET /air-ecosystem/questions is 200 with the 34 open decisions",
+          status == 200 and "Questions to Answer" in text
+          and "not manufactured products" in text
+          and "E-1" in text and "E-10" in text
+          and "W-1" in text and "W-9" in text
+          and "T-1" in text and "T-11" in text
+          and "V-1" in text and "V-3" in text
+          and "X-1" in text
+          and "14.2g" in text and "titanium" in text)
+    try:
+        noredir.open(BASE + "/air-ecosystem/questions", timeout=10)
+        anon_airquestions = (None, "")
+    except urllib.error.HTTPError as e:
+        anon_airquestions = (e.code, e.headers.get("Location", ""))
+    check("anon GET /air-ecosystem/questions redirects to sign-in",
+          anon_airquestions[0] == 303
+          and anon_airquestions[1].endswith("/members/"))
+
     # -- Apple TV wrapper (wired into the Stream Mic flow) --------------
     status, text = req(alice, "GET", "/appletv")
     check("signed-in GET /appletv is 200 with launcher + recording panel",

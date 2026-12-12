@@ -1012,6 +1012,28 @@ def airecosystem_computer_page():
     return _bundle_page("airecosystemcomputer.html", "Apple Air Computer")
 
 
+def airecosystem_questions_page():
+    """Questions to Answer — for Taylor: the 34 open
+    decisions from the Air Ecosystem Gap Closure addendum
+    (built December 11, 2026), added to the Apple Air
+    Ecosystem microsite December 11, 2026 at Taylor's
+    direction ("Add questions that have to be answered" /
+    "For me"). The page lists every OPEN — DECISION REQUIRED
+    item from the addendum, grouped by product with its
+    number: Ecosystem E-1..E-10, Air Watch W-1..W-9, Air TV
+    47-inch T-1..T-11, Air TV vOS V-1..V-3, and factory X-1.
+    The two conflicts Taylor already decided December 11,
+    2026 — the Watch weight (14.2g stands) and the TV edge
+    (titanium stands) — are closed and are NOT listed as
+    open. The page carries the standing statement that the
+    Air products are Taylor's concept and design material,
+    not manufactured products. Sign-in only, like the
+    microsite index. Presentation only: no order, grant, or
+    payment logic lives here."""
+    return _bundle_page("airecosystemquestions.html",
+                        "Questions to Answer — Apple Air Ecosystem")
+
+
 def celltowerlan_page():
     """Encrypt Cell Tower LAN — the 599-page
     CellTowerTelemetryController design document (AI-conversation
