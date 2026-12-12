@@ -5,6 +5,7 @@ header/footer pattern."""
 import html
 import json
 import os
+import re
 import time
 import uuid
 
@@ -37,6 +38,8 @@ from .config import (
 from .store import (
     _db,
     _lock,
+    air_answers_for,
+    AIR_QUESTION_IDS,
     all_member_uploads,
     AUTO_PROCESSED_BY,
     BLOCK_AUTO_CRITERIA,
@@ -1012,7 +1015,7 @@ def airecosystem_computer_page():
     return _bundle_page("airecosystemcomputer.html", "Apple Air Computer")
 
 
-def airecosystem_questions_page():
+def airecosystem_questions_page(member=None, saved=False):
     """Questions to Answer — for Taylor: the 34 open
     decisions from the Air Ecosystem Gap Closure addendum
     (built December 11, 2026), added to the Apple Air
@@ -1028,10 +1031,64 @@ def airecosystem_questions_page():
     open. The page carries the standing statement that the
     Air products are Taylor's concept and design material,
     not manufactured products. Sign-in only, like the
-    microsite index. Presentation only: no order, grant, or
-    payment logic lives here."""
-    return _bundle_page("airecosystemquestions.html",
+    microsite index.
+
+    Fillable (December 11, 2026, Taylor: "I can fill in my
+    options"): when a member is passed, each question gets an
+    answer field pre-filled with that member's own saved
+    answer (air_answers, keyed by the member's account), and
+    the question cards are wrapped in one form that POSTs
+    back to the same route — one Save for the whole page.
+    Answers are private to the account that wrote them. With
+    no member the static listing renders unchanged."""
+    page = _bundle_page("airecosystemquestions.html",
                         "Questions to Answer — Apple Air Ecosystem")
+    if member is None:
+        return page
+    answers = air_answers_for(member["id"])
+
+    def _with_field(match):
+        item = match.group(0)
+        qm = re.search(
+            r"<strong>((?:E|W|T|V)-\d+|X-1)\.", item)
+        if not qm or qm.group(1) not in AIR_QUESTION_IDS:
+            return item
+        qid = qm.group(1)
+        field = (
+            f'<br><label class="ans-label" for="ans-{qid}">'
+            f"Your answer — {qid}</label>"
+            f'<textarea class="ans" id="ans-{qid}" '
+            f'name="answer_{qid}" rows="2">'
+            f"{esc(answers.get(qid, ''))}</textarea>"
+        )
+        return item[: -len("</li>")] + field + "</li>"
+
+    page = re.sub(r"<li>.*?</li>", _with_field, page, flags=re.S)
+    page = page.replace(
+        '<div class="card">\n        <h2>Ecosystem',
+        '<form method="post" action="'
+        + BASE + '/air-ecosystem/questions">\n'
+        '      <div class="card">\n        <h2>Ecosystem',
+        1,
+    )
+    page = page.replace(
+        "<footer>",
+        '<div class="card"><h2>Save your answers</h2>'
+        "<p>One save covers the whole page. Answers are stored "
+        "on your account only — nobody else sees them. Leave a "
+        "box empty to clear that answer.</p>"
+        '<button class="savebtn" type="submit">Save my answers'
+        "</button></div>\n      </form>\n      <footer>",
+        1,
+    )
+    if saved:
+        page = page.replace(
+            "</h1>",
+            '</h1>\n      <p class="saved">Saved — your answers '
+            "are stored below, on your account only.</p>",
+            1,
+        )
+    return page
 
 
 def celltowerlan_page():

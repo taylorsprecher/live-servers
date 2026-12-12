@@ -151,6 +151,7 @@ from .store import (
     _db,
     _lock,
     _set_setting,
+    AIR_QUESTION_IDS,
     add_block_submission,
     apps_data,
     evaluate_block_submission,
@@ -170,6 +171,7 @@ from .store import (
     resolve_content_path,
     sales_csv_text,
     sanitize_filename,
+    save_air_answers,
     set_block_submission_status,
 )
 
@@ -742,11 +744,16 @@ class Handler(BaseHTTPRequestHandler):
             # listed as open. Signed-in members only, like the
             # microsite index; checked before the prototype
             # slug handler below so the slug handler does not
-            # 404 it.
+            # 404 it. Fillable (2026-12-11, Taylor: "I can fill
+            # in my options"): the signed-in member's own saved
+            # answers pre-fill the fields; ?saved=1 after the
+            # POST shows the Saved confirmation.
             member, _ = self.current_member()
             if not member:
                 return self.redirect(BASE + "/")
-            return self.send_html(airecosystem_questions_page())
+            _qs = parse_qs(urlparse(self.path).query)
+            return self.send_html(airecosystem_questions_page(
+                member, saved=_qs.get("saved", [""])[0] == "1"))
         # Apple Air Ecosystem prototypes (2026-12-11, Taylor:
         # "Make microsite"): the four interactive prototype
         # HTML files Taylor uploaded December 11, 2026, copied
@@ -1671,6 +1678,25 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
             return self.send_json(
                 {"ok": False, "error": err}, status=status)
         form = self.form()
+        if path == BASE + "/air-ecosystem/questions":
+            # Questions to Answer — save (2026-12-11, Taylor:
+            # "I can fill in my options"): one POST saves the
+            # whole page. Signed-in members only — the session
+            # member is the only account the save can touch, so
+            # answers stay private to the account that wrote
+            # them. Like every form on this site it rides the
+            # SameSite=Lax session cookie; there is no separate
+            # CSRF token anywhere in the site's forms. An empty
+            # field clears that answer (store layer).
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            save_air_answers(member["id"], {
+                qid: form.get("answer_" + qid, "")
+                for qid in AIR_QUESTION_IDS
+            })
+            return self.redirect(
+                BASE + "/air-ecosystem/questions?saved=1")
         if path == BASE + "/owner/paylinks":
             member, _ = self.current_member()
             # Fail closed: only the owner can save or clear Pay Links.

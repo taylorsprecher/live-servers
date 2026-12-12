@@ -873,6 +873,50 @@ def main():
           anon_airquestions[0] == 303
           and anon_airquestions[1].endswith("/members/"))
 
+    # Fillable answers (2026-12-11, Taylor: "I can fill in my
+    # options"): each question carries a field, one Save posts
+    # the whole page, answers persist per account and are
+    # private to it, an emptied field clears, anon is refused.
+    status, text = req(alice, "GET", "/air-ecosystem/questions")
+    check("signed-in GET /air-ecosystem/questions shows answer fields + Save",
+          status == 200 and 'name="answer_E-1"' in text
+          and 'name="answer_T-11"' in text
+          and 'name="answer_X-1"' in text
+          and "Save my answers" in text)
+    status, text = req(alice, "POST", "/air-ecosystem/questions",
+                       {"answer_E-1": "Meters and kilograms",
+                        "answer_W-5": "Wi-Fi and Bluetooth only"})
+    check("alice POST /air-ecosystem/questions saves + shows Saved",
+          status == 200 and "Saved" in text
+          and "Meters and kilograms" in text)
+    status, text = req(alice, "GET", "/air-ecosystem/questions")
+    check("alice's saved answers pre-fill on reload",
+          status == 200 and "Meters and kilograms" in text
+          and "Wi-Fi and Bluetooth only" in text)
+    status, text = req(bob, "GET", "/air-ecosystem/questions")
+    check("bob does NOT see alice's answers",
+          status == 200 and "Meters and kilograms" not in text
+          and "Wi-Fi and Bluetooth only" not in text)
+    req(alice, "POST", "/air-ecosystem/questions",
+        {"answer_E-1": "",
+         "answer_W-5": "Wi-Fi and Bluetooth only"})
+    status, text = req(alice, "GET", "/air-ecosystem/questions")
+    check("an emptied answer is cleared on reload",
+          status == 200 and "Meters and kilograms" not in text
+          and "Wi-Fi and Bluetooth only" in text)
+    try:
+        noredir.open(urllib.request.Request(
+            BASE + "/air-ecosystem/questions",
+            data=urllib.parse.urlencode(
+                {"answer_E-1": "x"}).encode(),
+            method="POST"), timeout=10)
+        anon_airq_post = (None, "")
+    except urllib.error.HTTPError as e:
+        anon_airq_post = (e.code, e.headers.get("Location", ""))
+    check("anon POST /air-ecosystem/questions redirects to sign-in",
+          anon_airq_post[0] == 303
+          and anon_airq_post[1].endswith("/members/"))
+
     # -- Apple TV wrapper (wired into the Stream Mic flow) --------------
     status, text = req(alice, "GET", "/appletv")
     check("signed-in GET /appletv is 200 with launcher + recording panel",

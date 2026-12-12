@@ -139,6 +139,13 @@ def init_db():
                 status TEXT NOT NULL DEFAULT 'pending',
                 created_at INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS air_answers (
+                member_id INTEGER NOT NULL REFERENCES members(id),
+                question TEXT NOT NULL,
+                answer TEXT NOT NULL DEFAULT '',
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY (member_id, question)
+            );
             CREATE TABLE IF NOT EXISTS phone_calls (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 call_id TEXT NOT NULL UNIQUE,
@@ -232,6 +239,65 @@ def _set_setting(key, value):
             )
         else:
             _db.execute("DELETE FROM settings WHERE key = ?", (key,))
+
+
+# The 34 open Air Ecosystem decisions on the Questions to Answer
+# page (/air-ecosystem/questions), by their numbers in the Gap
+# Closure addendum (2026-12-11): Ecosystem E-1..E-10, Air Watch
+# W-1..W-9, Air TV 47-inch T-1..T-11, Air TV vOS V-1..V-3, factory
+# X-1. The two conflicts Taylor already decided 2026-12-11 (Watch
+# weight 14.2g; TV edge titanium) are closed and are NOT in this
+# list. Taylor made the page fillable 2026-12-11 ("I can fill in
+# my options"): each signed-in member's answers are their own —
+# saved per account in air_answers, shown only to that account.
+AIR_QUESTION_IDS = tuple(
+    [f"E-{n}" for n in range(1, 11)]
+    + [f"W-{n}" for n in range(1, 10)]
+    + [f"T-{n}" for n in range(1, 12)]
+    + [f"V-{n}" for n in range(1, 4)]
+    + ["X-1"]
+)
+
+
+def air_answers_for(member_id):
+    """This member's saved Air Ecosystem answers, {question: answer}.
+
+    Only rows for the given member are ever read — one account
+    never sees another account's answers."""
+    with _lock:
+        rows = _db.execute(
+            "SELECT question, answer FROM air_answers "
+            "WHERE member_id = ?",
+            (member_id,),
+        ).fetchall()
+    return {r["question"]: r["answer"] for r in rows}
+
+
+def save_air_answers(member_id, answers):
+    """Save one member's Air Ecosystem answers (fillable Questions
+    page, 2026-12-11). `answers` maps question number -> text for
+    the known AIR_QUESTION_IDS only; a non-empty answer upserts
+    its row, an empty answer clears it (the row is deleted)."""
+    now = int(time.time())
+    with _lock, _db:
+        for question in AIR_QUESTION_IDS:
+            answer = str(answers.get(question, "") or "").strip()
+            if answer:
+                _db.execute(
+                    "INSERT INTO air_answers "
+                    "(member_id, question, answer, updated_at) "
+                    "VALUES (?, ?, ?, ?) "
+                    "ON CONFLICT(member_id, question) DO UPDATE SET "
+                    "answer = excluded.answer, "
+                    "updated_at = excluded.updated_at",
+                    (member_id, question, answer, now),
+                )
+            else:
+                _db.execute(
+                    "DELETE FROM air_answers "
+                    "WHERE member_id = ? AND question = ?",
+                    (member_id, question),
+                )
 
 
 def godaddy_link(course_key):
