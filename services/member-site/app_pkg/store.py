@@ -26,6 +26,7 @@ from .config import (
     CONTENT_DIR,
     DB_PATH,
     OLE_MAGIC,
+    OWNER_EMAIL,
     PAYLEDGER_ADMIN_TOKEN,
     PAYLEDGER_SALES_URL,
     UPLOADS_DIR,
@@ -215,6 +216,10 @@ def init_db():
                 "ALTER TABLE phone_calls "
                 "ADD COLUMN dialed_number TEXT NOT NULL DEFAULT ''"
             )
+    # One-time seed of the owner's auto-approved Air Ecosystem
+    # answers (2026-12-11); a no-op once seeded, and while the
+    # owner account does not exist yet.
+    seed_owner_air_answers()
 
 
 def _setting(key):
@@ -298,6 +303,83 @@ def save_air_answers(member_id, answers):
                     "WHERE member_id = ? AND question = ?",
                     (member_id, question),
                 )
+
+
+# The 34 Air Ecosystem answers Taylor auto-approved 2026-12-11
+# ("Auto approve", 1750 PST): Jasmine's proposals in
+# Air_Ecosystem_Proposed_Answers_2026-12-11.md, answer texts
+# only (no Why lines). Seeded once into the OWNER's air_answers
+# by seed_owner_air_answers below; the owner can edit or clear
+# any of them on the Questions page and the change stands.
+AIR_APPROVED_ANSWERS = {
+    "E-1": "Air Display: panel depth 12 mm on its cast-glass stand, stand footprint 300 × 220 mm, weight 14 kg. Air Computer puck: 110 mm diameter × 32 mm high, 0.9 kg. Air Drive puck: same 110 mm footprint × 14 mm high, 0.45 kg each.",
+    "E-2": "Gamut DCI-P3 99% with a BT.2020 coverage target; HDR formats Dolby Vision, HDR10, and HLG all licensed; rigid panel; panel dual-sourced (no single supplier locked in).",
+    "E-3": "Air Display PSU 240 W max; Air Computer 140 W delivered over the MagSafe power ring; Air Drive 30 W drawn through the stack; standby ≤0.5 W per unit.",
+    "E-4": "Stay optical/wireless-only. No added ports on any unit.",
+    "E-5": "Cabled mode on OM4 multimode fiber, minimum bend radius 30 mm, design link budget with ≥6 dB margin at the full 100 Gbps; the stacked ring interface follows the contact-ring geometry the prototype shows.",
+    "E-6": "Air Computer ships in two memory SKUs — 64GB and 128GB LPDDR5X. Air Drive uses TLC NAND, dual-vendor qualified.",
+    "E-7": "First production run 1,000 units of each; yield target ≥90% at ramp; unit cost targets — Air Display $1,800, Air Computer $1,200, Air Drive (4TB) $450.",
+    "E-8": "IP54 for all three units; operating range 0–35 °C, 10–80% RH non-condensing; packaged drop/shock proven by ISTA 3A testing.",
+    "E-9": "Both — M4 Max as the base SKU, M4 Ultra as the top SKU.",
+    "E-10": "Enclosure surface temperature ≤45 °C under full sustained load; per-unit acoustic calibration of the 8 glass transducers to ±1 dB; optical link passes only at full 100 Gbps with bit-error rate below 1×10⁻¹²; stack mate/de-mate durability ≥5,000 cycles.",
+    "W-1": "14.2 g is the case-only weight, band excluded.",
+    "W-2": "Case thickness 9.8 mm; lug width 24 mm (45mm case) and 26 mm (49mm case); quick-release lug interface fixed in a controlled interface drawing before tooling.",
+    "W-3": 'Throw distance 15–60 cm; field of view 40° diagonal; "4K" means 3840×2160 equivalent projected resolution.',
+    "W-4": "Storage cell 120 mAh; harvester floor 500 µW combined output under reference conditions (200 lux indoor light plus normal wrist motion); guaranteed runtime 24 hours with zero harvesting.",
+    "W-5": "Ship Wi-Fi, Bluetooth, NFC, and UWB. No cellular and no GNSS in version 1.",
+    "W-6": "15 W charging, and a charger is included in the box.",
+    "W-7": "Grade 5 Ti-6Al-4V (per ASTM B265) for the case; foam-glass composition fixed as a controlled material specification at design freeze.",
+    "W-8": "Glucose design target: within ±15 mg/dL of reference below 100 mg/dL and within ±15% at or above 100 mg/dL; hydration target ±3%; spectrography sensor gets a factory two-point calibration against reference standards, with per-unit coefficients stored at provisioning.",
+    "W-9": "Confirm $699 (45mm) and $799 (49mm) as the price targets; first production run 5,000 units; unit cost target ≤$350.",
+    "T-1": "3840×2160 resolution, 120Hz refresh, OLED panel (tandem stack, no separate backlight), 1,000 nits sustained brightness, DCI-P3 99% gamut, HDR support for Dolby Vision, HDR10, and HLG.",
+    "T-2": "Grade 5 Ti-6Al-4V with a bead-blasted matte natural-titanium finish.",
+    "T-3": "Weight 11.5 kg; central pedestal stand in matching titanium; VESA 300×300 mount (MIS-F family); packaging 1150 × 700 × 140 mm.",
+    "T-4": "Typical consumption 120 W, maximum 180 W; universal input 100–240 V, 50/60 Hz; standby ≤0.5 W.",
+    "T-5": "Yes — a slim rechargeable (USB-C) remote ships in the box; the Air Watch and iPhone act as secondary controls.",
+    "T-6": "2× HDMI 2.1, 1× USB-C, 1× Ethernet. No optical port and no tuner.",
+    "T-7": "AirNet 6E is Wi-Fi 6E (IEEE 802.11ax, 6 GHz). Bluetooth: yes, 5.3.",
+    "T-8": "60 W total amplification; 20 mm spatial tweeters and a 65 mm force-cancelling woofer pair; frequency response 55 Hz–20 kHz; Ambilight array of 120 LEDs in 24 zones.",
+    "T-9": "Structured-light TrueDepth, range 0.3–4 m; privacy provisions are a hardware camera shutter, a microphone mute switch, and an on-screen indicator whenever sensing is active.",
+    "T-10": "First production run 2,500 units; unit cost target ≤$900; price target $1,999.",
+    "T-11": "Stereoscopic left/right registration within 0.5 pixel; beamforming calibration to ±1 dB and ±2°; Ambilight sync latency ≤40 ms with color error ΔE ≤3.",
+    "V-1": "Same product. vOS 3.0 is the 47-inch Air TV's software, and the interactive prototype file is its software specification; BOM template B3 and the Product 3 closures apply.",
+    "V-2": "The 47-inch hardware as already specified: M3 Pro plus R2 Spatial, with 16GB memory and 128GB storage as the platform minimums.",
+    "V-3": "Sustained wireless throughput ≥150 Mbps and added motion-to-photon latency ≤20 ms for 8K Spatial AirPlay.",
+    "X-1": "Final assembly in the USA. Any factory must run an ISO 9001 quality system — and ISO 13485 for the Air Watch medical build — and no factory or country change happens without Taylor's approval.",
+}
+
+
+def seed_owner_air_answers():
+    """One-time seed of the owner's auto-approved Air answers.
+
+    Looks up the OWNER_EMAIL member row; if none exists yet
+    (fresh install before the owner has signed up) it does
+    nothing, and a later init seeds once the account exists.
+    Seeding is INSERT OR IGNORE per question — an answer the
+    owner already has is never overwritten — and a settings
+    flag records the seeded member id, so later inits skip
+    entirely: an answer the owner edited or cleared after the
+    seed is never restored. Other accounts are never touched."""
+    with _lock:
+        row = _db.execute(
+            "SELECT id FROM members WHERE LOWER(email) = ?",
+            (OWNER_EMAIL.lower(),),
+        ).fetchone()
+    if row is None:
+        return
+    owner_id = row["id"]
+    if _setting("air_answers_seeded_owner") == str(owner_id):
+        return
+    now = int(time.time())
+    with _lock, _db:
+        for question, answer in AIR_APPROVED_ANSWERS.items():
+            _db.execute(
+                "INSERT OR IGNORE INTO air_answers "
+                "(member_id, question, answer, updated_at) "
+                "VALUES (?, ?, ?, ?)",
+                (owner_id, question, answer, now),
+            )
+    _set_setting("air_answers_seeded_owner", str(owner_id))
 
 
 def godaddy_link(course_key):

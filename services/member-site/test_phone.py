@@ -30,7 +30,7 @@ os.environ["STREAM_DIR"] = os.path.join(_TMP, "stream")
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from app_pkg.routes import Handler  # noqa: E402
-from app_pkg.store import init_db  # noqa: E402
+from app_pkg.store import AIR_APPROVED_ANSWERS, init_db  # noqa: E402
 
 init_db()
 _SERVER = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -916,6 +916,40 @@ def main():
     check("anon POST /air-ecosystem/questions redirects to sign-in",
           anon_airq_post[0] == 303
           and anon_airq_post[1].endswith("/members/"))
+
+    # Auto-approved seed (2026-12-11, Taylor: "Auto approve"):
+    # the owner's fields start pre-filled with the 34 proposed
+    # answers; other accounts stay empty; the seed runs once —
+    # a later init never overwrites or restores an owner edit.
+    # (The re-init at the top of this suite, after signup,
+    # already fired the one-time seed for the owner account.)
+    init_db()
+    status, text = req(owner, "GET", "/air-ecosystem/questions")
+    check("owner's questions are pre-filled by the seed (W-1 case-only)",
+          status == 200 and "case-only" in text
+          and "cast-glass stand" in text
+          and "Stay optical/wireless-only" in text
+          and "auto-approved on December 11, 2026" in text)
+    status, text = req(carol, "GET", "/air-ecosystem/questions")
+    check("carol's fields stay empty — the seed is owner-only",
+          status == 200 and "case-only" not in text
+          and "cast-glass stand" not in text
+          and "auto-approved on December 11, 2026" not in text)
+    edited = {"answer_" + q: a
+              for q, a in AIR_APPROVED_ANSWERS.items()}
+    edited["answer_W-1"] = "EDITED by owner: band included"
+    status, text = req(owner, "POST", "/air-ecosystem/questions",
+                       edited)
+    check("owner edit + save still works after the seed",
+          status == 200 and "Saved" in text
+          and "EDITED by owner: band included" in text)
+    init_db()
+    status, text = req(owner, "GET", "/air-ecosystem/questions")
+    check("seed is idempotent — re-init keeps the owner's edit",
+          status == 200
+          and "EDITED by owner: band included" in text
+          and "case-only" not in text
+          and "cast-glass stand" in text)
 
     # -- Apple TV wrapper (wired into the Stream Mic flow) --------------
     status, text = req(alice, "GET", "/appletv")

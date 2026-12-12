@@ -1040,7 +1040,13 @@ def airecosystem_questions_page(member=None, saved=False):
     the question cards are wrapped in one form that POSTs
     back to the same route — one Save for the whole page.
     Answers are private to the account that wrote them. With
-    no member the static listing renders unchanged."""
+    no member the static listing renders unchanged.
+
+    Auto-approved seed (December 11, 2026, Taylor: "Auto
+    approve"): the owner's fields start pre-filled with the
+    34 proposed answers (seed_owner_air_answers in the
+    store; one-time, never overwriting), and the owner's
+    page carries a one-line note saying so."""
     page = _bundle_page("airecosystemquestions.html",
                         "Questions to Answer — Apple Air Ecosystem")
     if member is None:
@@ -1081,6 +1087,14 @@ def airecosystem_questions_page(member=None, saved=False):
         "</button></div>\n      </form>\n      <footer>",
         1,
     )
+    if member["email"].lower() == OWNER_EMAIL:
+        page = page.replace(
+            "</h1>",
+            '</h1>\n      <p class="saved">Your answers below '
+            "were auto-approved on December 11, 2026 — edit "
+            "any of them and save to change one.</p>",
+            1,
+        )
     if saved:
         page = page.replace(
             "</h1>",
