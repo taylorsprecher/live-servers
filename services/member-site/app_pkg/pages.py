@@ -2939,6 +2939,66 @@ by hand, use the roster on the Member Desk.</p>
         base=BASE, title="Approvals — Processed Purchases", body=body)
 
 
+# Owner desk: grant / revoke and manual-confirm without a page reset
+# (Taylor, 2026-12-12: "Fix members page to not rest once I hit
+# grant"). The roster and pending-order forms normally POST and the
+# route redirects back to /desk, reloading the whole page and losing
+# the owner's place in the long roster. This script submits those two
+# form kinds in the background and updates the page in place: a Grant
+# button flips to Revoke (and back), and a confirmed manual order's
+# row is removed. Any failure falls back to the normal form submit,
+# so the plain POST + redirect path stays the safety net.
+DESK_GRANT_SCRIPT = """
+<script>
+(function () {
+  function flip(form) {
+    var input = form.querySelector('input[name="action"]');
+    var btn = form.querySelector('button');
+    if (!input || !btn) return;
+    var now = input.value === 'grant' ? 'revoke' : 'grant';
+    input.value = now;
+    btn.textContent = btn.textContent.replace(
+      /^(Grant|Revoke)/, now === 'grant' ? 'Grant' : 'Revoke');
+  }
+  document.addEventListener('submit', function (ev) {
+    var form = ev.target;
+    if (!form.action) return;
+    var isAccess = form.action.slice(-7) === '/access';
+    var isConfirm = form.action.slice(-15) === '/manual/confirm';
+    if (!isAccess && !isConfirm) return;
+    ev.preventDefault();
+    var btn = form.querySelector('button');
+    if (btn) btn.disabled = true;
+    fetch(form.action, {
+      method: 'POST',
+      body: new FormData(form),
+      credentials: 'same-origin'
+    }).then(function (resp) {
+      if (!resp.ok) throw new Error('bad status');
+      if (isAccess) {
+        flip(form);
+      } else {
+        var row = form.closest('tr');
+        var table = row ? row.closest('table') : null;
+        if (row) row.remove();
+        if (table && !table.querySelector('form[action$="/manual/confirm"]')) {
+          var tr = document.createElement('tr');
+          tr.innerHTML = '<td colspan="6" class="small">'
+            + 'No pending manual-payment orders.</td>';
+          table.appendChild(tr);
+        }
+      }
+    }).catch(function () {
+      form.submit();
+    }).finally(function () {
+      if (btn) btn.disabled = false;
+    });
+  });
+})();
+</script>
+"""
+
+
 def desk_page(member, message="", ok=False):
     is_owner = member["email"].lower() == OWNER_EMAIL
     granted = member_access(member["id"])
@@ -3236,6 +3296,7 @@ until you approve it.</p>
 member. Only you can see other members' uploads.</p>
 {up_sections}</div>
 """
+        roster += DESK_GRANT_SCRIPT
 
     # Teach-Back collection card: unlocks with CCCE access (see the
     # COLLECTIONS design decision near the top of this file).

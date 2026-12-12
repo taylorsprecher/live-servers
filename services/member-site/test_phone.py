@@ -244,6 +244,10 @@ def main():
     m = re.search(r'value="(\d+)">Carol', text)
     check("owner desk lists carol in the set-phone roster",
           status == 200 and m is not None)
+    check("owner desk carries the no-reset grant script (Taylor 2026-12-12)",
+          status == 200 and "DESK_GRANT" not in text
+          and "form.action.slice(-7) === '/access'" in text
+          and "form.action.slice(-15) === '/manual/confirm'" in text)
     carol_id = m.group(1) if m else "-1"
     status, _ = req(alice, "POST", "/owner/set-phone",
                     {"member_id": carol_id,
