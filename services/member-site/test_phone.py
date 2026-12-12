@@ -617,9 +617,6 @@ def main():
     check("signed-in GET /aws-feed is 200 with the AWS feed wrapper",
           status == 200 and "AWS Feed" in text
           and "Projected monthly cost increase" in text
-          and "$550.35" in text
-          and "$480.85" in text
-          and "$1,030.10" in text
           and "Earliest supported Start is 2026-12-11" in text
           and "SSM agent polling spike" in text
           and "i-04abda08044c43247" in text
@@ -627,7 +624,6 @@ def main():
           and "CloudWatch: 0 in alarm, 0 insufficient data" in text
           and "AWS Health: 0 open issues" in text
           and "2 other notifications" in text
-          and "$171.86 month-to-date costs" in text
           and "Home screen, Oregon, December 11, 2026, 1240 PST" in text
           and "9 on top" in text
           and "9 on bottom" in text
@@ -635,6 +631,36 @@ def main():
           and "AWS-FEED-DATA:BEGIN" in text
           and "AWS-FEED-DATA:END" in text
           and 'id="aws-feed-data"' in text)
+    # Forecast figures are asserted data-driven, never hardcoded
+    # (Dec 12, 2026 fix): the daily aws-feed-refresh rewrites the
+    # numbers inside the AWS-FEED-DATA block, so literal dollar
+    # amounts in this test went stale at every refresh — the Dec 11
+    # CloudShell total "$1,030.10" broke the check above on Dec 12
+    # when the refresh wrote $1,027.72. Instead, parse the page's
+    # own aws-feed-data JSON (the same block the refresh writes)
+    # and assert the page renders exactly the values it carries.
+    _feed_match = re.search(
+        r'id="aws-feed-data">\s*(\{.*?\})\s*</script>', text, re.S)
+    try:
+        _feed = json.loads(_feed_match.group(1)) if _feed_match else {}
+    except ValueError:
+        _feed = {}
+
+    def _usd(v):
+        return f"${v:,.2f}"
+
+    _feed_values = [
+        _feed.get("app_forecast", {}).get("december"),
+        _feed.get("app_forecast", {}).get("january"),
+        _feed.get("cloudshell_forecast", {}).get("december"),
+        _feed.get("cloudshell_forecast", {}).get("january"),
+        _feed.get("cloudshell_forecast", {}).get("total"),
+        _feed.get("home", {}).get("billing_and_cost", {})
+             .get("month_to_date_costs"),
+    ]
+    check("aws-feed renders the figures from its own data block",
+          all(v is not None for v in _feed_values)
+          and all(_usd(v) in text for v in _feed_values))
     try:
         noredir.open(BASE + "/aws-feed", timeout=10)
         anon_awsfeed = (None, "")
