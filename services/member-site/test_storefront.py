@@ -24,6 +24,11 @@ real app up on an ephemeral port against a throwaway SQLite DB
   * the GoDaddy Pay Link rail is not offered on any buy page or
     on the payments wrapper, even with a link saved in settings
     (Taylor, 2026-12-11).
+  * with BITCOIN_DEPOSIT_ADDRESS unset (this process never sets
+    it), the buy pages keep the in-Cash-App Bitcoin wording and
+    show no deposit-address section, and a Bitcoin order still
+    records pending in USD (Taylor, 2026-12-12). The set state
+    is covered by test_addon.py.
 """
 
 import http.cookiejar
@@ -165,6 +170,16 @@ def main():
           status == 200 and "GoDaddy" not in payments_page)
     _set_setting("godaddy_link_packet", "")
 
+    # -- Bitcoin deposit address unset: current wording stands ----
+    # (Taylor, 2026-12-12: the deposit-address form renders only
+    # while BITCOIN_DEPOSIT_ADDRESS is set; this process never
+    # sets it, so the in-Cash-App form must be exactly what shows.)
+    check("buy page keeps the in-Cash-App Bitcoin wording",
+          "Or pay with Bitcoin — inside Cash App" in packet_page
+          and "$taylorsprecher2026" in packet_page)
+    check("buy page shows no deposit-address section while unset",
+          "Or pay with Bitcoin — deposit address" not in packet_page)
+
     # -- accounts ---------------------------------------------------
     owner, buyer = client(), client()
     signup(owner, "Owner", OWNER)
@@ -198,6 +213,25 @@ def main():
           rows and rows[0]["status"] == "pending"
           and rows[0]["confirmed_by"] is None
           and "packet" not in member_access(_bid))
+
+    # -- a Bitcoin order (address unset) still records in USD -----
+    import app_pkg.routes as _routes
+    real_rquote = _routes.btc_quote
+    _routes.btc_quote = lambda cents: ("0.00015000", 100000.0)  # noqa: E731
+    try:
+        status, page = text(buyer, "POST", "/bitcoin/order",
+                            {"course_key": "ccce"})
+    finally:
+        _routes.btc_quote = real_rquote
+    rows = [o for o in order_rows("ccce") if o["method"] == "bitcoin"]
+    check("POST /bitcoin/order records pending in USD (address unset)",
+          status == 200 and "Bitcoin order recorded" in page
+          and len(rows) == 1 and rows[0]["usd_cents"] == 1500
+          and rows[0]["status"] == "pending"
+          and rows[0]["amount_text"] == "0.00015000 BTC"
+          and rows[0]["confirmed_by"] is None)
+    check("the bitcoin order grants nothing",
+          "ccce" not in member_access(_bid))
 
     # -- desk: no order form for prototypes, microsite link instead -
     status, desk = text(buyer, "GET", "/desk")

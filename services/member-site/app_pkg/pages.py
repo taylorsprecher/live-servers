@@ -28,6 +28,7 @@ from .config import (
     CARD_CHECKOUT_READY,
     RENEWAL_OFFER_READY,
     BASE,
+    BITCOIN_DEPOSIT_ADDRESS,
     CASHAPP_CASHTAG,
     CASHAPP_LIGHTNING_ADDRESS,
     CONTENT_DIR,
@@ -2024,6 +2025,100 @@ Package page</a> for the summary of what the package holds.</p>
     return PAGE.format(base=BASE, title=f"Buy — {course['short']}", body=body)
 
 
+def _btc_deposit_section(member, course, amount, btc_amount,
+                         addon_offer, ph, pending_keys):
+    """The Bitcoin section in its deposit-address form — rendered
+    only while BITCOIN_DEPOSIT_ADDRESS is set (Taylor, 2026-12-12:
+    "Deploy fix to convert and deposit"). The buyer sends Bitcoin
+    on-chain to the deposit address; the address stands alone on
+    its own line so a long-press copies just the address. The USD
+    price always shows; the BTC amount is the live CoinGecko quote
+    from btc_quote, and when the rate is unreachable the section
+    says the amount is quoted at deposit time rather than showing
+    a stale or invented rate. Ordering rides the same
+    /bitcoin/order route and records as pending in USD — access
+    opens only when the payment is confirmed, the standing
+    enforcement for every manual rail."""
+    addr_line = f"<p><code>{esc(BITCOIN_DEPOSIT_ADDRESS)}</code></p>"
+    if btc_amount is not None:
+        send_step = (
+            f"<li>Send exactly <strong>{btc_amount} BTC</strong> "
+            f"(the Bitcoin amount for {amount} at the current rate) "
+            f"to this Bitcoin deposit address:{addr_line}</li>"
+        )
+        button_amt = f"{btc_amount} BTC"
+    else:
+        send_step = (
+            f"<li>The price is <strong>{amount}</strong>. The BTC "
+            "amount is quoted at deposit time — send the Bitcoin "
+            "value of the price to this Bitcoin deposit "
+            f"address:{addr_line}</li>"
+        )
+        button_amt = amount
+    if member is not None:
+        with _lock:
+            btc_pending = _db.execute(
+                "SELECT * FROM manual_orders WHERE member_id = ? AND "
+                f"course_key IN ({ph}) AND method = 'bitcoin' "
+                "AND status = 'pending' ORDER BY created_at",
+                (member["id"], *pending_keys),
+            ).fetchall()
+        if btc_pending:
+            o = btc_pending[-1]
+            action = (
+                f'<p>Your Bitcoin order #{o["id"]} is recorded and '
+                f"awaiting payment: send "
+                f"<strong>{esc(o['amount_text'])}</strong> to the "
+                "Bitcoin deposit address:</p>"
+                f"{addr_line}"
+                "<p class=\"small\">Access opens when the payment "
+                "is confirmed.</p>"
+            )
+        else:
+            addon_box = (
+                '<label style="font-weight:400">'
+                '<input type="checkbox" name="addon" '
+                'value="phonolium" '
+                'style="width:auto;min-height:0;margin-right:8px">'
+                "Add the Phonolium Package — $5 per person "
+                "(the recorded order shows the exact Bitcoin "
+                "amount for the $20.00 total)</label>"
+                if addon_offer else ""
+            )
+            action = (
+                f'<form method="post" action="{BASE}/bitcoin/order">'
+                f'<input type="hidden" name="course_key" '
+                f'value="{course["key"]}">'
+                f"{addon_box}"
+                f'<button class="secondary" type="submit">Record my '
+                f"Bitcoin order — {button_amt}</button></form>"
+                '<p class="small">Recording the order reserves '
+                "it — your access opens when the payment is "
+                "confirmed. For instant access, pay by card "
+                "above.</p>"
+            )
+    else:
+        action = (
+            f'<p><a class="btn secondary" href="{BASE}/">Sign in / '
+            "Create your free account</a></p>"
+            '<p class="small">Your account comes first — record '
+            "your order here before you send, so the payment can "
+            "be matched to your account.</p>"
+        )
+    return f"""
+<div class="card"><h2>Or pay with Bitcoin — deposit address</h2>
+<ol>
+{send_step}
+<li>Record your order on this page first, then send the payment
+— the recorded amount is how your payment is matched to your
+account.</li>
+<li>Your access opens when the payment is confirmed. Your
+download then appears on your Member Desk.</li>
+</ol>
+{action}
+</div>"""
+
+
 def buy_page(course, member=None, message="", ok=False):
     """Stable public purchase page for one product: /members/buy/<key>.
 
@@ -2046,7 +2141,10 @@ def buy_page(course, member=None, message="", ok=False):
     manual rails.
     Bitcoin is offered alongside Cash App cash (Taylor, 2026-11-12):
     sent inside Cash App to the same cashtag at the live-quoted BTC
-    amount — no on-chain address exists or is shown.
+    amount. Since 2026-12-12 an on-chain deposit address can be set
+    (BITCOIN_DEPOSIT_ADDRESS): while it is set the section renders
+    in its deposit-address form instead — same live quote, same
+    pending-until-confirmed enforcement.
     Bitcoin Lightning is offered alongside too (Taylor, 2026-12-10:
     "Add lightning"): sent over the Lightning Network to the
     cashtag's Lightning Address (taylorsprecher2026@cash.app), landing
@@ -2236,11 +2334,20 @@ Package page</a> for the summary.</p>"""
     # the note and records the order here, exactly like a Cash App
     # cash order. The quote is live from CoinGecko; if the rate is
     # unreachable the option stays named with a check-back note
-    # rather than a wrong amount.
+    # rather than a wrong amount. Since 2026-12-12 Taylor has a
+    # Cash App Bitcoin deposit address: while BITCOIN_DEPOSIT_ADDRESS
+    # is set, _btc_deposit_section renders in place of this form —
+    # the on-chain address with the USD price and the same live
+    # quote — and this in-Cash-App form returns the moment the
+    # setting is emptied.
     btc_section = ""
     if member is None or course["key"] not in member_access(member["id"]):
         btc_amount, _rate = btc_quote(course["cents"])
-        if btc_amount is None:
+        if BITCOIN_DEPOSIT_ADDRESS:
+            btc_section = _btc_deposit_section(
+                member, course, amount, btc_amount, addon_offer,
+                _ph, _pending_keys)
+        elif btc_amount is None:
             btc_section = (
                 '<div class="card"><h2>Or pay with Bitcoin — inside '
                 "Cash App</h2>"

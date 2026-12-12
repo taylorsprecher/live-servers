@@ -20,6 +20,15 @@ Package is no longer sold standalone at $15:
     owner confirms; approved card/ACH sales grant through the
     ledger sweep, bundle and add-on keys included.
 
+Also covered (Taylor, 2026-12-12, Bitcoin convert-and-deposit
+fix): with BITCOIN_DEPOSIT_ADDRESS set for this process, the
+buy pages render the deposit-address form — the address alone
+on its own line, the USD price, and the live BTC quote (the
+rate seam is stubbed; with the rate down the section quotes at
+deposit time instead) — and a Bitcoin order records pending in
+USD against the address, granting nothing. The unset state is
+covered by test_storefront.py.
+
 Stands the real app up on an ephemeral port against a throwaway
 SQLite DB (the test_storefront.py pattern). The ledger sales
 feed is stubbed at the store seam — no network, no real charge.
@@ -44,6 +53,10 @@ os.environ["UPLOADS_DIR"] = os.path.join(_TMP, "uploads")
 os.environ["AUTHNET_CARD_ENABLED"] = "1"
 os.environ["AUTHNET_API_LOGIN_ID"] = "dummy-login-id"
 os.environ["AUTHNET_CLIENT_KEY"] = "dummy-client-key"
+# Bitcoin deposit address set for this process (Taylor,
+# 2026-12-12): the buy pages render the deposit-address form of
+# the Bitcoin section. A fixture string, not a real address.
+os.environ["BITCOIN_DEPOSIT_ADDRESS"] = "TEST-BTC-DEPOSIT-ADDRESS-0001"
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import app_pkg.store as store  # noqa: E402
@@ -269,6 +282,71 @@ def main():
     check("desk shows phonolium as the $5 add-on, no order form for it",
           status == 200 and "$5 add-on" in desk
           and 'value="phonolium"' not in desk)
+
+    # -- Bitcoin deposit address (Taylor, 2026-12-12) -------------
+    import app_pkg.pages as _pages
+    import app_pkg.routes as _routes
+    from app_pkg.config import BITCOIN_DEPOSIT_ADDRESS
+    addr = "TEST-BTC-DEPOSIT-ADDRESS-0001"
+    check("deposit address setting is read from the environment",
+          BITCOIN_DEPOSIT_ADDRESS == addr)
+    real_quote = _pages.btc_quote
+    _pages.btc_quote = lambda cents: ("0.00020000", 75000.0)  # noqa: E731
+    try:
+        status, page = text(anon, "GET", "/buy/ccce")
+        check("deposit form: buy page shows the deposit section",
+              status == 200
+              and "Or pay with Bitcoin — deposit address" in page)
+        check("deposit form: the address stands alone on its own line",
+              f"<p><code>{addr}</code></p>" in page)
+        check("deposit form: USD price and live BTC quote both show",
+              "$15.00" in page and "0.00020000 BTC" in page)
+        check("deposit form: in-Cash-App Bitcoin wording is replaced",
+              "Or pay with Bitcoin — inside Cash App" not in page)
+    finally:
+        _pages.btc_quote = real_quote
+    _pages.btc_quote = lambda cents: (None, None)  # noqa: E731
+    try:
+        status, page = text(anon, "GET", "/buy/ccce")
+        check("deposit form, rate down: address and USD still show",
+              status == 200 and f"<p><code>{addr}</code></p>" in page
+              and "$15.00" in page)
+        check("deposit form, rate down: amount quoted at deposit time",
+              "quoted at deposit time" in page
+              and "0.00020000" not in page)
+    finally:
+        _pages.btc_quote = real_quote
+    real_rquote = _routes.btc_quote
+    _routes.btc_quote = lambda cents: ("0.00020000", 75000.0)  # noqa: E731
+    try:
+        status, page = text(fresh, "POST", "/bitcoin/order",
+                            {"course_key": "ccce"})
+    finally:
+        _routes.btc_quote = real_rquote
+    rows = [o for o in orders_for(FRESH, "ccce")
+            if o["method"] == "bitcoin"]
+    check("deposit form: bitcoin order records pending in USD",
+          status == 200 and "Bitcoin order recorded" in page
+          and len(rows) == 1 and rows[0]["usd_cents"] == 1500
+          and rows[0]["status"] == "pending"
+          and rows[0]["amount_text"] == "0.00020000 BTC"
+          and addr in rows[0]["detail"]
+          and member_access(member_id(FRESH)) == set())
+    _routes.btc_quote = lambda cents: (None, None)  # noqa: E731
+    try:
+        status, page = text(fresh, "POST", "/bitcoin/order",
+                            {"course_key": "packet"})
+    finally:
+        _routes.btc_quote = real_rquote
+    rows = [o for o in orders_for(FRESH, "packet")
+            if o["method"] == "bitcoin"]
+    check("deposit form, rate down: order still records in USD",
+          status == 200 and len(rows) == 1
+          and rows[0]["usd_cents"] == 1500
+          and rows[0]["status"] == "pending"
+          and "quoted at deposit time" in rows[0]["amount_text"]
+          and addr in rows[0]["detail"]
+          and member_access(member_id(FRESH)) == set())
 
     # -- approved card sales grant through the sweep ----------------
     feed = [

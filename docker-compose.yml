@@ -136,6 +136,12 @@ services:
       # Public base for links and return URLs on this domain.
       PUBLIC_BASE_URL: https://members.911transedu.net
       CASHAPP_CASHTAG: ${CASHAPP_CASHTAG:-}
+      # Bitcoin on-chain deposit address (Taylor, 2026-12-12):
+      # set in the host .env when Taylor sends the address. While
+      # empty, the buy pages keep the in-Cash-App Bitcoin wording
+      # and no address renders; once set, the Bitcoin section
+      # shows the address with the USD price and live BTC quote.
+      BITCOIN_DEPOSIT_ADDRESS: ${BITCOIN_DEPOSIT_ADDRESS:-}
       # Jasmine's read token for the stream store (Taylor,
       # 2026-11-25). Delivered to the host .env by the
       # deploy-members-apps workflow from the GitHub secret of the

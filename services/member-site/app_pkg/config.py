@@ -27,9 +27,10 @@ SESSION_DAYS = 30
 
 PBKDF2_ROUNDS = 200_000
 
-# Bitcoin is received INSIDE Cash App at the cashtag below — there is no
-# on-chain deposit address (Taylor, 2026-11-12: "There isn't one"), so no
-# BTC address env var exists or is ever rendered.
+# Bitcoin sent INSIDE Cash App is received at the cashtag below
+# (Taylor, 2026-11-12). The separate on-chain deposit address
+# Taylor added on 2026-12-12 is its own setting further down
+# (BITCOIN_DEPOSIT_ADDRESS).
 CASHAPP_CASHTAG = os.environ.get("CASHAPP_CASHTAG") or "$taylorsprecher2026"
 
 # Bitcoin Lightning (Taylor, 2026-12-10: "Add lightning"): every Cash App
@@ -41,6 +42,24 @@ CASHAPP_LIGHTNING_ADDRESS = (
     os.environ.get("CASHAPP_LIGHTNING_ADDRESS")
     or (CASHAPP_CASHTAG.lstrip("$") + "@cash.app")
 )
+
+# Bitcoin on-chain deposit address (Taylor, 2026-12-12: "Deploy
+# fix to convert and deposit" — he sends his Cash App Bitcoin
+# deposit address and it lands in the host .env under this name;
+# docker-compose passes it through from there). This supersedes
+# the 2026-11-12 state, when no deposit address existed. While
+# the value is EMPTY the buy pages keep the in-Cash-App Bitcoin
+# wording above and no address is shown or implied; once set,
+# the Bitcoin section on every buy page shows the address
+# copy-ready on its own line with the product's USD price and
+# the live BTC quote, and Bitcoin orders record against the
+# address. The address is a receive-only public identifier,
+# rendered on the buy pages by design — the same treatment as
+# the Lightning address above. It is never defaulted or derived:
+# an unset value stays empty.
+BITCOIN_DEPOSIT_ADDRESS = (
+    os.environ.get("BITCOIN_DEPOSIT_ADDRESS") or ""
+).strip()
 
 
 # ACH (eCheck) checkout on the buy pages. The section renders only

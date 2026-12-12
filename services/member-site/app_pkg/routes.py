@@ -32,6 +32,7 @@ from .catalog import (
 )
 from .config import (
     BASE,
+    BITCOIN_DEPOSIT_ADDRESS,
     CASHAPP_CASHTAG,
     BTC_RATE_SOURCE,
     BUG_GUARD_ALLOW,
@@ -1891,6 +1892,49 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
             if refusal:
                 return self.send_html(desk_page(member, refusal))
             btc_amount, _rate = btc_quote(usd_cents)
+            if BITCOIN_DEPOSIT_ADDRESS:
+                # Deposit-address form (Taylor, 2026-12-12): the
+                # order records in USD as pending either way. With
+                # a live quote the recorded amount is that quote;
+                # without one the order still records — the BTC
+                # amount is quoted at deposit time, never a stale
+                # rate — and the buyer sends to the address.
+                if btc_amount is not None:
+                    amount_text = f"{btc_amount} BTC"
+                    detail = (
+                        f"Bitcoin deposit {BITCOIN_DEPOSIT_ADDRESS}"
+                        f" · {BTC_RATE_SOURCE}")
+                    send_text = (
+                        f"Send {btc_amount} BTC to the Bitcoin "
+                        f"deposit address "
+                        f"{BITCOIN_DEPOSIT_ADDRESS}")
+                else:
+                    amount_text = (
+                        f"${usd_cents / 100:,.2f} in Bitcoin — BTC "
+                        "amount quoted at deposit time")
+                    detail = (
+                        f"Bitcoin deposit {BITCOIN_DEPOSIT_ADDRESS}"
+                        " · BTC amount quoted at deposit time")
+                    send_text = (
+                        f"Send the Bitcoin value of "
+                        f"${usd_cents / 100:,.2f} — the BTC amount "
+                        f"is quoted at deposit time — to the "
+                        f"Bitcoin deposit address "
+                        f"{BITCOIN_DEPOSIT_ADDRESS}")
+                place_manual_order(
+                    member["id"], order_key, "bitcoin", usd_cents,
+                    amount_text, detail)
+                return self.send_html(
+                    desk_page(
+                        member,
+                        "Bitcoin order recorded — it is awaiting "
+                        f"payment. {send_text}; your access opens "
+                        "when the payment is confirmed. To open it "
+                        "right now, pay by card on the buy page — "
+                        "card payment is live.",
+                        ok=True,
+                    )
+                )
             if btc_amount is None:
                 return self.send_html(
                     desk_page(member, "The Bitcoin rate is unavailable right now — please try again shortly.")
