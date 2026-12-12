@@ -769,9 +769,15 @@ def main():
           status == 200 and "Manufacturing Spec" in text
           and "Air Ecosystem Manufacturing Spec" in text
           and "built December 11, 2026" in text
-          and "14g vs 14.2g" in text
-          and "Titanium Edge" in text
-          and "anodized aluminum" in text)
+          and "14.2g" in text
+          and "titanium" in text
+          and "anodized aluminum mention is superseded" in text)
+    check("signed-in GET /air-ecosystem carries the Gap Closure block",
+          status == 200 and "Gap Closure addendum" in text
+          and "14 gaps closed by standard" in text
+          and "3 gaps closed by structure" in text
+          and "2 gaps closed by Taylor" in text
+          and "34 decisions still open" in text)
     try:
         noredir.open(BASE + "/air-ecosystem", timeout=10)
         anon_air = (None, "")
