@@ -435,7 +435,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "apps.html"), encoding="utf-8") as fh:
         tiles = fh.read().count('class="app" href')
-    check("apps.html tile count is 72", tiles == 72)
+    check("apps.html tile count is 73", tiles == 73)
     check("apps hub serves the AppSync tile",
           "AppSync" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
@@ -480,6 +480,11 @@ def main():
           "Military Records" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()
           and "/members/military-records" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read())
+    check("apps hub serves the Screenshots tile",
+          "Screenshots" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read()
+          and "/members/screenshots" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read())
     check("apps hub serves the Accounts Center tile",
           "Accounts Center" in open(
@@ -721,6 +726,59 @@ def main():
             _anon_img = (e.code, e.headers.get("Location", ""))
         check("anon GET /military-records/%s redirects to sign-in" % _pg,
               _anon_img[0] == 303 and _anon_img[1].endswith("/members/"))
+
+    # -- Screenshots gallery page (2026-12-12 install) -----------
+    status, text = req(alice, "GET", "/screenshots")
+    check("signed-in GET /screenshots is 200 with the gallery",
+          status == 200 and "Screenshots" in text
+          and "859 files" in text
+          and "/members/screenshots/thumb/" in text
+          and "/members/screenshots/item/" in text)
+    try:
+        noredir.open(BASE + "/screenshots", timeout=10)
+        anon_shots = (None, "")
+    except urllib.error.HTTPError as e:
+        anon_shots = (e.code, e.headers.get("Location", ""))
+    check("anon GET /screenshots redirects to sign-in",
+          anon_shots[0] == 303 and anon_shots[1].endswith("/members/"))
+    _thumb_m = re.search(r"/members/screenshots/thumb/(\d{4})\.jpg", text)
+    _item_m = re.search(r"/members/screenshots/item/(\d{4})", text)
+    check("gallery grid links a thumbnail and an item page",
+          _thumb_m is not None and _item_m is not None)
+    if _thumb_m:
+        _thumb = "/screenshots/thumb/%s.jpg" % _thumb_m.group(1)
+        try:
+            with alice.open(BASE + _thumb, timeout=10) as resp:
+                _timg = (resp.status,
+                         resp.headers.get("Content-Type", ""),
+                         resp.read(3))
+        except urllib.error.HTTPError as e:
+            _timg = (e.code, "", b"")
+        check("signed-in GET %s serves the JPEG thumbnail" % _thumb,
+              _timg[0] == 200 and _timg[1].startswith("image/jpeg")
+              and _timg[2] == b"\xff\xd8\xff")
+        try:
+            noredir.open(BASE + _thumb, timeout=10)
+            _anon_thumb = (None, "")
+        except urllib.error.HTTPError as e:
+            _anon_thumb = (e.code, e.headers.get("Location", ""))
+        check("anon GET %s redirects to sign-in" % _thumb,
+              _anon_thumb[0] == 303
+              and _anon_thumb[1].endswith("/members/"))
+    if _item_m:
+        _item = "/screenshots/item/%s" % _item_m.group(1)
+        status, text = req(alice, "GET", _item)
+        check("signed-in GET %s is 200 with the larger view" % _item,
+              status == 200 and "/members/screenshots/view/" in text
+              and "Gallery" in text)
+        try:
+            noredir.open(BASE + _item, timeout=10)
+            _anon_item = (None, "")
+        except urllib.error.HTTPError as e:
+            _anon_item = (e.code, e.headers.get("Location", ""))
+        check("anon GET %s redirects to sign-in" % _item,
+              _anon_item[0] == 303
+              and _anon_item[1].endswith("/members/"))
 
     # -- Accounts Center page (2026-12-11 install) --------------
     status, text = req(alice, "GET", "/accounts-center")

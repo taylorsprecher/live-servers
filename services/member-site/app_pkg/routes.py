@@ -119,6 +119,8 @@ from .pages import (
     funds_page,
     awsfeed_page,
     militaryrecords_page,
+    screenshots_page,
+    screenshot_item_page,
     accountscenter_page,
     vault_page,
     attackwatch_page,
@@ -633,6 +635,74 @@ class Handler(BaseHTTPRequestHandler):
                     ),
                     "image/jpeg",
                 )
+        if path in (BASE + "/screenshots", BASE + "/screenshots/"):
+            # Screenshots gallery (2026-12-12, Taylor: "Yes
+            # build"): Taylor's own screenshots and screen
+            # recordings (859 files from the Google Photos
+            # Screenshots & recordings album, downloaded
+            # 2026-12-12), browsable newest first. Signed-in
+            # members only, like /military-records; the
+            # trailing-slash form serves the same page.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(screenshots_page())
+        if path.startswith(BASE + "/screenshots/item/"):
+            # One gallery entry: the larger view / the video /
+            # a no-preview note, with prev-next navigation.
+            # Sign-in only, exactly like the gallery page.
+            from .screenshots_data import BY_ID, ENTRIES
+            _item_id = path[len(BASE + "/screenshots/item/"):]
+            _entry = BY_ID.get(_item_id)
+            if _entry is None:
+                return self.send_html("<h1>Not found</h1>", status=404)
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            _idx = ENTRIES.index(_entry)
+            _prev = ENTRIES[_idx - 1]["id"] if _idx > 0 else None
+            _next = ENTRIES[_idx + 1]["id"] if _idx + 1 < len(ENTRIES) else None
+            return self.send_html(screenshot_item_page(_entry, _prev, _next))
+        if path.startswith(BASE + "/screenshots/thumb/") or path.startswith(
+            BASE + "/screenshots/view/"
+        ):
+            # Gallery media (2026-12-12): web-sized thumbnails
+            # and views generated from Taylor's screenshots,
+            # plus the two MP4 recordings. Sign-in only,
+            # exactly like the SF 601 proof photos — anonymous
+            # requests get the sign-in redirect, never the
+            # bytes. Only generated asset names resolve; the
+            # data module's entry set is the allowlist, so no
+            # other path on disk is reachable through here.
+            from .screenshots_data import BY_ID
+            _kind, _, _fname = path[len(BASE + "/screenshots/"):].partition("/")
+            _stem, _, _ext = _fname.rpartition(".")
+            _entry = BY_ID.get(_stem)
+            _ok = (
+                _entry is not None
+                and (
+                    (_kind == "thumb" and _ext == "jpg"
+                     and _entry["kind"] in ("image", "video"))
+                    or (_kind == "view" and _ext == "jpg"
+                        and _entry["kind"] == "image")
+                    or (_kind == "view" and _ext == "mp4"
+                        and _entry["kind"] == "video")
+                )
+            )
+            if not _ok:
+                return self.send_html("<h1>Not found</h1>", status=404)
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.stream_asset(
+                os.path.join(
+                    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                    "screenshots",
+                    _kind,
+                    _fname,
+                ),
+                "video/mp4" if _ext == "mp4" else "image/jpeg",
+            )
         if path in (BASE + "/accounts-center", BASE + "/accounts-center/"):
             # Accounts Center (2026-12-11, Taylor: "Wrap accounts
             # center"): the wrapper for Taylor's Meta Accounts

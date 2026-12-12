@@ -879,6 +879,76 @@ def militaryrecords_page():
     return _bundle_page("militaryrecords.html", "Military Records")
 
 
+def screenshots_page():
+    """Screenshots — the browsable gallery of Taylor's own
+    screenshots and screen recordings, installed December 12,
+    2026 at Taylor's direction ("Yes build"). The set is the
+    full Google Photos "Screenshots & recordings" album
+    downloaded December 12, 2026 (859 files, 2019-2026): the
+    grid page (screenshots.html, generated with the gallery)
+    shows a thumbnail per file, newest first by the date
+    recorded in each file itself, and every entry opens its
+    item page. Images are served only through this page's
+    authenticated media routes, exactly like the Military
+    Records proof photos — anonymous requests get the sign-in
+    redirect, never the image bytes. The repo carries web-sized
+    copies only (thumbnails and 1000px views, plus the two MP4
+    recordings); the originals stay in Taylor's files.
+    Sign-in only. Presentation only: no order, grant, or
+    payment logic lives here."""
+    return _bundle_page("screenshots.html", "Screenshots")
+
+
+def screenshot_item_page(entry, prev_id, next_id):
+    """One gallery entry's page: the larger view (or the video,
+    or a no-preview note for a file that could not be
+    converted), the original filename, the date recorded in
+    the file, and prev/next navigation through the gallery.
+    Built from app_pkg/screenshots_data.py (generated with the
+    gallery). Sign-in only — the route checks the member
+    before calling this."""
+    name = esc(entry["name"])
+    date_line = esc(entry["date_label"])
+    if entry["date"]:
+        date_line += " (as recorded in the file)"
+    size_kb = max(1, round(entry["bytes"] / 1024))
+    if entry["kind"] == "video":
+        media = (
+            f'<video controls preload="metadata" '
+            f'poster="{BASE}/screenshots/thumb/{entry["id"]}.jpg" '
+            f'style="max-width:100%;height:auto" '
+            f'src="{BASE}/screenshots/view/{entry["id"]}.mp4"></video>'
+        )
+    elif entry["kind"] == "image":
+        media = (
+            f'<img src="{BASE}/screenshots/view/{entry["id"]}.jpg" '
+            f'alt="{name}" style="max-width:100%;height:auto" />'
+        )
+    else:
+        media = (
+            "<p><strong>No preview could be made for this "
+            "file.</strong> It is listed so nothing from the "
+            "set is missing; the original is in Taylor's "
+            "files.</p>"
+        )
+    nav = []
+    if prev_id:
+        nav.append(f'<a class="btn secondary" href="{BASE}/screenshots/item/{prev_id}">&larr; Newer</a>')
+    nav.append(f'<a class="btn" href="{BASE}/screenshots">Gallery</a>')
+    if next_id:
+        nav.append(f'<a class="btn secondary" href="{BASE}/screenshots/item/{next_id}">Older &rarr;</a>')
+    body = f"""
+<h1>{name}</h1>
+<div class="card">
+{media}
+<p class="small">Date: {date_line}<br>
+Original format: {esc(entry["format"])} &middot; Original size: {size_kb:,} KB</p>
+<p>{' '.join(nav)}</p>
+</div>
+"""
+    return PAGE.format(base=BASE, title=f"Screenshots — {entry['name']}", body=body)
+
+
 def accountscenter_page():
     """Accounts Center — the wrapper for Taylor's Meta Accounts
     Center, installed December 11, 2026 at Taylor's direction
