@@ -765,6 +765,13 @@ def main():
           and "/members/air-ecosystem/watch" in text
           and "/members/air-ecosystem/tv-47" in text
           and "/members/air-ecosystem/tv" in text)
+    check("signed-in GET /air-ecosystem carries the Manufacturing Spec section",
+          status == 200 and "Manufacturing Spec" in text
+          and "Air Ecosystem Manufacturing Spec" in text
+          and "built December 11, 2026" in text
+          and "14g vs 14.2g" in text
+          and "Titanium Edge" in text
+          and "anodized aluminum" in text)
     try:
         noredir.open(BASE + "/air-ecosystem", timeout=10)
         anon_air = (None, "")
