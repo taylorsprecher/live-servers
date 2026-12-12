@@ -17,6 +17,14 @@ name: Deploy members service only
 # (ops/set-card-enabled.sh), arming the buy pages' on-site
 # Authorize.net card section (app_pkg/pages.py _card_section).
 # Default false; a plain deploy never touches the switch.
+#
+# Bitcoin deposit address (Taylor, 2026-12-12): the
+# bitcoin_deposit_address input upserts
+# BITCOIN_DEPOSIT_ADDRESS=<value> into the host .env
+# (ops/set-bitcoin-deposit-address.sh), arming the buy pages'
+# Bitcoin deposit section (app_pkg/pages.py renders it only
+# while the value is set). Default empty; a plain deploy never
+# touches the value.
 
 on:
   workflow_dispatch:
@@ -29,6 +37,10 @@ on:
         description: "Also set AUTHNET_CARD_ENABLED=1 in the host .env (turns the buy-page on-site card checkout ON at this deploy)"
         type: boolean
         default: false
+      bitcoin_deposit_address:
+        description: "Also upsert BITCOIN_DEPOSIT_ADDRESS=<this value> into the host .env (renders the buy-page Bitcoin deposit section at this deploy; leave empty to leave the value untouched)"
+        type: string
+        default: ""
 
 jobs:
   deploy-members:
@@ -101,6 +113,22 @@ jobs:
         run: |
           printf 'AUTHNET_CARD_ENABLED=1\n' | ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
               'bash /home/deploy/live-servers/ops/set-card-enabled.sh'
+
+      # Bitcoin deposit address: runs ONLY when the dispatcher set
+      # the bitcoin_deposit_address input non-empty. Writes
+      # BITCOIN_DEPOSIT_ADDRESS=<value> into the host .env before
+      # the build. The value travels via an environment variable,
+      # never interpolated into the shell script text, so a value
+      # containing '$' (e.g. a cashtag) reaches the host verbatim.
+      # A plain deploy never touches the value. See
+      # ops/set-bitcoin-deposit-address.sh.
+      - name: Set Bitcoin deposit address (only when requested)
+        if: ${{ inputs.bitcoin_deposit_address != '' }}
+        env:
+          BITCOIN_DEPOSIT_ADDRESS_INPUT: ${{ inputs.bitcoin_deposit_address }}
+        run: |
+          printf 'BITCOIN_DEPOSIT_ADDRESS=%s\n' "$BITCOIN_DEPOSIT_ADDRESS_INPUT" | ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+              'bash /home/deploy/live-servers/ops/set-bitcoin-deposit-address.sh'
 
       - name: Build + up members only on host
         run: |
