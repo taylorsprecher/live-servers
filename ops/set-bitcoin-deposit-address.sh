@@ -38,11 +38,20 @@ case "${value}" in
     ;;
 esac
 
+# Docker Compose interpolates $VAR references in .env values, so a
+# leading $ in the value would be read as a variable reference and
+# blanked. Store it doubled ($$) — compose resolves $$ to a literal $,
+# so the container receives the value exactly as given on stdin.
+stored="${value}"
+case "${value}" in
+  \$*) stored="\$${value}" ;;
+esac
+
 touch "${ENV_FILE}"
 tmp="$(mktemp)"
 trap 'rm -f "${tmp}"' EXIT
 grep -v -E '^BITCOIN_DEPOSIT_ADDRESS=' "${ENV_FILE}" > "${tmp}" || true
-printf 'BITCOIN_DEPOSIT_ADDRESS=%s\n' "${value}" >> "${tmp}"
+printf 'BITCOIN_DEPOSIT_ADDRESS=%s\n' "${stored}" >> "${tmp}"
 chmod 600 "${tmp}"
 mv "${tmp}" "${ENV_FILE}"
 trap - EXIT
