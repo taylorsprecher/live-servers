@@ -775,15 +775,44 @@ def main():
           and "probe requests" in text
           and "NemesIIS" in text
           and "BoaForm" in text
-          and "4,805" in text
-          and "823" in text
-          and "81.8%" in text
-          and "No probe succeeded" in text
           and "69 DROP rules" in text
           and "Account-defense watch" in text
           and "Fleet guard" in text
+          and "ATTACK-WATCH-DATA:BEGIN" in text
+          and "ATTACK-WATCH-DATA:END" in text
+          and 'id="attack-watch-data"' in text
           and "/members/attack-watch/fleet-graph.png" in text
           and "/members/attack-watch/social-graph.png" in text)
+    # Fleet figures are asserted data-driven, never hardcoded
+    # (Dec 12, 2026 automation): the daily fleet-attacks-graph
+    # rebuild refreshes the numbers inside the ATTACK-WATCH-DATA
+    # block, so literal totals in this test would go stale at
+    # every refresh. Instead, parse the page's own
+    # attack-watch-data JSON (the same block the refresh writes)
+    # and assert the page renders exactly the values it carries.
+    _aw_match = re.search(
+        r'id=\"attack-watch-data\">\\s*(\\{.*?\\})\\s*</script>', text, re.S)
+    try:
+        _aw = json.loads(_aw_match.group(1)) if _aw_match else {}
+    except ValueError:
+        _aw = {}
+    _aw_items = _aw.get("new_activity") or []
+    check("attack-watch renders the figures from its own data block",
+          bool(_aw)
+          and _aw.get("requests") is not None
+          and f"{_aw['requests']:,}" in text
+          and _aw.get("ips") is not None
+          and f"{_aw['ips']:,}" in text
+          and _aw.get("pct_404") is not None
+          and f"{_aw['pct_404']:.1f}%" in text
+          and bool(_aw.get("probes_succeeded"))
+          and _aw["probes_succeeded"] in text
+          and bool(_aw.get("date_label"))
+          and _aw["date_label"] in text
+          and bool(_aw.get("caption"))
+          and _aw["caption"] in text
+          and len(_aw_items) > 0
+          and all(item in text for item in _aw_items))
     try:
         noredir.open(BASE + "/attack-watch", timeout=10)
         anon_attackwatch = (None, "")
