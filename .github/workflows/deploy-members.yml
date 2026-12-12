@@ -38,6 +38,27 @@ jobs:
       - name: Check out repo
         uses: actions/checkout@v4
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      # Test gate (Taylor, 2026-12-12: "Automate"): run all five
+      # member-site suites BEFORE anything touches the host. The
+      # suites are stdlib-only and exit non-zero on any failure;
+      # set -e makes a red suite fail the workflow, which blocks
+      # the rsync/build/deploy steps below. test_vault.py is
+      # deliberately NOT in the gate (needs the cryptography
+      # package, unavailable in this environment — pre-existing).
+      - name: Run member-site test suites (gate — failure blocks deploy)
+        working-directory: services/member-site
+        run: |
+          set -e
+          for t in test_phone test_storefront test_addon test_approvals test_bug_guard; do
+            echo "=== $t ==="
+            python3 "$t.py"
+          done
+
       - name: Set up SSH key
         run: |
           mkdir -p ~/.ssh
