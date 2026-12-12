@@ -963,6 +963,55 @@ def airecosystem_page():
     return _bundle_page("airecosystem.html", "Apple Air Ecosystem")
 
 
+def airecosystem_watch_page():
+    """Apple Air Watch — the product page for the Air Watch
+    inside the Apple Air Ecosystem microsite, added December
+    11, 2026 at Taylor's direction ("Add Watch + Computer
+    pages to the microsite first"). The page presents the
+    Watch's specifications exactly as quoted in the Air
+    Ecosystem Manufacturing Spec (built December 11, 2026 from
+    the prototype file): 45mm & 49mm Ultra case sizes, the
+    forged titanium + cellular foam-glass case, the 4K
+    micro-laser holographic projection (4000 nits, 10M+
+    micro-lasers), the A2 Spatial Neural Engine, the sensor
+    set (non-invasive glucose, Zero-G ECG, atmospheric
+    barometer), atmospheric kinetic power, and 100m water
+    resistance. The weight is Taylor's settled figure —
+    14.2g, decided December 11, 2026; the prototype's 14g
+    hero figure is superseded and is not presented as open.
+    The page carries the standing statement that the Watch is
+    Taylor's concept and design material, not a manufactured
+    product, and links the interactive prototype at
+    /air-ecosystem/watch. Sign-in only, like the microsite
+    index. Presentation only: no order, grant, or payment
+    logic lives here."""
+    return _bundle_page("airecosystemwatch.html", "Apple Air Watch")
+
+
+def airecosystem_computer_page():
+    """Apple Air Computer — the product page for the Air
+    Computer (the machined titanium puck workstation core)
+    inside the Apple Air Ecosystem microsite, added December
+    11, 2026 at Taylor's direction ("Add Watch + Computer
+    pages to the microsite first"). The page presents the
+    Computer's specifications exactly as quoted in the Air
+    Ecosystem Manufacturing Spec (built December 11, 2026
+    from the Ecosystem Showcase prototype): precision-
+    machined titanium puck, Apple M4 Max / Ultra, up to
+    128GB LPDDR5X unified memory, passive vapor chamber
+    (fanless), the 100 Gbps MagSafe Optical Bus with top &
+    bottom optical magnetic contact rings, and the MagSafe
+    power ring — with the prototype's silences stated as
+    such (no dimensions or weight are given in the file).
+    The page carries the standing statement that the
+    Computer is Taylor's concept and design material, not a
+    manufactured product, and links the Ecosystem Showcase
+    at /air-ecosystem/showcase. Sign-in only, like the
+    microsite index. Presentation only: no order, grant, or
+    payment logic lives here."""
+    return _bundle_page("airecosystemcomputer.html", "Apple Air Computer")
+
+
 def celltowerlan_page():
     """Encrypt Cell Tower LAN — the 599-page
     CellTowerTelemetryController design document (AI-conversation

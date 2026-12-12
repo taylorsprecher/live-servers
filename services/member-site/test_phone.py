@@ -798,6 +798,51 @@ def main():
     check("signed-in GET /air-ecosystem/nope is 404",
           status == 404)
 
+    # -- Apple Air Ecosystem product pages (2026-12-11 install) -------
+    status, text = req(alice, "GET", "/air-ecosystem")
+    check("signed-in GET /air-ecosystem links both product pages",
+          status == 200
+          and "/members/air-ecosystem/air-watch" in text
+          and "/members/air-ecosystem/air-computer" in text)
+    status, text = req(alice, "GET", "/air-ecosystem/air-watch")
+    check("signed-in GET /air-ecosystem/air-watch is 200 with the Watch specs",
+          status == 200 and "Apple Air Watch" in text
+          and "not a manufactured product" in text
+          and "45mm" in text and "49mm Ultra" in text
+          and "foam glass" in text
+          and "Micro-Laser" in text and "10 million micro-lasers" in text
+          and "A2 Spatial Neural Engine" in text
+          and "Non-invasive Glucose Sensor" in text
+          and "100m Water Resistant" in text
+          and "14.2g" in text
+          and "/members/air-ecosystem/watch" in text)
+    try:
+        noredir.open(BASE + "/air-ecosystem/air-watch", timeout=10)
+        anon_airwatch = (None, "")
+    except urllib.error.HTTPError as e:
+        anon_airwatch = (e.code, e.headers.get("Location", ""))
+    check("anon GET /air-ecosystem/air-watch redirects to sign-in",
+          anon_airwatch[0] == 303 and anon_airwatch[1].endswith("/members/"))
+    status, text = req(alice, "GET", "/air-ecosystem/air-computer")
+    check("signed-in GET /air-ecosystem/air-computer is 200 with the Computer specs",
+          status == 200 and "Apple Air Computer" in text
+          and "not a manufactured product" in text
+          and "Precision Machined Titanium Puck" in text
+          and "M4 Max" in text
+          and "128GB LPDDR5X" in text
+          and "Passive Vapor Chamber" in text
+          and "MagSafe Optical Bus" in text
+          and "100 Gbps" in text
+          and "/members/air-ecosystem/showcase" in text)
+    try:
+        noredir.open(BASE + "/air-ecosystem/air-computer", timeout=10)
+        anon_aircomputer = (None, "")
+    except urllib.error.HTTPError as e:
+        anon_aircomputer = (e.code, e.headers.get("Location", ""))
+    check("anon GET /air-ecosystem/air-computer redirects to sign-in",
+          anon_aircomputer[0] == 303
+          and anon_aircomputer[1].endswith("/members/"))
+
     # -- Apple TV wrapper (wired into the Stream Mic flow) --------------
     status, text = req(alice, "GET", "/appletv")
     check("signed-in GET /appletv is 200 with launcher + recording panel",

@@ -122,6 +122,8 @@ from .pages import (
     vault_page,
     ziltbphone_page,
     airecosystem_page,
+    airecosystem_watch_page,
+    airecosystem_computer_page,
     celltowerlan_page,
     wrapper_page,
     dossier_page,
@@ -686,6 +688,46 @@ class Handler(BaseHTTPRequestHandler):
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(airecosystem_page())
+        if path in (BASE + "/air-ecosystem/air-watch",
+                    BASE + "/air-ecosystem/air-watch/"):
+            # Apple Air Watch product page (2026-12-11, Taylor:
+            # "Add Watch + Computer pages to the microsite
+            # first"): the Watch's specifications as quoted in
+            # the Air Ecosystem Manufacturing Spec — 45/49mm,
+            # forged titanium + foam-glass case, 4K micro-laser
+            # holographic projection, A2 Spatial Neural Engine,
+            # the sensor set, 100m water resistance — with
+            # Taylor's settled weight of 14.2g (decided
+            # 2026-12-11; the prototype's 14g hero figure is
+            # superseded, not presented as open), the standing
+            # concept/design statement, and the link to the
+            # interactive prototype at /air-ecosystem/watch.
+            # Signed-in members only, like the microsite index;
+            # checked before the prototype slug handler below
+            # so the slug handler does not 404 it.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(airecosystem_watch_page())
+        if path in (BASE + "/air-ecosystem/air-computer",
+                    BASE + "/air-ecosystem/air-computer/"):
+            # Apple Air Computer product page (2026-12-11,
+            # Taylor: "Add Watch + Computer pages to the
+            # microsite first"): the machined titanium puck
+            # workstation core's specifications as quoted in
+            # the Air Ecosystem Manufacturing Spec — M4 Max /
+            # Ultra, up to 128GB LPDDR5X, passive vapor
+            # chamber, 100 Gbps MagSafe Optical Bus, MagSafe
+            # power ring — with the standing concept/design
+            # statement and the link to the Ecosystem Showcase
+            # at /air-ecosystem/showcase. Signed-in members
+            # only, like the microsite index; checked before
+            # the prototype slug handler below so the slug
+            # handler does not 404 it.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(airecosystem_computer_page())
         # Apple Air Ecosystem prototypes (2026-12-11, Taylor:
         # "Make microsite"): the four interactive prototype
         # HTML files Taylor uploaded December 11, 2026, copied
