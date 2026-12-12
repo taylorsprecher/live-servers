@@ -765,6 +765,15 @@ def main():
     check("signed-in GET /appletv/ is 200 (trailing-slash form)",
           status == 200 and "Cave — Apple TV" in text
           and "/members/stream/upload" in text)
+    flat = " ".join(text.split())
+    check("appletv carries the 1ZilTB Phone & Air iOS section for 'Cave'",
+          "1ZilTB Phone &amp; Air iOS" in flat
+          and "not a manufactured product" in flat
+          and "Air iOS — the Air platform with iOS" in flat
+          and "hello-00016-rb6" in flat
+          and "623 mirrored documents" in flat
+          and "/members/ziltb-phone" in flat
+          and "/blackberry" in flat)
     check("appletv panel keeps the barriers and uses no read-token routes",
           "No automatic transcription" in text
           and "Phone calls are never recorded" in text
