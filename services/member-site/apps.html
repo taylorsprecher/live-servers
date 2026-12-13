@@ -1311,5 +1311,25 @@
       <span>Taylor&rsquo;s Transgender Patient Awareness, LLC</span>
       <a href="https://911transedu.net">911transedu.net</a>
     </div></footer>
+  <style>
+    .showpw { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; font-weight: 400; font-size: .9rem; }
+    .showpw input { width: auto; min-height: 0; height: 20px; }
+  </style>
+  <script>
+  // Show-password toggles (Taylor, 2026-12-13: "Add option to see
+  // password typed") — same helper as the member pages template.
+  document.querySelectorAll('input[type="password"]').forEach(function (pw) {
+    var lab = document.createElement('label');
+    lab.className = 'showpw';
+    var box = document.createElement('input');
+    box.type = 'checkbox';
+    box.addEventListener('change', function () {
+      pw.type = box.checked ? 'text' : 'password';
+    });
+    lab.appendChild(box);
+    lab.appendChild(document.createTextNode('Show password'));
+    pw.insertAdjacentElement('afterend', lab);
+  });
+  </script>
   </body>
 </html>

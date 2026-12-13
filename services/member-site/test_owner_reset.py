@@ -123,6 +123,8 @@ check("minted token validates", owner_reset_token_valid(token))
 s, b = req(anon, "GET", f"/owner/reset-password?token={token}")
 check("reset page with a live token shows the set form",
       "Set a new password for the owner account" in b)
+check("reset page carries the show-password toggle",
+      "Show password" in b and "showpw" in b)
 s, b = req(anon, "POST", "/owner/reset-password", {
     "token": token, "new_password": NEW_PW,
     "confirm_password": "differentpw1"})

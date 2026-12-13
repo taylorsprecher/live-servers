@@ -81,6 +81,8 @@ PAGE = """<!DOCTYPE html>
  code {{ font-family: var(--mono); word-break: break-all; }}
  form.inline {{ display: inline; }}
  form.inline button {{ margin-top: 0; min-height: 36px; padding: 5px 10px; font-size: .85rem; }}
+ .showpw {{ display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; font-weight: 400; font-size: .9rem; }}
+ .showpw input {{ width: auto; min-height: 0; height: 20px; }}
 </style></head><body>
 <header class="fl-header"><div class="fl-header-inner">
 <a class="fl-wordmark" href="{base}/">911TransEdu</a>
@@ -94,6 +96,25 @@ PAGE = """<!DOCTYPE html>
 <span>Taylor's Transgender Patient Awareness, LLC</span>
 <a href="https://911transedu.net">911transedu.net</a>
 </div></footer>
+<script>
+// Show-password toggles (Taylor, 2026-12-13: "Add option to see
+// password typed"). Every password field on every page rendered
+// through this template gets a "Show password" checkbox under it;
+// ticking it switches that one field to plain text so a typed
+// password can be checked before submitting.
+document.querySelectorAll('input[type="password"]').forEach(function (pw) {{
+  var lab = document.createElement('label');
+  lab.className = 'showpw';
+  var box = document.createElement('input');
+  box.type = 'checkbox';
+  box.addEventListener('change', function () {{
+    pw.type = box.checked ? 'text' : 'password';
+  }});
+  lab.appendChild(box);
+  lab.appendChild(document.createTextNode('Show password'));
+  pw.insertAdjacentElement('afterend', lab);
+}});
+</script>
 </body></html>"""
 
 
