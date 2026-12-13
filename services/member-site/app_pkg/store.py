@@ -2,10 +2,12 @@
 and the websites data feed. Schema statements and queries verbatim."""
 import csv
 import datetime
+import hashlib
 import io
 import json
 import os
 import re
+import secrets
 import sqlite3
 import threading
 import time
@@ -244,6 +246,54 @@ def _set_setting(key, value):
             )
         else:
             _db.execute("DELETE FROM settings WHERE key = ?", (key,))
+
+
+# Owner password reset (Taylor, 2026-12-13: "Build the fix"). The
+# site held an old password hash for the owner account while the
+# Secure Vault held the new password, and the site had no reset
+# route at all — the owner was locked out of his own roster. The
+# reset is a one-time token: ops/owner_reset.py (run inside the
+# container by the owner-reset-link workflow, on Taylor's say-so)
+# mints it, only its SHA-256 hash and a 24-hour expiry are stored
+# here, and the reset page it unlocks can set ONLY the owner
+# account's password. A successful reset consumes the token and
+# signs the owner out everywhere, so the next sign-in uses the
+# new password.
+OWNER_RESET_TTL_SECONDS = 24 * 3600
+
+
+def _owner_reset_hash(token):
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def create_owner_reset_token():
+    token = secrets.token_urlsafe(32)
+    _set_setting("owner_reset_token_hash", _owner_reset_hash(token))
+    _set_setting(
+        "owner_reset_expires",
+        str(int(time.time()) + OWNER_RESET_TTL_SECONDS),
+    )
+    return token
+
+
+def owner_reset_token_valid(token):
+    if not token:
+        return False
+    stored = _setting("owner_reset_token_hash")
+    if not stored:
+        return False
+    try:
+        expires = int(_setting("owner_reset_expires") or "0")
+    except ValueError:
+        return False
+    if expires <= int(time.time()):
+        return False
+    return secrets.compare_digest(_owner_reset_hash(token), stored)
+
+
+def consume_owner_reset_token():
+    _set_setting("owner_reset_token_hash", "")
+    _set_setting("owner_reset_expires", "")
 
 
 # The 34 open Air Ecosystem decisions on the Questions to Answer

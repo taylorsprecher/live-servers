@@ -82,6 +82,7 @@ from .pages import (
     esc,
     home_page,
     member_upload_page,
+    owner_reset_page,
     owner_paylinks_page,
     preview_page,
     upload_page,
@@ -155,6 +156,8 @@ from .store import (
     _db,
     _lock,
     _set_setting,
+    consume_owner_reset_token,
+    owner_reset_token_valid,
     AIR_QUESTION_IDS,
     add_block_submission,
     apps_data,
@@ -1244,6 +1247,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_html(
                 blocks_admin_page(member, message, ok=bool(message))
             )
+        if path == BASE + "/owner/reset-password":
+            qs = parse_qs(parsed.query)
+            token = qs.get("token", [""])[0]
+            if not owner_reset_token_valid(token):
+                return self.send_html(home_page(
+                    "That reset link is invalid or has expired. "
+                    "Ask for a fresh one — nothing was changed."))
+            return self.send_html(owner_reset_page(token))
         if path.startswith(BASE + "/buy/"):
             course = COURSE_BY_KEY.get(path[len(BASE + "/buy/"):])
             if course is None:
@@ -2137,6 +2148,52 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                             (row["member_id"], key),
                         )
             return self.redirect(BASE + "/desk")
+        if path == BASE + "/owner/reset-password":
+            # One-time owner reset (Taylor, 2026-12-13: "Build the
+            # fix"). No sign-in is possible here — the token minted
+            # by ops/owner_reset.py is the credential, it is
+            # re-validated on every post, and the account it can
+            # reset is fixed to the owner server-side.
+            token = form.get("token", "")
+            if not owner_reset_token_valid(token):
+                return self.send_html(home_page(
+                    "That reset link is invalid or has expired. "
+                    "Ask for a fresh one — nothing was changed."))
+            new_password = form.get("new_password", "")
+            confirm_password = form.get("confirm_password", "")
+            if len(new_password) < 8:
+                return self.send_html(owner_reset_page(
+                    token,
+                    "Password not set: passwords need 8+ characters, "
+                    "the same rule as sign-up."))
+            if new_password != confirm_password:
+                return self.send_html(owner_reset_page(
+                    token,
+                    "Password not set: the two passwords did not match."))
+            with _lock:
+                owner = _db.execute(
+                    "SELECT * FROM members WHERE lower(email) = ?",
+                    (OWNER_EMAIL.lower(),),
+                ).fetchone()
+            if owner is None:
+                return self.send_html(home_page(
+                    "No owner account exists yet — nothing was changed."))
+            salt_hex, hash_hex = hash_password(new_password)
+            with _lock, _db:
+                _db.execute(
+                    "UPDATE members SET pw_salt = ?, pw_hash = ? WHERE id = ?",
+                    (salt_hex, hash_hex, owner["id"]),
+                )
+                # A fresh password signs the owner out everywhere;
+                # the next sign-in uses the new password.
+                _db.execute(
+                    "DELETE FROM sessions WHERE member_id = ?",
+                    (owner["id"],),
+                )
+            consume_owner_reset_token()
+            return self.send_html(home_page(
+                "Owner password set — sign in with the new password.",
+                ok=True))
         if path == BASE + "/owner/set-password":
             member, _ = self.current_member()
             # Fail closed: only the owner can set a member's password.

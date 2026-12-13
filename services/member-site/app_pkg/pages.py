@@ -207,6 +207,31 @@ when that payment is confirmed.
     return PAGE.format(base=BASE, title="Training Site — Members", body=body)
 
 
+def owner_reset_page(token, message=""):
+    """One-time owner password reset (Taylor, 2026-12-13: "Build
+    the fix"). Reached only through the reset link minted by
+    ops/owner_reset.py; the form posts the token back with the
+    new password, and the route re-validates the token before
+    anything changes. The account is fixed server-side to the
+    owner — the page never asks which account to reset."""
+    msg = f'<p class="msg">{esc(message)}</p>' if message else ""
+    body = f"""
+<h1>Owner Password Reset</h1>
+<p class="small">Taylor's Transgender Patient Awareness, LLC · 911transedu.net</p>
+{msg}
+<div class="card"><h2>Set a new password for the owner account</h2>
+<p class="small">This link works once and expires 24 hours after
+it was created. Setting the password signs the owner account out
+everywhere; sign in again with the new password.</p>
+<form method="post" action="{BASE}/owner/reset-password">
+<input type="hidden" name="token" value="{esc(token)}">
+<label>New password (8+ characters)</label><input type="password" name="new_password" minlength="8" required>
+<label>New password again</label><input type="password" name="confirm_password" minlength="8" required>
+<button type="submit">Set password</button></form></div>
+"""
+    return PAGE.format(base=BASE, title="Owner Password Reset", body=body)
+
+
 def preview_page():
     card_line = (
         "Card payment is live on each product's buy page — pay "

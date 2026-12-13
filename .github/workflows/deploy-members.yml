@@ -55,7 +55,7 @@ jobs:
         with:
           python-version: "3.x"
 
-      # Test gate (Taylor, 2026-12-12: "Automate"): run all five
+      # Test gate (Taylor, 2026-12-12: "Automate"): run all six
       # member-site suites BEFORE anything touches the host. The
       # suites are stdlib-only and exit non-zero on any failure;
       # set -e makes a red suite fail the workflow, which blocks
@@ -66,7 +66,7 @@ jobs:
         working-directory: services/member-site
         run: |
           set -e
-          for t in test_phone test_storefront test_addon test_approvals test_bug_guard; do
+          for t in test_phone test_storefront test_addon test_approvals test_bug_guard test_owner_reset; do
             echo "=== $t ==="
             python3 "$t.py"
           done

@@ -1,0 +1,35 @@
+name: Mint owner password-reset link (one-time)
+
+# Manually dispatched only on Taylor's say-so in chat
+# (Dec 13, 2026: "Build the fix"). Mints a single-use, 24-hour
+# owner password-reset link via ops/owner-reset.sh on the host and
+# prints the URL in the run log. The link can reset ONLY the
+# owner account's password, works once, and expires in 24 hours.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  owner-reset-link:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Copy reset scripts to host
+        run: |
+          scp -i ~/.ssh/id_deploy ops/owner-reset.sh ops/owner_reset.py \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/"
+
+      - name: Mint the reset link on host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/owner-reset.sh'
