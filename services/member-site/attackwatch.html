@@ -53,44 +53,44 @@
       <!-- ATTACK-WATCH-DATA:BEGIN — AUTOMATION HOOK: every figure in this card lives inside this one marked block (the JSON data script, the headline table, the new-activity list, and the caption). The daily fleet attacks graph rebuild refreshes ONLY inside these BEGIN/END markers via ~/workspace/tools/attack_watch_refresh/refresh_attack_watch.py, fed by ~/workspace/tools/fleet_attacks_graph/attack_watch_data.json; it must not touch anything outside them. -->
         <script type="application/json" id="attack-watch-data">
 {
-  "updated": "2026-12-13",
-  "date_label": "December 13, 2026",
-  "requests": 4663,
-  "ips": 849,
-  "pct_404": 79.3,
-  "probes_succeeded": "None — no probe got a 2xx",
+  "caption": "Fleet Attacks — On Record. 4,312 requests from 900 IPs against the 911transedu.net fleet; 76.8% returned 404. New today: a 49-request PHP backdoor sweep from a new IP, a 39-request RDWeb scan, a 27-request credential-file sweep, BoaForm up to 452 (all 308). No probe succeeded. — Taylor Sprecher, Taylor's Transgender Patient Awareness, LLC",
+  "date_label": "December 14, 2026",
+  "ips": 900,
   "new_activity": [
-    "<strong>WordPress sweep</strong> — new source 103.235.74.110 sent 60 WordPress directory probes, December 13, 0919–0924 UTC: 28 returned 404, 32 returned the standing 308 redirect. No content.",
-    "<strong>.git/config sweep</strong> — new source 174.138.14.67 sent 10 probes across /api/, /dev/, /backend/, /src/, /web/, /public/, /www/ prefixes, December 13, 0954 UTC. All 404.",
-    "<strong>BoaForm</strong> — up to 330 requests, all 308 standing redirect, from 31 new IPs (92 IPs in total).",
-    "<strong>Netgear Mozi setup.cgi</strong> — new source for this variant, 139.135.45.88, December 12, 2028 UTC. 404.",
-    "<strong>wp-json / phpmyadmin variants</strong> — new IPs 128.90.141.17 (9 requests, wp-json paths 308, /wp-login.php 404) and 35.210.141.155 (8 requests, /phpmyadmin/ 308, the rest 404).",
+    "<strong>PHP backdoor sweep</strong> — new source 212.30.36.216 sent 49 PHP backdoor/webshell filename probes, December 13, 1803–1804 UTC (/motu.php, /king.php, /ws.php, /admin.php, /wp-content/xox.php and similar). All 404.",
+    "<strong>RDWeb scan</strong> — new source 181.214.125.148 sent 39 requests, December 14, 0943–1356 UTC: RDWeb probes plus Pulse Secure /dana-na/auth/url_default/welcome.cgi (new path) and /sslvpn_logon.shtml. All 404.",
+    "<strong>Credential-file sweep</strong> — new source 135.18.244.86 sent 27 requests, December 14, 0508–0509 UTC: /.git/index, /.env variants, /wp-config.php, /.aws/credentials, /.git-credentials, /phpinfo.php. All 404.",
+    "<strong>WordPress directory sweep</strong> — new source 212.30.36.191 sent 16 requests, December 13, 1803 UTC: 8 returned 404, 8 returned the standing 308 redirect.",
+    "<strong>BoaForm</strong> — up to 452 requests, all 308 standing redirect, from 53 new IPs (145 IPs in total).",
     "No SSH logins or attempts. WireGuard: exactly the two correct peers (Taylor, Eva)."
   ],
-  "caption": "Fleet Attacks — On Record. 4,663 requests from 849 IPs against the 911transedu.net fleet; 79.3% returned 404. New today: a 60-request WordPress sweep from a new IP, a 10-request .git/config prefix sweep (all 404), BoaForm up to 330 (all 308). No probe succeeded. — Taylor Sprecher, Taylor's Transgender Patient Awareness, LLC"
+  "pct_404": 76.8,
+  "probes_succeeded": "None — no probe got a 2xx",
+  "requests": 4312,
+  "updated": "2026-12-14"
 }
         </script>
         <p class="note">Kept current automatically: the daily fleet attacks graph rebuild refreshes the figures, the new-activity lines, and the graph in this card.</p>
-        <h2>Fleet attacks — December 13, 2026</h2>
+        <h2>Fleet attacks — December 14, 2026</h2>
         <table>
           <tbody>
-            <tr><th>Requests</th><td>4,663</td></tr>
-            <tr><th>Distinct IPs</th><td>849</td></tr>
-            <tr><th>Returned 404</th><td>79.3%</td></tr>
+            <tr><th>Requests</th><td>4,312</td></tr>
+            <tr><th>Distinct IPs</th><td>900</td></tr>
+            <tr><th>Returned 404</th><td>76.8%</td></tr>
             <tr><th>Probes succeeded</th><td>None — no probe got a 2xx</td></tr>
           </tbody>
         </table>
         <p>New today:</p>
         <ul>
-          <li><strong>WordPress sweep</strong> — new source 103.235.74.110 sent 60 WordPress directory probes, December 13, 0919–0924 UTC: 28 returned 404, 32 returned the standing 308 redirect. No content.</li>
-          <li><strong>.git/config sweep</strong> — new source 174.138.14.67 sent 10 probes across /api/, /dev/, /backend/, /src/, /web/, /public/, /www/ prefixes, December 13, 0954 UTC. All 404.</li>
-          <li><strong>BoaForm</strong> — up to 330 requests, all 308 standing redirect, from 31 new IPs (92 IPs in total).</li>
-          <li><strong>Netgear Mozi setup.cgi</strong> — new source for this variant, 139.135.45.88, December 12, 2028 UTC. 404.</li>
-          <li><strong>wp-json / phpmyadmin variants</strong> — new IPs 128.90.141.17 (9 requests, wp-json paths 308, /wp-login.php 404) and 35.210.141.155 (8 requests, /phpmyadmin/ 308, the rest 404).</li>
+          <li><strong>PHP backdoor sweep</strong> — new source 212.30.36.216 sent 49 PHP backdoor/webshell filename probes, December 13, 1803–1804 UTC (/motu.php, /king.php, /ws.php, /admin.php, /wp-content/xox.php and similar). All 404.</li>
+          <li><strong>RDWeb scan</strong> — new source 181.214.125.148 sent 39 requests, December 14, 0943–1356 UTC: RDWeb probes plus Pulse Secure /dana-na/auth/url_default/welcome.cgi (new path) and /sslvpn_logon.shtml. All 404.</li>
+          <li><strong>Credential-file sweep</strong> — new source 135.18.244.86 sent 27 requests, December 14, 0508–0509 UTC: /.git/index, /.env variants, /wp-config.php, /.aws/credentials, /.git-credentials, /phpinfo.php. All 404.</li>
+          <li><strong>WordPress directory sweep</strong> — new source 212.30.36.191 sent 16 requests, December 13, 1803 UTC: 8 returned 404, 8 returned the standing 308 redirect.</li>
+          <li><strong>BoaForm</strong> — up to 452 requests, all 308 standing redirect, from 53 new IPs (145 IPs in total).</li>
           <li>No SSH logins or attempts. WireGuard: exactly the two correct peers (Taylor, Eva).</li>
         </ul>
-        <p><img class="graph" src="/members/attack-watch/fleet-graph.png" alt="Fleet Attacks graph — December 13, 2026" /></p>
-        <p class="note">Fleet Attacks — On Record. 4,663 requests from 849 IPs against the 911transedu.net fleet; 79.3% returned 404. New today: a 60-request WordPress sweep from a new IP, a 10-request .git/config prefix sweep (all 404), BoaForm up to 330 (all 308). No probe succeeded. — Taylor Sprecher, Taylor's Transgender Patient Awareness, LLC</p>
+        <p><img class="graph" src="/members/attack-watch/fleet-graph.png" alt="Fleet Attacks graph — December 14, 2026" /></p>
+        <p class="note">Fleet Attacks — On Record. 4,312 requests from 900 IPs against the 911transedu.net fleet; 76.8% returned 404. New today: a 49-request PHP backdoor sweep from a new IP, a 39-request RDWeb scan, a 27-request credential-file sweep, BoaForm up to 452 (all 308). No probe succeeded. — Taylor Sprecher, Taylor's Transgender Patient Awareness, LLC</p>
 
       <!-- ATTACK-WATCH-DATA:END -->
       </div>
