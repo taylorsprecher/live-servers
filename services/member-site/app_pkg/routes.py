@@ -722,6 +722,31 @@ class Handler(BaseHTTPRequestHandler):
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(teachbacks_page(member))
+        if path == BASE + "/teachbacks/research.pdf":
+            # HB 2011 research paper (2026-12-14, Taylor: "Install
+            # also"): the Oregon Cultural Competence Training
+            # Research paper — the HB 2011 / OAR 950-040 framework
+            # document the teachback alignment rests on. The PDF is
+            # carried in the app package (app_pkg/hb2011_research.pdf)
+            # and served only through this route, gated by the same
+            # teachback -> ccce entitlement as the teachback texts:
+            # anonymous -> sign-in redirect; signed-in non-owner ->
+            # 403 Locked (the serve_collection treatment); CCCE
+            # owner -> the PDF download.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            if not has_content_access(member["id"], "teachback"):
+                return self.send_html(
+                    "<h1>Locked</h1><p>This collection unlocks with the "
+                    "CCCE course.</p>",
+                    status=403,
+                )
+            return self.stream_file(
+                os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                             "hb2011_research.pdf"),
+                "application/pdf",
+            )
         if path in (BASE + "/accounts-center", BASE + "/accounts-center/"):
             # Accounts Center (2026-12-11, Taylor: "Wrap accounts
             # center"): the wrapper for Taylor's Meta Accounts

@@ -16,6 +16,18 @@ keeps each heading and a one-line teaser) onto
     has_content_access — the same check the Teach-Back
     collection download uses; no new grant logic).
 
+HB 2011 alignment (Taylor, 2026-12-14: "Align teachbacks with
+HB2011" + "Install also"): every teachback carries a `domains`
+field tagging the Oregon HB 2011 / OAR 950-040 framework domains
+it addresses (1 Self-Awareness & Self-Assessment, 2 Knowledge
+Acquisition, 3 Skill Acquisition, 4 Educational Methodology).
+The owner view renders the alignment header, the per-teachback
+domain tags, and the download link for the framework research
+paper; the paper itself is served at /teachbacks/research.pdf
+under the same teachback -> ccce entitlement (anonymous -> 303,
+non-owner -> 403, owner -> the PDF). The non-owner view must not
+leak any of it.
+
 Stands the real app up on an ephemeral port against a throwaway
 SQLite DB (the test_owner_reset.py pattern).
 """
@@ -80,6 +92,11 @@ def client(follow=True):
 
 
 def req(opener, method, path, body=None):
+    s, raw, h = req_bytes(opener, method, path, body)
+    return s, raw.decode(), h
+
+
+def req_bytes(opener, method, path, body=None):
     data = None
     headers = {}
     if body is not None:
@@ -89,9 +106,9 @@ def req(opener, method, path, body=None):
                                method=method)
     try:
         resp = opener.open(r)
-        return resp.status, resp.read().decode(), resp.headers
+        return resp.status, resp.read(), resp.headers
     except urllib.error.HTTPError as e:
-        return e.code, e.read().decode(), e.headers
+        return e.code, e.read(), e.headers
 
 
 def signup(email, password):
@@ -112,6 +129,28 @@ check("every teachback has id, title, and a body",
 check("family 911 teachback is the published de-identified version",
       "held private as a family record"
       in {t["id"]: t for t in TEACHBACKS}["teachback-family-911-call"]["body"])
+check("every teachback has a non-empty HB 2011 domains field",
+      all(isinstance(t.get("domains"), list) and len(t["domains"]) >= 1
+          for t in TEACHBACKS))
+check("every domains value is a valid domain number (1-4)",
+      all(d in (1, 2, 3, 4) for t in TEACHBACKS for d in t["domains"]))
+check("no teachback repeats a domain",
+      all(len(set(t["domains"])) == len(t["domains"]) for t in TEACHBACKS))
+
+# HB 2011 alignment markers: owner view only — none of these may
+# appear in the anonymous or non-owner responses.
+HB_MARKERS = [
+    "Aligned to Oregon HB 2011",
+    "OAR 950-040",
+    "HB 2011 domains:",
+    "Self-Awareness",
+    "/teachbacks/research.pdf",
+]
+_RESEARCH_PDF = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                             "app_pkg", "hb2011_research.pdf")
+_RESEARCH_BYTES = open(_RESEARCH_PDF, "rb").read()
+check("the HB 2011 research paper is packaged in app_pkg",
+      _RESEARCH_BYTES.startswith(b"%PDF") and len(_RESEARCH_BYTES) > 100000)
 
 # --- anonymous: 303 to sign-in, no text ---------------------------
 anon = client(follow=False)
@@ -121,6 +160,14 @@ check("anonymous redirect goes to the sign-in home",
       h.get("Location", "").endswith("/members/"))
 check("anonymous response carries no teachback body text",
       all(m not in b for m in BODY_MARKERS))
+check("anonymous response carries no HB 2011 alignment content",
+      all(m not in b for m in HB_MARKERS))
+s, raw, h = req_bytes(anon, "GET", "/teachbacks/research.pdf")
+check("anonymous GET /teachbacks/research.pdf is a 303", s == 303)
+check("anonymous research.pdf redirect goes to the sign-in home",
+      h.get("Location", "").endswith("/members/"))
+check("anonymous research.pdf response is not the PDF",
+      not raw.startswith(b"%PDF"))
 
 # --- signed-in non-owner: notice + buy link, NO body text ---------
 plain_op, _plain_id = signup(PLAIN, PLAIN_PW)
@@ -133,6 +180,13 @@ check("non-owner sees NO teachback body text",
       all(m not in b for m in BODY_MARKERS))
 check("non-owner sees no table of contents",
       "Contents — 47 teachbacks" not in b)
+check("non-owner sees NO HB 2011 alignment content",
+      all(m not in b for m in HB_MARKERS))
+s, raw, _ = req_bytes(plain_op, "GET", "/teachbacks/research.pdf")
+check("non-owner GET /teachbacks/research.pdf is refused (403)",
+      s == 403)
+check("non-owner research.pdf response is not the PDF",
+      not raw.startswith(b"%PDF"))
 
 # --- signed-in CCCE owner: TOC + full texts ------------------------
 owner_op, owner_id = signup(OWNER, OWNER_PW)
@@ -150,6 +204,28 @@ check("CCCE owner sees every teachback section anchor",
       all(f'id="{t["id"]}"' in b for t in TEACHBACKS))
 check("CCCE owner does not see the buy notice",
       "Your account does not have CCCE access yet" not in b)
+check("CCCE owner sees the HB 2011 alignment header",
+      "Aligned to Oregon HB 2011" in b and "Oregon HB 2011 (2019)" in b
+      and "OAR 950-040" in b)
+check("CCCE owner sees all four domain names in the header",
+      all(n in b for n in ("Self-Awareness", "Knowledge Acquisition",
+                           "Skill Acquisition", "Educational Methodology")))
+check("CCCE owner sees a domain tag line for every teachback",
+      b.count("HB 2011 domains:") >= 2 * len(TEACHBACKS))
+check("all-four-domains teachbacks render the full tag list",
+      "HB 2011 domains: I, II, III, IV" in b)
+check("single-domain teachback renders its exact tag line",
+      '<section id="wireguard-teachback">'
+      '<p class="small">HB 2011 domains: II</p>' in b)
+check("CCCE owner sees the research paper download link",
+      "/teachbacks/research.pdf" in b
+      and "the HB 2011 framework paper" in b)
+s, raw, h = req_bytes(owner_op, "GET", "/teachbacks/research.pdf")
+check("owner GET /teachbacks/research.pdf is 200", s == 200)
+check("owner research.pdf is served as application/pdf",
+      h.get("Content-Type", "").startswith("application/pdf"))
+check("owner research.pdf bytes are the packaged paper",
+      raw == _RESEARCH_BYTES)
 
 print(f"\n{sum(1 for _, ok in results if ok)}/{len(results)} checks passed")
 sys.exit(0 if all(ok for _, ok in results) else 1)

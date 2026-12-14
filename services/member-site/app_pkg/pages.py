@@ -3650,12 +3650,20 @@ so the teachback texts are not shown here.</p>
 <p><a class="btn secondary" href="{BASE}/desk">Back to Member Desk</a></p>
 """
         return PAGE.format(base=BASE, title="Teachbacks", body=body)
+    def _domain_tags(t):
+        roman = {1: "I", 2: "II", 3: "III", 4: "IV"}
+        return ", ".join(roman[d] for d in t.get("domains", [])
+                         if d in roman)
+
     toc = "".join(
-        f'<li><a href="#{esc(t["id"])}">{esc(t["title"])}</a></li>'
+        f'<li><a href="#{esc(t["id"])}">{esc(t["title"])}</a>'
+        f' — HB 2011 domains: {_domain_tags(t)}</li>'
         for t in TEACHBACKS
     )
     sections = "".join(
-        f'<section id="{esc(t["id"])}">{t["body"]}</section>'
+        f'<section id="{esc(t["id"])}">'
+        f'<p class="small">HB 2011 domains: {_domain_tags(t)}</p>'
+        f'{t["body"]}</section>'
         for t in TEACHBACKS
     )
     body = f"""
@@ -3664,6 +3672,22 @@ so the teachback texts are not shown here.</p>
 CCCE course access. These texts moved here from the public training
 site on December 14, 2026; the public site keeps each teachback's
 title and a short teaser.</p>
+<div class="card"><h2>Aligned to Oregon HB 2011</h2>
+<p>This collection is aligned to <strong>Oregon HB 2011 (2019)</strong>,
+the law that made cultural competence continuing education a condition
+of licensure for Oregon health professions, and to the Oregon Health
+Authority's training-approval framework under <strong>OAR 950-040</strong>
+(OAR Chapter 950, Division 40). Each teachback below is tagged with the
+framework domains it addresses:</p>
+<ul>
+<li><strong>Domain I</strong> — Self-Awareness &amp; Self-Assessment</li>
+<li><strong>Domain II</strong> — Knowledge Acquisition</li>
+<li><strong>Domain III</strong> — Skill Acquisition</li>
+<li><strong>Domain IV</strong> — Educational Methodology</li>
+</ul>
+<p><a class="btn" href="{BASE}/teachbacks/research.pdf">Oregon Cultural
+Competence Training Research (PDF) — the HB 2011 framework paper</a></p>
+</div>
 <div class="card"><h2>Contents — {len(TEACHBACKS)} teachbacks</h2>
 <ul>{toc}</ul></div>
 {sections}
