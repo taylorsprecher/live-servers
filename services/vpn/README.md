@@ -121,6 +121,20 @@ tunnel 1, as its own compose service `vpn2` (container
   (`ops/verify-vpn2.sh`, read-only, IP-masked). Tunnel 1's
   verify path is unchanged.
 
+## Rebuild (2026-12-14) — phone3 (Jasper) restored on BOTH tunnels
+
+On 2026-12-14 Taylor explicitly directed "Rebuild both", reversing
+the 2026-12-11 revocation for the WireGuard half. `PEERS` in
+docker-compose.yml is `taylor,phone2,phone3` for BOTH the `vpn`
+and `vpn2` services, so the image generates a **brand-new keypair**
+for phone3 on each tunnel (the 2026-12-11 revocation deleted the
+old peer config directories, so nothing of the old key survives).
+phone3 is 10.8.0.4 on tunnel 1 and 10.9.0.4 on tunnel 2. Jasper's
+old tunnel-1 key and Eva's revoked old key remain alert-if-seen
+and must never reappear on either tunnel. The new client configs
+left the host only through the encrypted export path and were
+delivered to Taylor's private files.
+
 ## Deploy / verify
 
 - Deploy: the **Deploy VPN service** workflow (rsync + 
