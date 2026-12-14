@@ -1142,11 +1142,11 @@ def main():
           and "623 mirrored documents" in flat
           and "/members/ziltb-phone" in flat
           and "/blackberry" in flat)
-    check("appletv carries the printer LAN-on-hotspot mark (Dec 11, 1653 PST)",
+    check("appletv carries the printer LAN-on-home-router mark (Dec 13, 1639 PST)",
           "Home printer — current state" in flat
           and "HP ENVY 4520" in flat
-          and "LAN on hotspot" in flat
-          and "1653 PST" in flat
+          and "LAN on home router" in flat
+          and "1639 PST" in flat
           and "172.20.10.8" in flat
           and "OFF-LAN" in flat)
     check("appletv panel keeps the barriers and uses no read-token routes",
