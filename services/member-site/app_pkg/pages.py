@@ -3614,3 +3614,59 @@ criterion wait here for your decision.</p>
 <p><a class="btn secondary" href="{BASE}/blocks">View the Blocks page</a></p>
 """
     return PAGE.format(base=BASE, title="Flex Blocks — Approval Queue", body=body)
+
+
+def teachbacks_page(member):
+    """Teachbacks — the full teachback texts, moved behind the
+    CCCE purchase on 2026-12-14 at Taylor's direction ("Those
+    teachbacks should provide money" — model chosen by Taylor:
+    "Included with a CCCE purchase"). Until now every teachback
+    was published in full on the public training site; the
+    public site now keeps each teachback's heading and a one-line
+    teaser with a link here, and the full texts live only on
+    this page. Access follows payment only, through the site's
+    existing teachback -> ccce entitlement (has_content_access —
+    the same check the Teach-Back collection download uses); no
+    new grant logic. A signed-in member without CCCE sees the
+    included-with-CCCE notice and the buy link, and none of the
+    teachback body text. The texts themselves are in
+    app_pkg/teachbacks_data.py, generated from the training-site
+    source exactly as published there (the family 911 call
+    teachback is the de-identified version, as published).
+    Sign-in required (the route redirects anonymous visitors)."""
+    from .teachbacks_data import TEACHBACKS
+    if not has_content_access(member["id"], "teachback"):
+        body = f"""
+<h1>Teachbacks</h1>
+<div class="card">
+<h2>Included with the CCCE course</h2>
+<p>The full teachback collection — {len(TEACHBACKS)} teachbacks from
+Taylor's Transgender Patient Awareness, LLC — is included with the
+CCCE course (Cultural Competence Continuing Education: Transgender
+Emergency Medicine, $15). Your account does not have CCCE access yet,
+so the teachback texts are not shown here.</p>
+<p><a class="btn" href="{BASE}/buy/ccce">Get the CCCE course</a></p>
+</div>
+<p><a class="btn secondary" href="{BASE}/desk">Back to Member Desk</a></p>
+"""
+        return PAGE.format(base=BASE, title="Teachbacks", body=body)
+    toc = "".join(
+        f'<li><a href="#{esc(t["id"])}">{esc(t["title"])}</a></li>'
+        for t in TEACHBACKS
+    )
+    sections = "".join(
+        f'<section id="{esc(t["id"])}">{t["body"]}</section>'
+        for t in TEACHBACKS
+    )
+    body = f"""
+<h1>Teachbacks</h1>
+<p class="small">The full teachback collection — included with your
+CCCE course access. These texts moved here from the public training
+site on December 14, 2026; the public site keeps each teachback's
+title and a short teaser.</p>
+<div class="card"><h2>Contents — {len(TEACHBACKS)} teachbacks</h2>
+<ul>{toc}</ul></div>
+{sections}
+<p><a class="btn secondary" href="{BASE}/desk">Back to Member Desk</a></p>
+"""
+    return PAGE.format(base=BASE, title="Teachbacks", body=body)

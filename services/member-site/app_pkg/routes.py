@@ -122,6 +122,7 @@ from .pages import (
     militaryrecords_page,
     screenshots_page,
     screenshot_item_page,
+    teachbacks_page,
     accountscenter_page,
     vault_page,
     attackwatch_page,
@@ -706,6 +707,21 @@ class Handler(BaseHTTPRequestHandler):
                 ),
                 "video/mp4" if _ext == "mp4" else "image/jpeg",
             )
+        if path in (BASE + "/teachbacks", BASE + "/teachbacks/"):
+            # Teachbacks (2026-12-14, Taylor: "Those teachbacks
+            # should provide money" — "Included with a CCCE
+            # purchase"): the full teachback texts moved here
+            # from the public training site, which now keeps only
+            # each teachback's heading and a one-line teaser.
+            # Signed-in members only, like /screenshots; the page
+            # itself applies the teachback -> ccce entitlement —
+            # CCCE owners see the table of contents and the full
+            # texts, everyone else sees the included-with-CCCE
+            # notice and the buy link, with no body text.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(teachbacks_page(member))
         if path in (BASE + "/accounts-center", BASE + "/accounts-center/"):
             # Accounts Center (2026-12-11, Taylor: "Wrap accounts
             # center"): the wrapper for Taylor's Meta Accounts
