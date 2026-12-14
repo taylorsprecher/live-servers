@@ -9,7 +9,9 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from controller import (CPortLink, CPORT_USB_PAIRS, CPORT_USB_C,
-                        CPORT_CELLULAR_LAN)
+                        CPORT_CELLULAR_LAN, DUAL_WIRE_PAIRS,
+                        BLUETOOTH_PAIR, CELLULAR_UPLINKS,
+                        CELLULAR_LAN_PORTS, PAIRS)
 
 
 def _fake_binary(body: str) -> str:
@@ -47,6 +49,23 @@ assert res["cellular_lan"] == "CELL_LAN"
 assert CPORT_USB_PAIRS == [("COM1", "COM2"), ("Sport", "Coort")]
 assert CPORT_USB_C == ("CELL", "ZILTB")
 assert CPORT_CELLULAR_LAN == "CELL_LAN"
+
+# 1b. Dual wire (2026-12-14) is additive: the C-Port core plant above
+# is untouched, and the twin pairs / Bluetooth pair / second cellular
+# paths live alongside it in the controller's pair model.
+assert DUAL_WIRE_PAIRS == [
+    (("COM1", "COM2"), ("COM1_DW", "COM2_DW")),
+    (("Sport", "Coort"), ("Sport_DW", "Coort_DW")),
+    (("COM_HDMI1", "COM_HDMI2"), ("COM_HDMI1_DW", "COM_HDMI2_DW")),
+]
+assert BLUETOOTH_PAIR == ("COM_BT1", "COM_BT2")
+assert CELLULAR_UPLINKS == ("CELL", "CELL2")
+assert CELLULAR_LAN_PORTS == ("CELL_LAN", "CELL_LAN2")
+for _orig, twin in DUAL_WIRE_PAIRS:
+    assert twin in PAIRS
+assert BLUETOOTH_PAIR in PAIRS
+assert ("COM1", "COM2") in PAIRS and ("Sport", "Coort") in PAIRS
+assert ("COM_HDMI1", "COM_HDMI2") in PAIRS
 
 # 2. Failing C core -> not connected, reason shown (never a silent pass)
 link = CPortLink(_fake_binary(FAILING), cache_s=60.0)

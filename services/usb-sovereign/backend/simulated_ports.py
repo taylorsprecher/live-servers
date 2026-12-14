@@ -88,6 +88,20 @@ FRAME_HEADERS = {
     "CELL_LAN": b"\x41\x4e\x30",    # 'AN0' cellular_lan_frame
     "CELL": b"\x41\x54\x30",        # cellular telemetry
     "ZILTB": b"\x41\x5a\x30",       # failover channel
+    # Dual-wire twins (Taylor, 2026-12-14): each twin wire carries its
+    # own header, same family as the port it mirrors.
+    "COM1_DW": b"\x41\x4c\x32",     # 'AL2'
+    "COM2_DW": b"\x41\x4c\x33",     # 'AL3'
+    "Sport_DW": b"\x41\x53\x31",    # 'AS1'
+    "Coort_DW": b"\x41\x43\x32",    # 'AC2'
+    "COM_HDMI1_DW": b"\x41\x44\x33",  # 'AD3' hdmi_display_link (wire 2)
+    "COM_HDMI2_DW": b"\x41\x44\x34",  # 'AD4' hdmi_display_link (wire 2)
+    # Bluetooth dual pair (Taylor, 2026-12-14: "Add Bluetooth to all").
+    "COM_BT1": b"\x41\x42\x31",     # 'AB1' bluetooth_link
+    "COM_BT2": b"\x41\x42\x32",     # 'AB2' bluetooth_link
+    # Second cellular paths (Taylor, 2026-12-14: "And cellular").
+    "CELL2": b"\x41\x54\x31",       # 'AT1' cellular telemetry (path 2)
+    "CELL_LAN2": b"\x41\x4e\x31",   # 'AN1' cellular_lan_frame (wire 2)
 }
 
 
@@ -144,11 +158,15 @@ class CellularPattern:
 
 
 async def cellular_talker(port: SimulatedSerialPort, pattern: CellularPattern,
-                          stop: asyncio.Event):
-    """Feeds the CELL port only while the pattern says the link is up."""
+                          stop: asyncio.Event, source: str = "CELL"):
+    """Feeds a cellular port only while the pattern says the link is up.
+
+    ``source`` names the port's own frame header: "CELL" for the first
+    path, "CELL2" for the dual-wire second path (2026-12-14) — each
+    path's device speaks with its own identity."""
     while not stop.is_set():
         if pattern.is_up():
-            port.feed(_frame(FRAME_HEADERS["CELL"], random.randint(16, 64)))
+            port.feed(_frame(FRAME_HEADERS[source], random.randint(16, 64)))
             await asyncio.sleep(random.uniform(0.4, 0.9))
         else:
             await asyncio.sleep(0.2)

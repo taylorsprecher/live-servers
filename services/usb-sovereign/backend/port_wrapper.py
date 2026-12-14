@@ -31,6 +31,14 @@ import time
 # 2026-12-13: "Add cellular LAN TO CPORT") is a cellular interface;
 # the remaining ingest feeds are internal interfaces and are wrapped
 # under the same guard.
+#
+# Dual wire (Taylor, 2026-12-14: "Make Cport HDMI and USB all dual
+# wire" / "Add Bluetooth to all" / "And cellular"): every USB and
+# HDMI port carries a second, parallel wire — the _DW twin ports
+# below keep the connector type of the port they mirror. The
+# Bluetooth pair (COM_BT1/COM_BT2) connects over Bluetooth, the
+# second cellular uplink CELL2 over USB-C like CELL, and the second
+# Cellular LAN port CELL_LAN2 is a cellular interface like CELL_LAN.
 CONNECTOR_TYPES = {
     "COM1": "USB", "COM2": "USB",
     "Sport": "USB", "Coort": "Lightning",
@@ -40,6 +48,15 @@ CONNECTOR_TYPES = {
     "LH": "internal", "FSH": "internal", "BT": "internal",
     "WIFI": "internal", "LAN": "internal",
     "CELL_LAN": "cellular",
+    # Dual-wire twins (2026-12-14): same connector as their original.
+    "COM1_DW": "USB", "COM2_DW": "USB",
+    "Sport_DW": "USB", "Coort_DW": "Lightning",
+    "COM3_DW": "USB", "COM4_DW": "USB",
+    "COM_HDMI1_DW": "HDMI", "COM_HDMI2_DW": "HDMI",
+    # Bluetooth dual pair + second cellular paths (2026-12-14).
+    "COM_BT1": "Bluetooth", "COM_BT2": "Bluetooth",
+    "CELL2": "USB-C",
+    "CELL_LAN2": "cellular",
 }
 
 

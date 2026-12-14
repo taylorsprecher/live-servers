@@ -77,10 +77,24 @@ BAUD = {
     "LH": 9600, "FSH": 9600, "CELL": 115200, "BT": 115200,
     "WIFI": 115200, "LAN": 115200, "CELL_LAN": 115200, "ZILTB": 115200,
     "COM3": 9600, "COM4": 9600,
+    # Dual wire (Taylor, 2026-12-14): twin ports run at the same baud
+    # as the port each mirrors; the Bluetooth pair and the second
+    # cellular paths run at 115200 like their first-wire counterparts.
+    "COM1_DW": 9600, "COM2_DW": 9600,
+    "Sport_DW": 115200, "Coort_DW": 115200,
+    "COM_HDMI1_DW": 115200, "COM_HDMI2_DW": 115200,
+    "COM3_DW": 9600, "COM4_DW": 9600,
+    "COM_BT1": 115200, "COM_BT2": 115200,
+    "CELL2": 115200, "CELL_LAN2": 115200,
 }
 
 TALKERS = ("COM1", "COM2", "Sport", "Coort", "COM_HDMI1", "COM_HDMI2",
-           "LH", "FSH", "BT", "WIFI", "LAN", "CELL_LAN")
+           "LH", "FSH", "BT", "WIFI", "LAN", "CELL_LAN",
+           # Dual-wire twins + Bluetooth pair + second Cellular LAN
+           # wire (2026-12-14): live traffic on both wires.
+           "COM1_DW", "COM2_DW", "Sport_DW", "Coort_DW",
+           "COM_HDMI1_DW", "COM_HDMI2_DW",
+           "COM_BT1", "COM_BT2", "CELL_LAN2")
 
 
 def build_sinks(cfg, events, dynamodb):
@@ -197,6 +211,9 @@ async def amain():
         tasks.append(asyncio.create_task(
             pty_cellular_talker(eps["CELL"], pattern, stop)))
         tasks.append(asyncio.create_task(
+            pty_cellular_talker(eps["CELL2"], pattern, stop,
+                                source="CELL2")))
+        tasks.append(asyncio.create_task(
             pty_ziltb_talker(eps["ZILTB"], pattern, stop)))
         tasks.append(asyncio.create_task(pty_drainer(eps, stop)))
     else:
@@ -207,6 +224,11 @@ async def amain():
                 talk(ports[name], name, interval=interval, stop=stop)))
         tasks.append(asyncio.create_task(
             cellular_talker(ports["CELL"], pattern, stop)))
+        # Second cellular path (dual wire, 2026-12-14): CELL2 follows
+        # the same availability pattern as CELL.
+        tasks.append(asyncio.create_task(
+            cellular_talker(ports["CELL2"], pattern, stop,
+                            source="CELL2")))
         tasks.append(asyncio.create_task(
             ziltb_talker(ports["ZILTB"], pattern, stop)))
 

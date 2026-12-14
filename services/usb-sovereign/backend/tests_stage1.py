@@ -533,7 +533,12 @@ def _sim_controller(with_store=False):
     ports = {name: SimulatedSerialPort(name, baudrate=9600) for name in
              ("COM1", "COM2", "Sport", "Coort", "COM_HDMI1", "COM_HDMI2",
               "LH", "FSH", "CELL", "BT", "WIFI", "LAN", "CELL_LAN",
-              "ZILTB", "COM3", "COM4")}
+              "ZILTB", "COM3", "COM4",
+              # Dual wire (2026-12-14): twin pairs, Bluetooth pair,
+              # second cellular paths, mirror twins.
+              "COM1_DW", "COM2_DW", "Sport_DW", "Coort_DW",
+              "COM_HDMI1_DW", "COM_HDMI2_DW", "COM_BT1", "COM_BT2",
+              "CELL2", "CELL_LAN2", "COM3_DW", "COM4_DW")}
     dyn = DynamoDbStubSink()
     iot = MqttIoTStubSink(on_publish=dyn.put)
     s3 = S3BatchLoggerStub(log_dir=tempfile.mkdtemp(prefix="usb-sov-logs-"))
@@ -594,6 +599,85 @@ def t_sim_ingest_and_mirror():
     assert snap["sinks"]["s3_sink"] == "S3BatchLoggerStub"
     assert snap["mirrors"]["COM3"]["frames_mirrored"] == 1
     store.close()
+
+
+def t_dual_wire_pairs_forward():
+    # Dual wire (2026-12-14): each twin pair and the Bluetooth pair
+    # forwards byte-identically, independently of the first wires.
+    ctl, ports, dyn, _store = _sim_controller()
+    ctl.iot.connect()
+    ports["COM1_DW"].feed(b"\x41\x4c\x32twin-usb")
+    ports["Sport_DW"].feed(b"\x41\x53\x31twin-sport")
+    ports["COM_HDMI1_DW"].feed(b"\x41\x44\x33twin-hdmi")
+    ports["COM_BT2"].feed(b"\x41\x42\x32bt-back")
+    asyncio.run(ctl._process_serial())
+    assert bytes(ports["COM2_DW"].tx_capture) == b"\x41\x4c\x32twin-usb"
+    assert bytes(ports["Coort_DW"].tx_capture) == b"\x41\x53\x31twin-sport"
+    assert bytes(ports["COM_HDMI2_DW"].tx_capture) == b"\x41\x44\x33twin-hdmi"
+    assert bytes(ports["COM_BT1"].tx_capture) == b"\x41\x42\x32bt-back"
+    assert ctl.stats["COM1_DW"]["frames"] == 1
+    assert ctl.stats["COM_BT2"]["frames"] == 1
+    # First wires untouched by twin traffic.
+    assert bytes(ports["COM2"].tx_capture) == b""
+    assert bytes(ports["COM_HDMI2"].tx_capture) == b""
+
+
+def t_cell2_dual_cellular_path():
+    # CELL2 ingests like CELL, and its traffic stands the ZilTB
+    # failover down (either cellular path counts as activity).
+    ctl, ports, dyn, _store = _sim_controller()
+    ctl.iot.connect()
+    ctl.ziltb_active = True
+    ctl.last_cell_activity = time.time() - 60.0
+    ports["CELL2"].feed(b"\x41\x54\x31cell-two")
+    ports["CELL_LAN2"].feed(b"\x41\x4e\x31lan-two")
+    asyncio.run(ctl._process_serial())
+    assert ctl.stats["CELL2"]["frames"] == 1
+    assert ctl.stats["CELL_LAN2"]["frames"] == 1
+    assert ctl.ziltb_active is False
+    assert time.time() - ctl.last_cell_activity < 5.0
+
+
+def t_mirror_twin_wire():
+    # A surge frame lands byte-identically on COM3 AND its twin COM3_DW.
+    ctl, ports, dyn, _store = _sim_controller()
+    ctl.iot.connect()
+    surge = b"\x41\xa0\x30SURGE2"
+    ports["LH"].feed(surge)
+    asyncio.run(ctl._process_serial())
+    assert bytes(ports["COM3"].tx_capture) == surge
+    assert bytes(ports["COM3_DW"].tx_capture) == surge
+    assert ctl.mirror_stats["COM3"]["frames"] == 1
+    assert ctl.mirror_stats["COM3_DW"]["frames"] == 1
+    snap = ctl.status_snapshot()
+    assert snap["mirrors"]["COM3_DW"]["twin_of"] == "COM3"
+
+
+def t_dual_wire_status():
+    ctl, ports, dyn, _store = _sim_controller()
+    snap = ctl.status_snapshot()
+    assert snap["wrapper"]["all_wrapped"] is True
+    assert snap["wrapper"]["wrapped_ports"] == 28, snap["wrapper"]
+    assert snap["wrapper"]["total_violations"] == 0
+    dw = snap["dual_wire"]
+    assert len(dw["twin_pairs"]) == 3
+    assert dw["bluetooth_pair"] == "COM_BT1<->COM_BT2"
+    assert dw["cellular_uplinks"] == ["CELL", "CELL2"]
+    pair_names = {(p["a"], p["b"]) for p in snap["pairs"]}
+    assert ("COM_HDMI1_DW", "COM_HDMI2_DW") in pair_names
+    assert ("COM_BT1", "COM_BT2") in pair_names
+    assert snap["sources"]["CELL2"]["baudrate"] == 9600  # sim plant baud
+    # main.py's plant tables cover every dual-wire port, and every
+    # traffic-carrying new port has a talker (mirrors/uplinks aside).
+    assert set(ports) <= set(main_mod.BAUD)
+    for talker in ("COM1_DW", "COM2_DW", "Sport_DW", "Coort_DW",
+                   "COM_HDMI1_DW", "COM_HDMI2_DW", "COM_BT1", "COM_BT2",
+                   "CELL_LAN2"):
+        assert talker in main_mod.TALKERS, talker
+    assert main_mod.BAUD["COM1_DW"] == main_mod.BAUD["COM1"]
+    assert main_mod.BAUD["COM_HDMI1_DW"] == main_mod.BAUD["COM_HDMI1"]
+    assert main_mod.BAUD["COM_BT1"] == 115200
+    assert main_mod.BAUD["CELL2"] == main_mod.BAUD["CELL"]
 
 
 def t_failover_gate():
@@ -661,6 +745,10 @@ TESTS = [
     ("behavior: envelope integrity", t_envelope_integrity),
     ("behavior: signature classification + LH/FSH prefixes", t_classify_prefix_rules),
     ("behavior: sim ingest + COM3 mirror byte purity", t_sim_ingest_and_mirror),
+    ("behavior: dual-wire twin pairs + Bluetooth pair forward", t_dual_wire_pairs_forward),
+    ("behavior: CELL2 dual cellular path stands failover down", t_cell2_dual_cellular_path),
+    ("behavior: mirror lands on COM3 and twin COM3_DW", t_mirror_twin_wire),
+    ("behavior: dual-wire status (28 wrapped ports)", t_dual_wire_status),
     ("behavior: 5s cellular failover gate", t_failover_gate),
     ("behavior: socat PTY plant subset", t_pty_plant_subset),
 ]

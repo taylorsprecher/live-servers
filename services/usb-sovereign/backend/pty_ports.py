@@ -241,10 +241,10 @@ async def pty_bio_talker(endpoint: PtyDeviceEndpoint, source: str,
 
 async def pty_cellular_talker(endpoint: PtyDeviceEndpoint,
                               pattern: CellularPattern,
-                              stop: asyncio.Event):
+                              stop: asyncio.Event, source: str = "CELL"):
     while not stop.is_set():
         if pattern.is_up():
-            endpoint.feed(_frame(FRAME_HEADERS["CELL"],
+            endpoint.feed(_frame(FRAME_HEADERS[source],
                                  random.randint(16, 64)))
             await asyncio.sleep(random.uniform(0.4, 0.9))
         else:

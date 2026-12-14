@@ -31,10 +31,34 @@ FAILOVER_THRESHOLD_S = 5.0  # spec: cellular silence > 5.0 s binds ZILTB
 PAIRS = [("COM1", "COM2"), ("Sport", "Coort"),
          ("COM_HDMI1", "COM_HDMI2")]
 
+# Dual wire (Taylor, 2026-12-14: "Make Cport HDMI and USB all dual
+# wire" / "Add Bluetooth to all" / "And cellular"): every USB and
+# HDMI pair gets a full second, parallel wire — a twin pair with its
+# own ports, its own identity, the same wrapper protection, both
+# live — the same treatment as the second WireGuard tunnel built the
+# same day. The Bluetooth transport joins as a dual pair of its own.
+# The original pairs above stay exactly as they were; the twin pairs
+# are additive and forward under the same PAIRS loop.
+DUAL_WIRE_PAIRS = [
+    (("COM1", "COM2"), ("COM1_DW", "COM2_DW")),
+    (("Sport", "Coort"), ("Sport_DW", "Coort_DW")),
+    (("COM_HDMI1", "COM_HDMI2"), ("COM_HDMI1_DW", "COM_HDMI2_DW")),
+]
+BLUETOOTH_PAIR = ("COM_BT1", "COM_BT2")
+PAIRS += [twin for _orig, twin in DUAL_WIRE_PAIRS] + [BLUETOOTH_PAIR]
+
+# Cellular, dual-wired the same way (Taylor, 2026-12-14): CELL gains
+# a second uplink path CELL2 beside it (either path's traffic counts
+# as cellular activity for the failover gate), and the Cellular LAN
+# port gains a second wire CELL_LAN2. CELL / CELL_LAN themselves are
+# unchanged.
+CELLULAR_UPLINKS = ("CELL", "CELL2")
+CELLULAR_LAN_PORTS = ("CELL_LAN", "CELL_LAN2")
+
 # The HDMI bridge pair runs to the Samsung TV (Taylor, 2026-12-07:
 # "HDMI to Samsung tv"); the Apple TV ('Cave') is the source on that
-# HDMI link (Taylor, 2026-11-19).
-PAIR_DEVICES = {"COM_HDMI1": "Samsung TV"}
+# HDMI link (Taylor, 2026-11-19). The dual wire runs to the same TV.
+PAIR_DEVICES = {"COM_HDMI1": "Samsung TV", "COM_HDMI1_DW": "Samsung TV"}
 
 # The full C-Port (usb_bridge.c) installed in this service
 # 2026-12-07; the compiled binary sits beside its source under
@@ -119,16 +143,23 @@ class CPortLink:
         self._cached = result
         self._cached_at = now
         return dict(result)
-INGEST_SOURCES = ["LH", "FSH", "BT", "WIFI", "LAN", "CELL_LAN"]
+INGEST_SOURCES = ["LH", "FSH", "BT", "WIFI", "LAN",
+                  "CELL_LAN", "CELL_LAN2"]
 ALL_SOURCES = ["COM1", "COM2", "Sport", "Coort",
-               "COM_HDMI1", "COM_HDMI2", "CELL", "ZILTB"] + INGEST_SOURCES
+               "COM_HDMI1", "COM_HDMI2", "CELL", "ZILTB",
+               "COM1_DW", "COM2_DW", "Sport_DW", "Coort_DW",
+               "COM_HDMI1_DW", "COM_HDMI2_DW",
+               "COM_BT1", "COM_BT2", "CELL2"] + INGEST_SOURCES
 
 # Bio-telemetry mirroring (bio_telemetry_routing RDL): an LH frame whose
 # header is 0x41A0 (lh_surge) is mirrored byte-for-byte to COM3, and an
 # FSH frame whose header is 0x41B0 (fsh_pulse) to COM4. The match is on
 # the raw two-byte prefix, exactly as the RDL states the header.
 MIRRORS = {"LH": ("COM3", b"\x41\xa0"), "FSH": ("COM4", b"\x41\xb0")}
-MIRROR_TARGETS = ("COM3", "COM4")
+# Dual wire for the mirror targets (2026-12-14): COM3/COM4 are USB
+# ports, so each mirror lands on two wires — the target and its twin.
+MIRROR_TWINS = {"COM3": "COM3_DW", "COM4": "COM4_DW"}
+MIRROR_TARGETS = ("COM3", "COM4", "COM3_DW", "COM4_DW")
 
 
 class EventLog:
@@ -226,7 +257,10 @@ class UnifiedSerialController:
         # 1. Paired forwarding loops: COM1 <-> COM2, Sport <-> Coort,
         #    COM_HDMI1 <-> COM_HDMI2 (R1/R2; the HDMI bridge pair is
         #    from the 'Cport to Coort' spec update, 2026-11-10: 115200
-        #    baud, bidirectional forwarding, same telemetry fan-out)
+        #    baud, bidirectional forwarding, same telemetry fan-out),
+        #    plus — since the 2026-12-14 dual-wire build — each pair's
+        #    _DW twin pair and the Bluetooth pair, all under this same
+        #    loop via PAIRS.
         for a, b in PAIRS:
             pa, pb = ports[a], ports[b]
             if pa.in_waiting > 0:
@@ -238,16 +272,21 @@ class UnifiedSerialController:
                 pa.write(data)
                 self._ingest(b, data)
 
-        # 2. Primary cellular ingestion & ZilTB failover tracking
-        cell = ports["CELL"]
-        if cell.in_waiting > 0:
-            data = cell.read(cell.in_waiting)
-            self._ingest("CELL", data)
-            self.last_cell_activity = now
-            if self.ziltb_active:
-                self.events.add("CELL", "Cellular connection restored. "
-                                        "Standing down ZilTB.")
-                self.ziltb_active = False
+        # 2. Cellular ingestion & ZilTB failover tracking. Dual wire
+        #    (2026-12-14): both cellular uplink paths (CELL, CELL2)
+        #    ingest the same way; traffic on either counts as cellular
+        #    activity and stands the failover down.
+        for cell_name in CELLULAR_UPLINKS:
+            cell = ports[cell_name]
+            if cell.in_waiting > 0:
+                data = cell.read(cell.in_waiting)
+                self._ingest(cell_name, data)
+                self.last_cell_activity = now
+                if self.ziltb_active:
+                    self.events.add(
+                        "CELL", "Cellular connection restored. "
+                                "Standing down ZilTB.")
+                    self.ziltb_active = False
 
         # Failover Gate: bind ZilTB if CELL is inactive for > 5.0 seconds
         if (now - self.last_cell_activity > FAILOVER_THRESHOLD_S) \
@@ -262,7 +301,7 @@ class UnifiedSerialController:
             self._ingest("ZILTB", data)
 
         # 3. Multi-interface ingestion streams (LH, FSH, BT, WIFI, LAN,
-        #    CELL_LAN)
+        #    CELL_LAN, CELL_LAN2)
         for source in INGEST_SOURCES:
             port = ports[source]
             if port.in_waiting > 0:
@@ -284,16 +323,28 @@ class UnifiedSerialController:
         target, prefix = rule
         if data[:2] != prefix:
             return
-        target_port = self.ports.get(target)
-        if target_port is None:
+        # Dual wire (2026-12-14): the frame lands on the target and,
+        # when the plant carries it, on the target's twin wire too —
+        # the same bytes on both (R1).
+        destinations = [target]
+        twin = MIRROR_TWINS.get(target)
+        if twin is not None and twin in self.ports:
+            destinations.append(twin)
+        wrote = False
+        for dest in destinations:
+            dest_port = self.ports.get(dest)
+            if dest_port is None:
+                continue
+            dest_port.write(data)
+            st = self.mirror_stats[dest]
+            st["frames"] += 1
+            st["bytes"] += len(data)
+            wrote = True
+        if not wrote:
             return
-        target_port.write(data)
-        st = self.mirror_stats[target]
-        st["frames"] += 1
-        st["bytes"] += len(data)
         self.events.add(
             "MIRROR",
-            f"{source} frame mirrored -> {target} "
+            f"{source} frame mirrored -> {' + '.join(destinations)} "
             f"(header 0x{prefix.hex().upper()}, {len(data)} bytes, "
             f"byte-identical)")
 
@@ -363,17 +414,24 @@ class UnifiedSerialController:
             pairs.append(entry)
         mirrors = {}
         for source, (target, prefix) in MIRRORS.items():
-            target_port = self.ports.get(target)
-            st = self.mirror_stats[target]
-            mirrors[target] = {
-                "source": source,
-                "header": f"0x{prefix.hex().upper()}",
-                "frames_mirrored": st["frames"],
-                "bytes_mirrored": st["bytes"],
-                "bytes_transmitted": (
-                    target_port.bytes_transmitted
-                    if target_port is not None else 0),
-            }
+            dests = [target]
+            twin = MIRROR_TWINS.get(target)
+            if twin is not None:
+                dests.append(twin)
+            for dest in dests:
+                dest_port = self.ports.get(dest)
+                st = self.mirror_stats[dest]
+                mirrors[dest] = {
+                    "source": source,
+                    "header": f"0x{prefix.hex().upper()}",
+                    "frames_mirrored": st["frames"],
+                    "bytes_mirrored": st["bytes"],
+                    "bytes_transmitted": (
+                        dest_port.bytes_transmitted
+                        if dest_port is not None else 0),
+                }
+                if dest == twin:
+                    mirrors[dest]["twin_of"] = target
         silence = now - self.last_cell_activity
         snap = {
             "platform": "USB-SOVEREIGN v1",
@@ -408,6 +466,19 @@ class UnifiedSerialController:
                 "failover_engagements": self.failover_engagements,
             },
             "pairs": pairs,
+            # Dual wire (2026-12-14): the second-wire map at a glance —
+            # every USB/HDMI pair's twin pair, the Bluetooth dual
+            # pair, and the doubled cellular paths.
+            "dual_wire": {
+                "twin_pairs": [
+                    {"pair": f"{a}<->{b}", "twin_pair": f"{ta}<->{tb}"}
+                    for (a, b), (ta, tb) in DUAL_WIRE_PAIRS],
+                "bluetooth_pair": (
+                    f"{BLUETOOTH_PAIR[0]}<->{BLUETOOTH_PAIR[1]}"),
+                "cellular_uplinks": list(CELLULAR_UPLINKS),
+                "cellular_lan_ports": list(CELLULAR_LAN_PORTS),
+                "mirror_twins": dict(MIRROR_TWINS),
+            },
             "mirrors": mirrors,
             "sources": sources,
             "sinks": {
