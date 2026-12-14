@@ -137,16 +137,18 @@
     <p class="atv-note"><strong>HP ENVY 4520 (HP429232)</strong> — the
     house printer, normally at 192.168.0.25 on the home LAN this Apple
     TV routes.</p>
-    <p class="atv-note"><strong>Current state — marked December 11,
-    2026, 1653 PST. LAN on hotspot:</strong> the printer's LAN presence
-    is currently Taylor's iPhone Personal Hotspot (network
-    &lsquo;Taylor&rsquo;, printer lease 172.20.10.8). The printer guard
-    was rebuilt dual-address the same day: it checks the home address
-    (192.168.0.25) and the hotspot address every run and logs the
-    hotspot state as OFF-LAN (the hotspot subnet is not routed into the
-    tailnet, so the guard names the state instead of reporting a
-    fault). Home Wi-Fi path resumes the moment the printer rejoins the
-    house network.</p>
+    <p class="atv-note"><strong>Current state — marked December 13,
+    2026, 1639 PST. LAN on home router:</strong> the printer rejoined
+    the home router Wi-Fi at Taylor's direction, on the same LAN as
+    the router (192.168.0.1) and the DISH Hopper Plus (192.168.0.37),
+    and was verified answering at 192.168.0.25 (HTTP 200 through the
+    tailnet) the same minute. Before this it sat on Taylor's iPhone
+    Personal Hotspot (marked December 11, 2026, 1653 PST; printer
+    lease 172.20.10.8). The printer guard is dual-address: it checks
+    the home address (192.168.0.25) and the hotspot address every run
+    and logs a both-down state as OFF-LAN (the hotspot subnet is not
+    routed into the tailnet, so the guard names the state instead of
+    reporting a fault).</p>
   </div>
 
   <h2>SSK — current state</h2>
