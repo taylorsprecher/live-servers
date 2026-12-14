@@ -75,12 +75,12 @@ BAUD = {
     "COM1": 9600, "COM2": 9600, "Sport": 115200, "Coort": 115200,
     "COM_HDMI1": 115200, "COM_HDMI2": 115200,
     "LH": 9600, "FSH": 9600, "CELL": 115200, "BT": 115200,
-    "WIFI": 115200, "LAN": 115200, "ZILTB": 115200,
+    "WIFI": 115200, "LAN": 115200, "CELL_LAN": 115200, "ZILTB": 115200,
     "COM3": 9600, "COM4": 9600,
 }
 
 TALKERS = ("COM1", "COM2", "Sport", "Coort", "COM_HDMI1", "COM_HDMI2",
-           "LH", "FSH", "BT", "WIFI", "LAN")
+           "LH", "FSH", "BT", "WIFI", "LAN", "CELL_LAN")
 
 
 def build_sinks(cfg, events, dynamodb):

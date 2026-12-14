@@ -8,7 +8,8 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from controller import CPortLink, CPORT_USB_PAIRS, CPORT_USB_C
+from controller import (CPortLink, CPORT_USB_PAIRS, CPORT_USB_C,
+                        CPORT_CELLULAR_LAN)
 
 
 def _fake_binary(body: str) -> str:
@@ -42,8 +43,10 @@ assert res["selftest"] == "passed"
 assert res["reconciliation"] == "EXACT"
 assert res["usb_pairs"] == ["COM1<->COM2", "Sport<->Coort"]
 assert res["usb_c_uplink"] == "CELL->ZILTB failover"
+assert res["cellular_lan"] == "CELL_LAN"
 assert CPORT_USB_PAIRS == [("COM1", "COM2"), ("Sport", "Coort")]
 assert CPORT_USB_C == ("CELL", "ZILTB")
+assert CPORT_CELLULAR_LAN == "CELL_LAN"
 
 # 2. Failing C core -> not connected, reason shown (never a silent pass)
 link = CPortLink(_fake_binary(FAILING), cache_s=60.0)

@@ -45,9 +45,12 @@ _CPORT_BINARY = os.path.join(
     "usb_bridge")
 
 # The USB plant the C-Port core covers: the USB pairs and the USB-C
-# uplink/failover gate (connector types per port_wrapper.py).
+# uplink/failover gate (connector types per port_wrapper.py). The
+# Cellular LAN port is part of the C-Port coverage too (Taylor,
+# 2026-12-13: "Add cellular LAN TO CPORT").
 CPORT_USB_PAIRS = [("COM1", "COM2"), ("Sport", "Coort")]
 CPORT_USB_C = ("CELL", "ZILTB")
+CPORT_CELLULAR_LAN = "CELL_LAN"
 
 
 class CPortLink:
@@ -84,6 +87,7 @@ class CPortLink:
             "connected": False,
             "usb_pairs": [f"{a}<->{b}" for a, b in CPORT_USB_PAIRS],
             "usb_c_uplink": f"{CPORT_USB_C[0]}->{CPORT_USB_C[1]} failover",
+            "cellular_lan": CPORT_CELLULAR_LAN,
             "selftest": "not run",
             "reconciliation": "not run",
             "checked_at": now,
@@ -115,7 +119,7 @@ class CPortLink:
         self._cached = result
         self._cached_at = now
         return dict(result)
-INGEST_SOURCES = ["LH", "FSH", "BT", "WIFI", "LAN"]
+INGEST_SOURCES = ["LH", "FSH", "BT", "WIFI", "LAN", "CELL_LAN"]
 ALL_SOURCES = ["COM1", "COM2", "Sport", "Coort",
                "COM_HDMI1", "COM_HDMI2", "CELL", "ZILTB"] + INGEST_SOURCES
 
@@ -257,7 +261,8 @@ class UnifiedSerialController:
             data = ports["ZILTB"].read(ports["ZILTB"].in_waiting)
             self._ingest("ZILTB", data)
 
-        # 3. Multi-interface ingestion streams (LH, FSH, BT, WIFI, LAN)
+        # 3. Multi-interface ingestion streams (LH, FSH, BT, WIFI, LAN,
+        #    CELL_LAN)
         for source in INGEST_SOURCES:
             port = ports[source]
             if port.in_waiting > 0:

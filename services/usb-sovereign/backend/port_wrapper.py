@@ -25,17 +25,21 @@ The wrapper is a guard, not a filter:
 import time
 
 # Connector type per port name. The serial pairs and mirror targets
-# are USB; the HDMI pair is HDMI; the cellular / ZilTB uplink modules
-# connect over USB-C; the ingest feeds are internal interfaces and
-# are wrapped under the same guard.
+# are USB; Coort connects over Lightning (Taylor, 2026-12-13: "Coort
+# to lightening"); the HDMI pair is HDMI; the cellular / ZilTB uplink
+# modules connect over USB-C; the Cellular LAN port (Taylor,
+# 2026-12-13: "Add cellular LAN TO CPORT") is a cellular interface;
+# the remaining ingest feeds are internal interfaces and are wrapped
+# under the same guard.
 CONNECTOR_TYPES = {
     "COM1": "USB", "COM2": "USB",
-    "Sport": "USB", "Coort": "USB",
+    "Sport": "USB", "Coort": "Lightning",
     "COM3": "USB", "COM4": "USB",
     "COM_HDMI1": "HDMI", "COM_HDMI2": "HDMI",
     "CELL": "USB-C", "ZILTB": "USB-C",
     "LH": "internal", "FSH": "internal", "BT": "internal",
     "WIFI": "internal", "LAN": "internal",
+    "CELL_LAN": "cellular",
 }
 
 

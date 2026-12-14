@@ -85,6 +85,7 @@ FRAME_HEADERS = {
     "BT": b"\x41\x42\x30",
     "WIFI": b"\x41\x57\x30",
     "LAN": b"\x41\x4c\x30",         # lan_ethernet_frame
+    "CELL_LAN": b"\x41\x4e\x30",    # 'AN0' cellular_lan_frame
     "CELL": b"\x41\x54\x30",        # cellular telemetry
     "ZILTB": b"\x41\x5a\x30",       # failover channel
 }

@@ -36,6 +36,8 @@ assert CONNECTOR_TYPES["COM_HDMI1"] == "HDMI"
 assert CONNECTOR_TYPES["CELL"] == "USB-C"
 assert CONNECTOR_TYPES["ZILTB"] == "USB-C"
 assert CONNECTOR_TYPES["Sport"] == "USB"
+assert CONNECTOR_TYPES["Coort"] == "Lightning"
+assert CONNECTOR_TYPES["CELL_LAN"] == "cellular"
 
 # 4. Controller wraps EVERY port at construction
 ports = {name: SimulatedSerialPort(name, baudrate=9600)
@@ -49,6 +51,8 @@ assert snap["wrapper"]["all_wrapped"] is True
 assert snap["wrapper"]["wrapped_ports"] == len(ports)
 assert snap["wrapper"]["ports"]["COM_HDMI1"]["connector"] == "HDMI"
 assert snap["wrapper"]["ports"]["CELL"]["connector"] == "USB-C"
+assert snap["wrapper"]["ports"]["Coort"]["connector"] == "Lightning"
+assert snap["wrapper"]["ports"]["CELL_LAN"]["connector"] == "cellular"
 assert snap["wrapper"]["total_violations"] == 0
 
 # 5. End-to-end: a wrapped pair still forwards byte-identically
