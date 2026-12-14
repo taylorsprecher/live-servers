@@ -15,11 +15,18 @@
 # (~/workspace/vpn-keys/) and is never in git, so the printed
 # ciphertext is safe in a public log. See services/vpn/README.md.
 #
-# Usage: export-vpn-peer.sh <peer-name>   (taylor|phone2|phone3|...)
+# Usage: export-vpn-peer.sh <peer-name> [container]
+#   peer-name: taylor|phone2|phone3|...
+#   container: live-vpn (tunnel 1, default) or live-vpn2 (tunnel 2)
 set -eu
 PEER="${1:-}"
 case "$PEER" in
-  ''|*[!a-z0-9_-]*) echo "usage: export-vpn-peer.sh <peer-name> (lowercase, digits, - _)" >&2; exit 2 ;;
+  ''|*[!a-z0-9_-]*) echo "usage: export-vpn-peer.sh <peer-name> [container] (lowercase, digits, - _)" >&2; exit 2 ;;
+esac
+CONTAINER="${2:-live-vpn}"
+case "$CONTAINER" in
+  live-vpn|live-vpn2) ;;
+  *) echo "FAIL: container must be live-vpn or live-vpn2" >&2; exit 2 ;;
 esac
 PUBKEY="/home/deploy/live-servers/ops/vpn-export-pubkey.pem"
 [ -f "$PUBKEY" ] || { echo "FAIL: public key not found at $PUBKEY" >&2; exit 1; }
@@ -27,7 +34,7 @@ PUBKEY="/home/deploy/live-servers/ops/vpn-export-pubkey.pem"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-docker exec live-vpn cat "/config/peer_${PEER}/peer_${PEER}.conf" > "$TMP/peer.conf"
+docker exec "$CONTAINER" cat "/config/peer_${PEER}/peer_${PEER}.conf" > "$TMP/peer.conf"
 [ -s "$TMP/peer.conf" ] || { echo "FAIL: peer config for '$PEER' is empty or missing" >&2; exit 1; }
 
 openssl rand -hex 32 > "$TMP/filekey.txt"
@@ -37,7 +44,7 @@ openssl pkeyutl -encrypt -pubin -inkey "$PUBKEY" \
   -pkeyopt rsa_padding_mode:oaep \
   -in "$TMP/filekey.txt" -out "$TMP/key.enc"
 
-echo "=== VPN PEER EXPORT (peer: ${PEER}) BEGIN ==="
+echo "=== VPN PEER EXPORT (peer: ${PEER}, container: ${CONTAINER}) BEGIN ==="
 cat "$TMP/key.enc" "$TMP/peer.enc" | base64 -w0
 echo ""
 echo "=== VPN PEER EXPORT END ==="

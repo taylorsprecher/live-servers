@@ -24,6 +24,10 @@ echo "=== UP vpn (prebuilt image) + vpn-dns sidecar (built) ==="
 docker compose up -d vpn
 docker compose up -d --build vpn-dns
 
+echo "=== UP vpn2 (tunnel 2, prebuilt image) + vpn-dns2 sidecar (built) ==="
+docker compose up -d vpn2
+docker compose up -d --build vpn-dns2
+
 echo "=== WAIT FOR wireguard interface (wg show inside the container) ==="
 ok=0
 i=0
@@ -51,6 +55,33 @@ echo "=== VPN DNS FILTER (selftest inside the sidecar) ==="
 docker exec live-vpn-dns python3 /app/vpn_dns_filter.py --selftest || echo "WARN: vpn-dns selftest failed or sidecar absent"
 docker compose ps vpn-dns || true
 
+echo "=== WAIT FOR tunnel 2 wireguard interface (wg show inside live-vpn2) ==="
+ok2=0
+i=0
+while [ "$i" -lt 60 ]; do
+  if docker exec live-vpn2 wg show wg0 >/dev/null 2>&1; then
+    ok2=1; echo "tunnel 2 interface up after ~$((i * 5))s"; break
+  fi
+  i=$((i + 1)); sleep 5
+done
+if [ "$ok2" != "1" ]; then
+  echo "FAIL: tunnel 2 interface did not come up within ~300s"
+  docker compose ps vpn2 || true
+  echo "--- live-vpn2 log tail (key material and QR art filtered out) ---"
+  docker logs --tail 60 live-vpn2 2>&1 | grep -v -e '█' -e 'PrivateKey' -e 'PresharedKey' || true
+  exit 1
+fi
+
+echo "=== WG SHOW TUNNEL 2 (public keys and transfer counters only) ==="
+docker exec live-vpn2 wg show
+
+echo "=== HOST LISTENER (udp 51821) ==="
+ss -ulnp 2>/dev/null | grep 51821 || echo "WARN: no udp 51821 listener in ss output"
+
+echo "=== VPN DNS FILTER TUNNEL 2 (selftest inside the sidecar) ==="
+docker exec live-vpn-dns2 python3 /app/vpn_dns_filter.py --selftest || echo "WARN: vpn-dns2 selftest failed or sidecar absent"
+docker compose ps vpn-dns2 || true
+
 echo "=== GATEWAY REGRESSION CHECKS (through nginx on :443) ==="
 for pair in \
   "members http://127.0.0.1:443/members/health" \
@@ -69,6 +100,6 @@ echo "CHECK audited-app ${APPCODE}"
 
 echo "=== MEMORY AFTER + VPN FOOTPRINT ==="
 free -m
-docker compose ps vpn vpn-dns
-docker stats --no-stream --format 'MEM {{.MemUsage}} CPU {{.CPUPerc}} NAME {{.Name}}' live-vpn live-vpn-dns || true
+docker compose ps vpn vpn-dns vpn2 vpn-dns2
+docker stats --no-stream --format 'MEM {{.MemUsage}} CPU {{.CPUPerc}} NAME {{.Name}}' live-vpn live-vpn-dns live-vpn2 live-vpn-dns2 || true
 echo "=== DEPLOY-VPN DONE ==="

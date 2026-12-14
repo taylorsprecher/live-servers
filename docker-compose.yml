@@ -312,6 +312,72 @@ services:
     depends_on:
       - vpn
 
+  vpn2:
+    image: lscr.io/linuxserver/wireguard:latest
+    container_name: live-vpn2
+    restart: unless-stopped
+    mem_limit: 128m
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      - net.ipv4.conf.all.src_valid_mark=1
+    environment:
+      # Tunnel 2 of Taylor's WireGuard VPN ("Make everything dual
+      # wire", Taylor 2026-12-14): a SECOND, fully separate
+      # WireGuard server alongside `vpn` — its own container, its
+      # own keypair and peer keys (generated inside this container
+      # on first start, living ONLY in the vpn2-data volume, never
+      # in git), its own subnet 10.9.0.0/24 and its own host UDP
+      # port 51821. Tunnel 1 (vpn, 10.8.0.0/24, UDP 51820) is
+      # untouched by this service. Like tunnel 1 it does NOT sit
+      # behind the gateway; the AWS security group must allow
+      # inbound UDP 51821. Same peer set as tunnel 1 (Taylor +
+      # Eva), but every key is NEW for tunnel 2 — no key from
+      # tunnel 1 is reused, and revoked keys (Eva's old phone2
+      # key, Jasper's removed phone3 key) must never appear here.
+      # LOG_CONFS=false keeps peer configs (and their private
+      # keys) out of the container log; peer configs leave the
+      # host only through the encrypted export
+      # (ops/export-vpn-peer.sh with container live-vpn2).
+      PUID: "1000"
+      PGID: "1000"
+      TZ: America/Los_Angeles
+      SERVERURL: 52.41.84.116
+      SERVERPORT: "51821"
+      PEERS: taylor,phone2
+      PEERDNS: auto
+      INTERNAL_SUBNET: 10.9.0.0
+      ALLOWEDIPS: 0.0.0.0/0
+      LOG_CONFS: "false"
+    volumes:
+      - vpn2-data:/config
+    ports:
+      - "51821:51821/udp"
+
+  vpn-dns2:
+    build:
+      context: ./services/vpn-dns
+    container_name: live-vpn-dns2
+    restart: unless-stopped
+    mem_limit: 64m
+    # DNS bug filter for tunnel 2: same filter as vpn-dns, in
+    # vpn2's network namespace, where tunnel-2 peers' DNS
+    # terminates (PEERDNS=auto -> 10.9.0.1, passed via
+    # VPN_DNS_SERVER_IP). Same arming rule (VPN_DNS_FILTER_ENABLED=1
+    # in the host .env) and same fail-open behavior as tunnel 1.
+    # Its report + extra blocklist live on the vpn-dns2-data
+    # volume, separate from tunnel 1's.
+    network_mode: "service:vpn2"
+    cap_add:
+      - NET_ADMIN
+    environment:
+      VPN_DNS_FILTER_ENABLED: ${VPN_DNS_FILTER_ENABLED:-}
+      VPN_DNS_SERVER_IP: 10.9.0.1
+    volumes:
+      - vpn-dns2-data:/data
+    depends_on:
+      - vpn2
+
   paydb:
     image: postgres:16-alpine
     container_name: live-paydb
@@ -644,6 +710,8 @@ volumes:
   fileslib-data:
   vpn-data:
   vpn-dns-data:
+  vpn2-data:
+  vpn-dns2-data:
   payledger-data:
   payledger-vault:
   zillion-data:

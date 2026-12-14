@@ -20,6 +20,14 @@ on:
           - phone3
           - phone4
           - phone5
+      tunnel:
+        description: "Which tunnel's container to export from"
+        required: false
+        default: tunnel1
+        type: choice
+        options:
+          - tunnel1
+          - tunnel2
 
 jobs:
   export-vpn-peer:
@@ -38,5 +46,7 @@ jobs:
 
       - name: Export encrypted peer config from host
         run: |
+          CONTAINER="live-vpn"
+          if [ "${{ inputs.tunnel }}" = "tunnel2" ]; then CONTAINER="live-vpn2"; fi
           ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
-            "bash /home/deploy/live-servers/ops/export-vpn-peer.sh '${{ inputs.peer }}'"
+            "bash /home/deploy/live-servers/ops/export-vpn-peer.sh '${{ inputs.peer }}' '${CONTAINER}'"
