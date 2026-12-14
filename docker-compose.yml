@@ -352,7 +352,13 @@ services:
     volumes:
       - vpn2-data:/config
     ports:
-      - "51821:51821/udp"
+      # Host 51821 -> container 51820: the image always listens on
+      # 51820 inside its own namespace (SERVERPORT only sets the
+      # Endpoint written into peer configs), so the host-side port
+      # is what makes this tunnel 51821. Verified in the first
+      # tunnel-2 deploy run (49351185544): live-vpn2 wg show
+      # reported listening port 51820.
+      - "51821:51820/udp"
 
   vpn-dns2:
     build:
