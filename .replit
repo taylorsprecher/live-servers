@@ -1,0 +1,7 @@
+run = "python3 main.py"
+entrypoint = "main.py"
+modules = ["python-3.12"]
+
+[deployment]
+run = ["python3", "main.py"]
+deploymentTarget = "cloudrun"
