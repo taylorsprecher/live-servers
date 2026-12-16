@@ -1,0 +1,13 @@
+{
+  "41A0": "lh_surge",
+  "41B0": "bt_telemetry_frame",
+  "41C1": "coort_response",
+  "41F0": "fsh_bio_telemetry",
+  "41H0": "lh_bio_telemetry",
+  "41L0": "lan_ethernet_frame",
+  "41L1": "com_pair_frame",
+  "41S0": "sport_handshake",
+  "41T0": "cell_telemetry_frame",
+  "41W0": "wifi_telemetry_frame",
+  "41Z0": "ziltb_failover_frame"
+}

@@ -4,4 +4,11 @@ modules = ["python-3.12"]
 
 [deployment]
 run = ["python3", "main.py"]
-deploymentTarget = "cloudrun"
+deploymentTarget = "gce"
+
+[nix]
+packages = ["cacert", "glibcLocales", "libiconv", "readstat", "zlib"]
+
+[[ports]]
+localPort = 5000
+externalPort = 80

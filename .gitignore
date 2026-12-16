@@ -9,3 +9,4 @@ tls-state/
 *.seed
 *.pub
 .data/
+/.sandbox-native/usb/serial_events.jsonl

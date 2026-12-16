@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "sites": {
+    "SITE-TX-9042": {
+      "keys": [
+        {
+          "keyId": "key-tx-9042-1-936b",
+          "hex": "c5426a1ec086705248f817cd8d5f1829fcd6201193e536512d2fa642609e010c",
+          "status": "active",
+          "createdAt": "2026-11-20T19:58:01.740Z",
+          "rotatedAt": null,
+          "revokedAt": null
+        }
+      ]
+    },
+    "SITE-OR-0117": {
+      "keys": [
+        {
+          "keyId": "key-or-0117-1-50f5",
+          "hex": "23ebc334439fece5b924d42b26fb78a9028fcdbf7e9ca73f2f412618e0815cc7",
+          "status": "active",
+          "createdAt": "2026-11-20T19:58:01.740Z",
+          "rotatedAt": null,
+          "revokedAt": null
+        }
+      ]
+    }
+  }
+}
