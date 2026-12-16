@@ -21,6 +21,16 @@ PUBLIC_BASE_URL = os.environ.get(
 
 OWNER_EMAIL = "taylorsprecher@gmail.com"
 
+# AWS IAM login option (Taylor, 2026-12-16: "Add Iam login option" —
+# chosen for the Replit app, live-servers.replit.app): the sign-in
+# page shows a "Sign in with AWS IAM" button linking to the IAM
+# Identity Center portal for the Index Zero account. It is a link
+# out to AWS's own sign-in — this site never sees AWS credentials.
+AWS_IAM_LOGIN_URL = os.environ.get(
+    "AWS_IAM_LOGIN_URL",
+    "https://ssoins-72231215a7469378.portal.us-east-1.app.aws",
+).rstrip("/")
+
 
 SESSION_DAYS = 30
 

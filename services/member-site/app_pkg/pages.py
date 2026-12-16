@@ -23,6 +23,7 @@ from .catalog import (
 from .config import (
     ACCEPT_JS_URL,
     ACH_CHECKOUT_READY,
+    AWS_IAM_LOGIN_URL,
     AUTHNET_API_LOGIN_ID,
     AUTHNET_CLIENT_KEY,
     CARD_CHECKOUT_READY,
@@ -206,7 +207,9 @@ def home_page(message="", ok=False):
 <form method="post" action="{BASE}/signin">
 <label>Email</label><input type="email" name="email" required>
 <label>Password</label><input type="password" name="password" required>
-<button type="submit">Sign in</button></form></div>
+<button type="submit">Sign in</button></form>
+<p class="small">Or use the AWS IAM login option:</p>
+<p><a class="btn secondary" href="{esc(AWS_IAM_LOGIN_URL)}">Sign in with AWS IAM</a></p></div>
 <div class="card"><h2>Create an account</h2>
 <form method="post" action="{BASE}/signup">
 <label>Full name</label><input type="text" name="name" required>
