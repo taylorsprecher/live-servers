@@ -27,6 +27,7 @@ SERVICE_MANIFESTS = (
     "services/wyze-bridge/backend/requirements.txt",
     "services/xbox-cloud-saves/backend/requirements.txt",
     "services/xbox-cloud-saves/backend/requirements-dev.txt",
+    "services/fastapi-app/requirements.txt",
 )
 
 
