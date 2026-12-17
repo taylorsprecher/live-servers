@@ -846,6 +846,21 @@ def melissa_page():
     return _bundle_page("melissa.html", "Melissa Morgan Protection")
 
 
+def ubereats_page():
+    """Uber Eats — Order Status — the wrapper for Taylor's Uber
+    Eats order, installed December 16, 2026 at his direction
+    ("Build wrapper to see app"). The page carries the order's
+    facts as placed (Jersey Mike's Subs, Molalla Ave, Oregon
+    City; placed December 16, 2026 at 1703 PST; $85.27; delivery
+    to 11324 Legato Dr; ETA 1736–1803; leave at my door) and a
+    prominent link out to the live order page on ubereats.com —
+    Uber blocks framing, so live status is read there, not
+    embedded here. No Uber sign-in happens on this site.
+    Sign-in only, like the Melissa page. Presentation only: no
+    order, grant, or payment logic lives here."""
+    return _bundle_page("ubereats.html", "Uber Eats — Order Status")
+
+
 def dochub_page():
     """Protocols — DocHub — the wrapper for the Metro Regional EMS
     Consortium 2026 Patient Treatment Protocols document on

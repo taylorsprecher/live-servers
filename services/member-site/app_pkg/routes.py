@@ -118,6 +118,7 @@ from .pages import (
     awsapi_page,
     fraud_page,
     melissa_page,
+    ubereats_page,
     dochub_page,
     funds_page,
     awsfeed_page,
@@ -615,6 +616,18 @@ class Handler(BaseHTTPRequestHandler):
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(melissa_page())
+        if path in (BASE + "/uber-eats", BASE + "/uber-eats/"):
+            # Uber Eats — Order Status (2026-12-16, Taylor:
+            # "Build wrapper to see app"): the wrapper for
+            # Taylor's Uber Eats order — the order's facts as
+            # placed plus a link out to the live order page on
+            # ubereats.com (Uber blocks framing; no Uber sign-in
+            # happens here). Signed-in members only, like
+            # /melissa; trailing-slash form serves the same page.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(ubereats_page())
         if path in (BASE + "/dochub", BASE + "/dochub/"):
             # Protocols — DocHub (2026-12-11, Taylor: "Wrap around
             # protocol link at Dochub and add all comments"): the
