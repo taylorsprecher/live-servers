@@ -31,6 +31,7 @@ from .catalog import (
     grant_keys_for,
 )
 from .config import (
+    AWS_IAM_LOGIN_URL,
     BASE,
     BITCOIN_DEPOSIT_ADDRESS,
     CASHAPP_CASHTAG,
@@ -48,6 +49,7 @@ from .config import (
     SESSION_DAYS,
     STREAM_READ_TOKEN,
 )
+from . import sso
 from .bug_guard import BugGuard
 from .ems import (
     PROTOCOLS as EMS_PROTOCOLS,
@@ -289,6 +291,55 @@ class Handler(BaseHTTPRequestHandler):
         qs = parse_qs(self.raw_body().decode("utf-8"))
         return {k: v[0] for k, v in qs.items()}
 
+    # -- AWS SSO (SAML 2.0 via IAM Identity Center) -------------------
+    def _sso_login(self, parsed):
+        if not sso.configured():
+            return self.redirect(AWS_IAM_LOGIN_URL)
+        qs = parse_qs(parsed.query)
+        try:
+            return self.redirect(sso.begin(qs.get("return", [""])[0]))
+        except Exception:
+            return self.send_html(
+                "<h1>AWS sign-in is unavailable</h1>"
+                "<p>Please sign in with your email and password.</p>",
+                status=503,
+            )
+
+    def _sso_acs(self):
+        form = self.form()
+        try:
+            identity, ret = sso.finish(
+                form.get("SAMLResponse", ""), form.get("RelayState", "")
+            )
+        except Exception:
+            return self.send_html(
+                "<h1>AWS sign-in failed</h1><p>Please try again.</p>",
+                status=400,
+            )
+        email = (identity.get("email") or "").strip().lower()
+        if not email:
+            return self.send_html(
+                "<h1>AWS sign-in failed</h1>"
+                "<p>That AWS account carries no email address.</p>",
+                status=400,
+            )
+        with _lock:
+            member = _db.execute(
+                "SELECT * FROM members WHERE lower(email) = ?", (email,)
+            ).fetchone()
+        if member is None:
+            return self.send_html(
+                "<h1>No member account for that AWS sign-in</h1>"
+                "<p>Sign in with your member email and password, or "
+                "create an account first.</p>",
+                status=403,
+            )
+        token = create_session(member["id"])
+        return self.redirect(
+            ret or (BASE + "/desk"),
+            extra_headers=[self.session_cookie(token)],
+        )
+
     # -- routes ----------------------------------------------------------
     def do_GET(self):
         if self._bug_blocked():
@@ -309,6 +360,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             return self.wfile.write(data)
+        if path == BASE + "/sso/login":
+            return self._sso_login(parsed)
         if path == BASE + "/assets/fleet.css":
             css_path = os.path.join(
                 os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -1731,6 +1784,8 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
         if self._bug_blocked():
             return self.send_html("<h1>403 Forbidden</h1>", status=403)
         path = urlparse(self.path).path
+        if path == BASE + "/sso/acs":
+            return self._sso_acs()
         if path == BASE + "/admin/upload":
             return self.admin_upload()
         if path == BASE + "/upload":

@@ -36,6 +36,7 @@ from .config import (
     MAX_UPLOAD_BYTES,
     MEMBER_UPLOAD_MAX_BYTES,
     OWNER_EMAIL,
+    SSO_SAML_METADATA_URL,
 )
 from .store import (
     _db,
@@ -209,7 +210,7 @@ def home_page(message="", ok=False):
 <label>Password</label><input type="password" name="password" required>
 <button type="submit">Sign in</button></form>
 <p class="small">Or use the AWS IAM login option:</p>
-<p><a class="btn secondary" href="{esc(AWS_IAM_LOGIN_URL)}">Sign in with AWS IAM</a></p></div>
+<p><a class="btn secondary" href="{esc(BASE + "/sso/login" if SSO_SAML_METADATA_URL else AWS_IAM_LOGIN_URL)}">Sign in with AWS IAM</a></p></div>
 <div class="card"><h2>Create an account</h2>
 <form method="post" action="{BASE}/signup">
 <label>Full name</label><input type="text" name="name" required>

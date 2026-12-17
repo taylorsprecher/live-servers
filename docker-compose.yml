@@ -167,6 +167,12 @@ services:
       AUTHNET_API_LOGIN_ID: ${AUTHNET_API_LOGIN_ID:-}
       AUTHNET_CLIENT_KEY: ${AUTHNET_CLIENT_KEY:-}
       AUTHNET_ENV: ${AUTHNET_ENV:-production}
+      # AWS SSO sign-in (Taylor, 2026-12-16): the IAM Identity
+      # Center SAML metadata URL for the member site's application.
+      # A public document (no secrets); config.py carries the same
+      # URL as its default, so this only overrides it if the host
+      # .env ever sets it.
+      SSO_SAML_METADATA_URL: ${SSO_SAML_METADATA_URL:-}
       # Sales tracker CSV (owner desk): card/ACH rows live only in
       # the payment ledger, so the export pulls them from the
       # ledger's admin-gated sales feed over the fleet network,

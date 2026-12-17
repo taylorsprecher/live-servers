@@ -31,6 +31,37 @@ AWS_IAM_LOGIN_URL = os.environ.get(
     "https://ssoins-72231215a7469378.portal.us-east-1.app.aws",
 ).rstrip("/")
 
+# AWS SSO sign-in (Taylor, 2026-12-16: "Build real AWS SSO into the
+# site — AWS sign-in actually logs you in and lands you back on the
+# site"): the member site as a SAML 2.0 service provider against
+# the "911transedu Member Site" application in IAM Identity Center
+# (created 2026-12-16; Taylor's Identity Center user is assigned to
+# it; its Subject and "email" attribute both carry ${user:email}).
+# See app_pkg/sso.py for the flow. The IdP metadata URL is a public
+# document — sign-in URL, issuer and signing certificate, no
+# secrets — so it lives here as a default. (The OAuth 2.0 route was
+# tried first the same day: Identity Center's OAuth wizard only
+# offers a trusted-token-issuer exchange against an outside IdP, so
+# SAML is the route where AWS itself signs the user in.) While the
+# metadata URL is unset, the AWS button links to the access portal
+# above, exactly as before.
+SSO_SAML_METADATA_URL = os.environ.get(
+    "SSO_SAML_METADATA_URL",
+    "https://portal.sso.us-east-1.amazonaws.com/saml/metadata/"
+    "MzkyMzQ5MTA2NDU4X2lucy03MjIzZmY1ODc0ZTAzMDhm",
+)
+SSO_SAML_AUDIENCE = os.environ.get(
+    "SSO_SAML_AUDIENCE", PUBLIC_BASE_URL + BASE + "/sso/metadata"
+)
+SSO_SAML_ACS_URL = os.environ.get(
+    "SSO_SAML_ACS_URL", PUBLIC_BASE_URL + BASE + "/sso/acs"
+)
+# One extra permitted post-sign-in landing besides the member site
+# itself: the training site, whose AWS button starts the flow here
+# with this URL as its return. Set in the host .env when that button
+# is wired.
+SSO_EXTRA_RETURN_URL = os.environ.get("SSO_EXTRA_RETURN_URL", "")
+
 
 SESSION_DAYS = 30
 
