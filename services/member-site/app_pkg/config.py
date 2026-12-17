@@ -45,10 +45,9 @@ AWS_IAM_LOGIN_URL = os.environ.get(
 # SAML is the route where AWS itself signs the user in.) While the
 # metadata URL is unset, the AWS button links to the access portal
 # above, exactly as before.
-SSO_SAML_METADATA_URL = os.environ.get(
-    "SSO_SAML_METADATA_URL",
+SSO_SAML_METADATA_URL = os.environ.get("SSO_SAML_METADATA_URL") or (
     "https://portal.sso.us-east-1.amazonaws.com/saml/metadata/"
-    "MzkyMzQ5MTA2NDU4X2lucy03MjIzZmY1ODc0ZTAzMDhm",
+    "MzkyMzQ5MTA2NDU4X2lucy03MjIzZmY1ODc0ZTAzMDhm"
 )
 SSO_SAML_AUDIENCE = os.environ.get(
     "SSO_SAML_AUDIENCE", PUBLIC_BASE_URL + BASE + "/sso/metadata"
