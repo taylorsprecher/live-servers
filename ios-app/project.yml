@@ -1,0 +1,54 @@
+# XcodeGen spec for the 911 Trans Edu member-site app.
+# Generate the Xcode project with:  xcodegen generate
+# (The generated 911TransEdu.xcodeproj is a build artifact - do not commit it.)
+name: 911TransEdu
+options:
+  bundleIdPrefix: net.911transedu
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+targets:
+  911TransEdu:
+    type: application
+    platform: iOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: net.911transedu.members
+        TARGETED_DEVICE_FAMILY: "1,2"
+    sources:
+      - path: Sources
+      - path: Resources/Assets.xcassets
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: "911 Trans Edu"
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSCameraUsageDescription: "911 Trans Edu uses the camera for member video calls and in-app video features on the member site."
+        NSMicrophoneUsageDescription: "911 Trans Edu uses the microphone for member voice and video calls on the member site."
+        ITSAppUsesNonExemptEncryption: false
+schemes:
+  911TransEdu:
+    build:
+      targets:
+        911TransEdu: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+    archive:
+      config: Release
