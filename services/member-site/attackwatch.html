@@ -53,48 +53,46 @@
       <!-- ATTACK-WATCH-DATA:BEGIN — AUTOMATION HOOK: every figure in this card lives inside this one marked block (the JSON data script, the headline table, the new-activity list, and the caption). The daily fleet attacks graph rebuild refreshes ONLY inside these BEGIN/END markers via ~/workspace/tools/attack_watch_refresh/refresh_attack_watch.py, fed by ~/workspace/tools/fleet_attacks_graph/attack_watch_data.json; it must not touch anything outside them. -->
         <script type="application/json" id="attack-watch-data">
 {
-  "caption": "Fleet Attacks — On Record. Dec 17, 2026: 5,290 requests from 1,018 IPs against the 911transedu.net fleet; 79.2% returned 404. New today: a 290-request proxy-style sweep from a new IP, a 207-request PHP webshell sweep, 95 NemesIIS OWA probes, two 83-request AnyConnect/.env/.git scans, BoaForm up to 556 (all 308). No probe succeeded. — Taylor Sprecher, Taylor's Transgender Patient Awareness, LLC",
-  "date_label": "December 17, 2026",
-  "ips": 1018,
+  "caption": "Fleet Attacks — On Record. Dec 18, 2026: 4,890 requests from 1,052 IPs against the 911transedu.net fleet; 77.8% returned 404. New today: an 83-request AnyConnect/.env/.git scan from a third source IP, a 53-request PHP-shell sweep minutes before collection, a Mirai /shell? jaws attempt, Nmap/HNAP1 checks from two new IPs, and SonicWall auth probes. No probe succeeded. — Taylor Sprecher, Taylor's Transgender Patient Awareness, LLC",
+  "date_label": "December 18, 2026",
+  "ips": 1052,
   "new_activity": [
-    "<strong>Proxy-style sweep</strong> — new source 116.171.245.105 sent 290 requests, December 15, 1536–1543 UTC: absolute-URL proxy-style probes. 233 returned 404, 56 the standing 308 redirect.",
-    "<strong>PHP webshell sweep</strong> — new source 172.195.104.100 sent 207 requests in 21 seconds, December 15, 0315 UTC: /wp.php, /xxx.php, /ops.php, wp-content/uploads/index.php and similar. All 404 or 308.",
-    "<strong>NemesIIS OWA probes</strong> — new source 77.239.124.139 sent 95 requests, December 15, 1907–1911 UTC, all 404.",
-    "<strong>PHP-shell filename sweep</strong> — new source 40.123.206.117 sent 91 requests, December 14, 1650 UTC, all 404 or 308.",
-    "<strong>AnyConnect/.env/.git scans</strong> — new sources 100.63.122.67 and 32.194.245.126 sent 83 requests each with an identical vuln-scan set. All 404 or 308.",
-    "<strong>SonicWall portal probes</strong> — new source 34.218.173.154 sent 91 requests against a new /sonicui/7/sslvpn-portal path. 404 or standing 308.",
-    "<strong>BoaForm</strong> — up to 556 requests, all 308 standing redirect.",
+    "<strong>AnyConnect/.env/.git scan</strong> — new source 3.93.100.89 sent 83 requests, December 17, 2215–2225 UTC: the identical vuln-scan set seen December 14–16 from two earlier IPs, now from a third source. 77 returned 404, 5 the standing 308 redirect.",
+    "<strong>PHP-shell filename sweep</strong> — new source 202.188.213.152 sent 53 requests, December 18, 1549–1551 UTC, minutes before collection: /wk/index.php, /inputs.php, wp-content/uploads/index.php and similar. All 404 or 308.",
+    "<strong>Mirai-style download attempt</strong> — new source 36.39.141.73 tried /shell? with a jaws download, December 18, 1520 UTC. Returned 499, no content served.",
+    "<strong>Nmap/HNAP1 checks</strong> — new sources 36.112.213.23 (32 requests) and 183.57.182.130 (11 requests), December 18. All 404, 400 or 499.",
+    "<strong>SonicWall auth probes</strong> — new source 35.84.80.185 sent 8 requests against /auth.html, /sslvpnLogin.html and /api/sonicos/auth. All 404 apart from one standing 308.",
+    "<strong>BoaForm</strong> — down to 475 requests, all 308 standing redirect.",
     "No SSH logins or attempts. WireGuard: exactly the three directed peers (Taylor, Eva, Jasper)."
   ],
-  "pct_404": 79.2,
+  "pct_404": 77.8,
   "probes_succeeded": "None — no probe got a 2xx",
-  "requests": 5290,
-  "updated": "2026-12-17"
+  "requests": 4890,
+  "updated": "2026-12-18"
 }
         </script>
         <p class="note">Kept current automatically: the daily fleet attacks graph rebuild refreshes the figures, the new-activity lines, and the graph in this card.</p>
-        <h2>Fleet attacks — December 17, 2026</h2>
+        <h2>Fleet attacks — December 18, 2026</h2>
         <table>
           <tbody>
-            <tr><th>Requests</th><td>5,290</td></tr>
-            <tr><th>Distinct IPs</th><td>1,018</td></tr>
-            <tr><th>Returned 404</th><td>79.2%</td></tr>
+            <tr><th>Requests</th><td>4,890</td></tr>
+            <tr><th>Distinct IPs</th><td>1,052</td></tr>
+            <tr><th>Returned 404</th><td>77.8%</td></tr>
             <tr><th>Probes succeeded</th><td>None — no probe got a 2xx</td></tr>
           </tbody>
         </table>
         <p>New today:</p>
         <ul>
-          <li><strong>Proxy-style sweep</strong> — new source 116.171.245.105 sent 290 requests, December 15, 1536–1543 UTC: absolute-URL proxy-style probes. 233 returned 404, 56 the standing 308 redirect.</li>
-          <li><strong>PHP webshell sweep</strong> — new source 172.195.104.100 sent 207 requests in 21 seconds, December 15, 0315 UTC: /wp.php, /xxx.php, /ops.php, wp-content/uploads/index.php and similar. All 404 or 308.</li>
-          <li><strong>NemesIIS OWA probes</strong> — new source 77.239.124.139 sent 95 requests, December 15, 1907–1911 UTC, all 404.</li>
-          <li><strong>PHP-shell filename sweep</strong> — new source 40.123.206.117 sent 91 requests, December 14, 1650 UTC, all 404 or 308.</li>
-          <li><strong>AnyConnect/.env/.git scans</strong> — new sources 100.63.122.67 and 32.194.245.126 sent 83 requests each with an identical vuln-scan set. All 404 or 308.</li>
-          <li><strong>SonicWall portal probes</strong> — new source 34.218.173.154 sent 91 requests against a new /sonicui/7/sslvpn-portal path. 404 or standing 308.</li>
-          <li><strong>BoaForm</strong> — up to 556 requests, all 308 standing redirect.</li>
+          <li><strong>AnyConnect/.env/.git scan</strong> — new source 3.93.100.89 sent 83 requests, December 17, 2215–2225 UTC: the identical vuln-scan set seen December 14–16 from two earlier IPs, now from a third source. 77 returned 404, 5 the standing 308 redirect.</li>
+          <li><strong>PHP-shell filename sweep</strong> — new source 202.188.213.152 sent 53 requests, December 18, 1549–1551 UTC, minutes before collection: /wk/index.php, /inputs.php, wp-content/uploads/index.php and similar. All 404 or 308.</li>
+          <li><strong>Mirai-style download attempt</strong> — new source 36.39.141.73 tried /shell? with a jaws download, December 18, 1520 UTC. Returned 499, no content served.</li>
+          <li><strong>Nmap/HNAP1 checks</strong> — new sources 36.112.213.23 (32 requests) and 183.57.182.130 (11 requests), December 18. All 404, 400 or 499.</li>
+          <li><strong>SonicWall auth probes</strong> — new source 35.84.80.185 sent 8 requests against /auth.html, /sslvpnLogin.html and /api/sonicos/auth. All 404 apart from one standing 308.</li>
+          <li><strong>BoaForm</strong> — down to 475 requests, all 308 standing redirect.</li>
           <li>No SSH logins or attempts. WireGuard: exactly the three directed peers (Taylor, Eva, Jasper).</li>
         </ul>
-        <p><img class="graph" src="/members/attack-watch/fleet-graph.png" alt="Fleet Attacks graph — December 17, 2026" /></p>
-        <p class="note">Fleet Attacks — On Record. Dec 17, 2026: 5,290 requests from 1,018 IPs against the 911transedu.net fleet; 79.2% returned 404. New today: a 290-request proxy-style sweep from a new IP, a 207-request PHP webshell sweep, 95 NemesIIS OWA probes, two 83-request AnyConnect/.env/.git scans, BoaForm up to 556 (all 308). No probe succeeded. — Taylor Sprecher, Taylor's Transgender Patient Awareness, LLC</p>
+        <p><img class="graph" src="/members/attack-watch/fleet-graph.png" alt="Fleet Attacks graph — December 18, 2026" /></p>
+        <p class="note">Fleet Attacks — On Record. Dec 18, 2026: 4,890 requests from 1,052 IPs against the 911transedu.net fleet; 77.8% returned 404. New today: an 83-request AnyConnect/.env/.git scan from a third source IP, a 53-request PHP-shell sweep minutes before collection, a Mirai /shell? jaws attempt, Nmap/HNAP1 checks from two new IPs, and SonicWall auth probes. No probe succeeded. — Taylor Sprecher, Taylor's Transgender Patient Awareness, LLC</p>
 
       <!-- ATTACK-WATCH-DATA:END -->
       </div>
