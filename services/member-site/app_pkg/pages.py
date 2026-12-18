@@ -56,6 +56,7 @@ from .store import (
     member_access,
     member_uploads,
     pending_manual_order_count,
+    promo_all_access_active,
     processed_manual_orders,
     staged_files,
 )
@@ -2775,6 +2776,12 @@ def all_buy_page(member=None):
         f'{esc(price_line(c))}</li>'
         for c in STOREFRONT_COURSES
     )
+    promo = (
+        "<p><strong>Rest of 2026: buy any one package and every "
+        "package opens automatically</strong> — pay for one product "
+        "and all of them are granted to your account.</p>"
+        if promo_all_access_active() else ""
+    )
     body = f"""
 <h1>Buy — All Products, One Page</h1>
 <p class="small">Taylor's Transgender Patient Awareness, LLC · sold only on this site</p>
@@ -2782,7 +2789,8 @@ def all_buy_page(member=None):
 <ul>{links}</ul>
 <p>Card payment is live on every section below and is the standing
 way to pay. The Phonolium Package is the $5 add-on inside the
-EMS Package section.</p></div>
+EMS Package section.</p>
+{promo}</div>
 {"".join(sections)}
 """
     return PAGE.format(base=BASE, title="Buy — All Products", body=body)

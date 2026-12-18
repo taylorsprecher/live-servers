@@ -50,7 +50,14 @@ os.environ["UPLOADS_DIR"] = os.path.join(_TMP, "uploads")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from app_pkg.catalog import PROTOTYPES_MICROSITE_URL  # noqa: E402
 from app_pkg.routes import Handler  # noqa: E402
-from app_pkg.store import _db, _set_setting, init_db, member_access  # noqa: E402
+from app_pkg.store import (  # noqa: E402
+    _db,
+    _set_setting,
+    grant_access,
+    init_db,
+    member_access,
+    promo_expand_all_access,
+)
 
 init_db()
 _SERVER = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -283,6 +290,18 @@ def main():
           status == 200 and "Apple Air Prototypes" in micro
           and "$15" in micro and "$taylorsprecher2026" in micro
           and "one-time purchase, no auto-renewal" in micro)
+
+    # -- rest-of-2026 promo: buy one, get every package ------------
+    from app_pkg.catalog import COURSE_KEYS as _ALL_KEYS
+    _promo_id = _db.execute(
+        "SELECT id FROM members WHERE email = ?", (BUYER,)
+    ).fetchone()["id"]
+    promo_grants = promo_expand_all_access()
+    check("promo sweep expands a one-product member to every package",
+          member_access(_promo_id) == set(_ALL_KEYS)
+          and (_promo_id, "ccce") in promo_grants)
+    check("promo sweep is off after Dec 31, 2026",
+          promo_expand_all_access(now=1798790400) == [])
 
     failed = [n for n, ok in results if not ok]
     print(f"\n{len(results) - len(failed)}/{len(results)} passed")

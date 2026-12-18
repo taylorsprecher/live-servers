@@ -5,7 +5,11 @@ from http.server import ThreadingHTTPServer
 
 from .config import BASE, DB_PATH, PORT
 from .routes import Handler
-from .store import grant_approved_ledger_sales, init_db
+from .store import (
+    grant_approved_ledger_sales,
+    init_db,
+    promo_expand_all_access,
+)
 
 GRANT_SWEEP_SECONDS = 60
 
@@ -27,6 +31,16 @@ def _ledger_grant_sweep():
                 )
         except Exception as exc:
             print(f"ledger grant sweep failed: {exc}", flush=True)
+        try:
+            for member_id, course_key in promo_expand_all_access():
+                print(
+                    f"promo grant: member {member_id} -> {course_key} "
+                    "(buy one, get every package — through "
+                    "Dec 31, 2026)",
+                    flush=True,
+                )
+        except Exception as exc:
+            print(f"promo expansion sweep failed: {exc}", flush=True)
         time.sleep(GRANT_SWEEP_SECONDS)
 
 

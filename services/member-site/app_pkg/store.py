@@ -19,6 +19,7 @@ from .catalog import (
     ADDON,
     COLLECTION_BY_KEY,
     COURSE_BY_KEY,
+    COURSE_KEYS,
     COURSES,
     ORDER_KEY_NAMES,
     grant_keys_for,
@@ -450,6 +451,46 @@ def member_access(member_id):
             "SELECT course_key FROM access WHERE member_id = ?", (member_id,)
         ).fetchall()
     return {r["course_key"] for r in rows}
+
+
+# -- Rest-of-2026 promo: buy one, get every package
+# (Taylor, 2026-12-18: "For the rest of the year automate every
+# package when one is paid for" — confirmed: any payment through
+# Dec 31, 2026 auto-grants all products). Access only ever lands
+# on an account after a payment, so the sweep below expands any
+# member holding at least one product to EVERY catalog product.
+# It runs with the ledger grant sweep in server.py. Grants are
+# never revoked, so promo access stays after the promo ends.
+PROMO_ALL_ACCESS_END = 1798790400  # 2027-01-01 00:00 America/Los_Angeles
+
+
+def promo_all_access_active(now=None):
+    return (now if now is not None else time.time()) < PROMO_ALL_ACCESS_END
+
+
+def promo_expand_all_access(now=None):
+    """Grant every catalog product to every member who already
+    holds at least one — the rest-of-2026 buy-one-get-all promo.
+    Returns the list of new (member_id, course_key) grants."""
+    if not promo_all_access_active(now):
+        return []
+    grants = []
+    with _lock, _db:
+        member_ids = [
+            r["member_id"]
+            for r in _db.execute(
+                "SELECT DISTINCT member_id FROM access").fetchall()
+        ]
+        for member_id in member_ids:
+            for key in COURSE_KEYS:
+                cur = _db.execute(
+                    "INSERT OR IGNORE INTO access "
+                    "(member_id, course_key) VALUES (?, ?)",
+                    (member_id, key),
+                )
+                if cur.rowcount:
+                    grants.append((member_id, key))
+    return grants
 
 
 def grant_access(member_id, course_key):
