@@ -86,6 +86,10 @@ BAUD = {
     "COM3_DW": 9600, "COM4_DW": 9600,
     "COM_BT1": 115200, "COM_BT2": 115200,
     "CELL2": 115200, "CELL_LAN2": 115200,
+    # Transport twins (Taylor, 2026-12-17: "Make 31"): second wires
+    # for Wi-Fi, LAN and the Bluetooth feed, 115200 like their
+    # first-wire counterparts. 28 ports become 31.
+    "WIFI2": 115200, "LAN2": 115200, "BT2": 115200,
 }
 
 TALKERS = ("COM1", "COM2", "Sport", "Coort", "COM_HDMI1", "COM_HDMI2",
@@ -94,7 +98,9 @@ TALKERS = ("COM1", "COM2", "Sport", "Coort", "COM_HDMI1", "COM_HDMI2",
            # wire (2026-12-14): live traffic on both wires.
            "COM1_DW", "COM2_DW", "Sport_DW", "Coort_DW",
            "COM_HDMI1_DW", "COM_HDMI2_DW",
-           "COM_BT1", "COM_BT2", "CELL_LAN2")
+           "COM_BT1", "COM_BT2", "CELL_LAN2",
+           # Transport twins (2026-12-17): live traffic on both wires.
+           "WIFI2", "LAN2", "BT2")
 
 
 def build_sinks(cfg, events, dynamodb):

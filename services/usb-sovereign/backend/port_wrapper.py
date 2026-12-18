@@ -57,6 +57,8 @@ CONNECTOR_TYPES = {
     "COM_BT1": "Bluetooth", "COM_BT2": "Bluetooth",
     "CELL2": "USB-C",
     "CELL_LAN2": "cellular",
+    # Transport twins (2026-12-17): same connector as their original.
+    "WIFI2": "internal", "LAN2": "internal", "BT2": "internal",
 }
 
 

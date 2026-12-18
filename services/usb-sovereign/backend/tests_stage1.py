@@ -538,7 +538,9 @@ def _sim_controller(with_store=False):
               # second cellular paths, mirror twins.
               "COM1_DW", "COM2_DW", "Sport_DW", "Coort_DW",
               "COM_HDMI1_DW", "COM_HDMI2_DW", "COM_BT1", "COM_BT2",
-              "CELL2", "CELL_LAN2", "COM3_DW", "COM4_DW")}
+              "CELL2", "CELL_LAN2", "COM3_DW", "COM4_DW",
+              # Transport twins (2026-12-17: "Make 31").
+              "WIFI2", "LAN2", "BT2")}
     dyn = DynamoDbStubSink()
     iot = MqttIoTStubSink(on_publish=dyn.put)
     s3 = S3BatchLoggerStub(log_dir=tempfile.mkdtemp(prefix="usb-sov-logs-"))
@@ -657,12 +659,16 @@ def t_dual_wire_status():
     ctl, ports, dyn, _store = _sim_controller()
     snap = ctl.status_snapshot()
     assert snap["wrapper"]["all_wrapped"] is True
-    assert snap["wrapper"]["wrapped_ports"] == 28, snap["wrapper"]
+    assert snap["wrapper"]["wrapped_ports"] == 31, snap["wrapper"]
     assert snap["wrapper"]["total_violations"] == 0
     dw = snap["dual_wire"]
     assert len(dw["twin_pairs"]) == 3
     assert dw["bluetooth_pair"] == "COM_BT1<->COM_BT2"
     assert dw["cellular_uplinks"] == ["CELL", "CELL2"]
+    # Transport twins (2026-12-17: "Make 31"): Wi-Fi, LAN and the
+    # Bluetooth feed each carry a second wire.
+    assert dw["transport_twins"] == {"WIFI": "WIFI2", "LAN": "LAN2",
+                                     "BT": "BT2"}
     pair_names = {(p["a"], p["b"]) for p in snap["pairs"]}
     assert ("COM_HDMI1_DW", "COM_HDMI2_DW") in pair_names
     assert ("COM_BT1", "COM_BT2") in pair_names
@@ -672,8 +678,11 @@ def t_dual_wire_status():
     assert set(ports) <= set(main_mod.BAUD)
     for talker in ("COM1_DW", "COM2_DW", "Sport_DW", "Coort_DW",
                    "COM_HDMI1_DW", "COM_HDMI2_DW", "COM_BT1", "COM_BT2",
-                   "CELL_LAN2"):
+                   "CELL_LAN2", "WIFI2", "LAN2", "BT2"):
         assert talker in main_mod.TALKERS, talker
+    assert main_mod.BAUD["WIFI2"] == main_mod.BAUD["WIFI"]
+    assert main_mod.BAUD["LAN2"] == main_mod.BAUD["LAN"]
+    assert main_mod.BAUD["BT2"] == main_mod.BAUD["BT"]
     assert main_mod.BAUD["COM1_DW"] == main_mod.BAUD["COM1"]
     assert main_mod.BAUD["COM_HDMI1_DW"] == main_mod.BAUD["COM_HDMI1"]
     assert main_mod.BAUD["COM_BT1"] == 115200
@@ -748,7 +757,7 @@ TESTS = [
     ("behavior: dual-wire twin pairs + Bluetooth pair forward", t_dual_wire_pairs_forward),
     ("behavior: CELL2 dual cellular path stands failover down", t_cell2_dual_cellular_path),
     ("behavior: mirror lands on COM3 and twin COM3_DW", t_mirror_twin_wire),
-    ("behavior: dual-wire status (28 wrapped ports)", t_dual_wire_status),
+    ("behavior: dual-wire status (31 wrapped ports)", t_dual_wire_status),
     ("behavior: 5s cellular failover gate", t_failover_gate),
     ("behavior: socat PTY plant subset", t_pty_plant_subset),
 ]

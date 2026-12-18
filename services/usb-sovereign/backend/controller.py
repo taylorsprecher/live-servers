@@ -55,6 +55,13 @@ PAIRS += [twin for _orig, twin in DUAL_WIRE_PAIRS] + [BLUETOOTH_PAIR]
 CELLULAR_UPLINKS = ("CELL", "CELL2")
 CELLULAR_LAN_PORTS = ("CELL_LAN", "CELL_LAN2")
 
+# Transport twins (Taylor, 2026-12-17: "Make 31"): the three
+# remaining single-wire transports — the Wi-Fi feed, the LAN feed
+# and the Bluetooth ingest feed — each gain a second wire beside
+# the first, same treatment as the pair twins and cellular paths
+# above. Both wires carry live traffic under the same wrapper.
+TRANSPORT_TWINS = {"WIFI": "WIFI2", "LAN": "LAN2", "BT": "BT2"}
+
 # The HDMI bridge pair runs to the Samsung TV (Taylor, 2026-12-07:
 # "HDMI to Samsung tv"); the Apple TV ('Cave') is the source on that
 # HDMI link (Taylor, 2026-11-19). The dual wire runs to the same TV.
@@ -478,6 +485,7 @@ class UnifiedSerialController:
                 "cellular_uplinks": list(CELLULAR_UPLINKS),
                 "cellular_lan_ports": list(CELLULAR_LAN_PORTS),
                 "mirror_twins": dict(MIRROR_TWINS),
+                "transport_twins": dict(TRANSPORT_TWINS),
             },
             "mirrors": mirrors,
             "sources": sources,

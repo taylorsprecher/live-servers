@@ -102,6 +102,12 @@ FRAME_HEADERS = {
     # Second cellular paths (Taylor, 2026-12-14: "And cellular").
     "CELL2": b"\x41\x54\x31",       # 'AT1' cellular telemetry (path 2)
     "CELL_LAN2": b"\x41\x4e\x31",   # 'AN1' cellular_lan_frame (wire 2)
+    # Transport twins (Taylor, 2026-12-17: "Make 31"): the three
+    # remaining single-wire transports — Wi-Fi, LAN and the Bluetooth
+    # ingest feed — each gain a second wire with its own header.
+    "WIFI2": b"\x41\x57\x31",      # 'AW1' wifi_frame (wire 2)
+    "LAN2": b"\x41\x4c\x34",       # 'AL4' lan_ethernet_frame (wire 2)
+    "BT2": b"\x41\x42\x33",        # 'AB3' bluetooth feed (wire 2)
 }
 
 
