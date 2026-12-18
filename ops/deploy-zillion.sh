@@ -61,8 +61,8 @@ code="$(wait_code http://127.0.0.1:18126/zillion/health 200)"
 echo "CHECK zillion-health direct ${code} (want 200)"
 [ "$code" = "200" ]
 
-echo "=== WAIT FOR zillion2 health (direct loopback :18130) ==="
-code="$(wait_code http://127.0.0.1:18130/zillion2/health 200)"
+echo "=== WAIT FOR zillion2 health (direct loopback :18131) ==="
+code="$(wait_code http://127.0.0.1:18131/zillion2/health 200)"
 echo "CHECK zillion2-health direct ${code} (want 200)"
 [ "$code" = "200" ]
 
@@ -91,19 +91,19 @@ curl -s --max-time 60 -X DELETE http://127.0.0.1:18126/zillion/objects/smoke-tes
 rm -f /tmp/zillion-smoke.bin
 echo "CHECK zillion-storage-smoke ok"
 
-echo "=== ZILLION2 STORAGE SMOKE (direct loopback :18130: PUT -> SHA-256 verify -> GET -> DELETE) ==="
+echo "=== ZILLION2 STORAGE SMOKE (direct loopback :18131: PUT -> SHA-256 verify -> GET -> DELETE) ==="
 printf 'zillion2-smoke-payload' > /tmp/zillion2-smoke.bin
 want_hash2="$(sha256sum /tmp/zillion2-smoke.bin | cut -d' ' -f1)"
-put2="$(curl -s --max-time 120 -X PUT --data-binary @/tmp/zillion2-smoke.bin http://127.0.0.1:18130/zillion2/objects/smoke-test.bin || true)"
+put2="$(curl -s --max-time 120 -X PUT --data-binary @/tmp/zillion2-smoke.bin http://127.0.0.1:18131/zillion2/objects/smoke-test.bin || true)"
 echo "PUT RESULT ${put2}"
 echo "${put2}" | grep -q "\"sha256\": \"${want_hash2}\""
 echo "${put2}" | grep -q '"verified": true'
-got2="$(curl -s --max-time 60 http://127.0.0.1:18130/zillion2/objects/smoke-test.bin || true)"
+got2="$(curl -s --max-time 60 http://127.0.0.1:18131/zillion2/objects/smoke-test.bin || true)"
 [ "$got2" = "zillion2-smoke-payload" ]
-ver2="$(curl -s --max-time 120 -X POST http://127.0.0.1:18130/zillion2/verify/smoke-test.bin || true)"
+ver2="$(curl -s --max-time 120 -X POST http://127.0.0.1:18131/zillion2/verify/smoke-test.bin || true)"
 echo "VERIFY RESULT ${ver2}"
 echo "${ver2}" | grep -q '"verified": true'
-curl -s --max-time 60 -X DELETE http://127.0.0.1:18130/zillion2/objects/smoke-test.bin > /dev/null || true
+curl -s --max-time 60 -X DELETE http://127.0.0.1:18131/zillion2/objects/smoke-test.bin > /dev/null || true
 rm -f /tmp/zillion2-smoke.bin
 echo "CHECK zillion2-storage-smoke ok"
 

@@ -187,7 +187,7 @@ parts:
   `zillion2` (container `live-zillion2`, mem 128m) running the same
   image with `BASE_PATH=/zillion2`, its own volume
   (`zillion2-data:/data`) and loopback port
-  `127.0.0.1:18130:8772` (18127 is fastapi-app's), reachable
+  `127.0.0.1:18131:8772` (18127 is fastapi-app's), reachable
   publicly through the gateway location `/zillion2/` in
   `gateway/locations-common.conf`. It is configured with the same
   backend set as `zillion` — both S3 buckets and MinIO — so either

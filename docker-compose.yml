@@ -509,8 +509,8 @@ services:
   # Zillion Storage, second instance (dual wire, 2026-12-17): the
   # same service on its own base path, data volume and loopback port,
   # replicating to the same backend set (including the second
-  # mirrored S3 bucket, aws-s3-2). Loopback 18130 — 18127 is already
-  # published by fastapi-app. Reachable publicly at /zillion2/ via
+  # mirrored S3 bucket, aws-s3-2). Loopback 18131 — 18127 is
+  # fastapi-app and 18130 is the prototypes site. Reachable publicly at /zillion2/ via
   # the gateway.
   zillion2:
     build:
@@ -535,7 +535,7 @@ services:
     volumes:
       - zillion2-data:/data
     ports:
-      - "127.0.0.1:18130:8772"
+      - "127.0.0.1:18131:8772"
 
   # MinIO: fleet-internal S3-compatible object store backing the
   # Zillion Storage service's `minio` backend (installed 2026-11-18
