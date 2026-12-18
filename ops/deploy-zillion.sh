@@ -43,8 +43,8 @@ free -m
 echo "=== UP minio (Zillion Storage's S3-compatible backend store) ==="
 docker compose up -d minio
 
-echo "=== BUILD + UP zillion ==="
-docker compose up -d --build zillion
+echo "=== BUILD + UP zillion + zillion2 (dual wire) ==="
+docker compose up -d --build zillion zillion2
 
 wait_code() {
   local url="$1" want="$2" attempts="${3:-100}" code="000" i
@@ -59,6 +59,11 @@ wait_code() {
 echo "=== WAIT FOR zillion health (direct loopback :18126) ==="
 code="$(wait_code http://127.0.0.1:18126/zillion/health 200)"
 echo "CHECK zillion-health direct ${code} (want 200)"
+[ "$code" = "200" ]
+
+echo "=== WAIT FOR zillion2 health (direct loopback :18130) ==="
+code="$(wait_code http://127.0.0.1:18130/zillion2/health 200)"
+echo "CHECK zillion2-health direct ${code} (want 200)"
 [ "$code" = "200" ]
 
 echo "=== WAIT FOR minio health (direct loopback :18128) ==="
@@ -86,6 +91,22 @@ curl -s --max-time 60 -X DELETE http://127.0.0.1:18126/zillion/objects/smoke-tes
 rm -f /tmp/zillion-smoke.bin
 echo "CHECK zillion-storage-smoke ok"
 
+echo "=== ZILLION2 STORAGE SMOKE (direct loopback :18130: PUT -> SHA-256 verify -> GET -> DELETE) ==="
+printf 'zillion2-smoke-payload' > /tmp/zillion2-smoke.bin
+want_hash2="$(sha256sum /tmp/zillion2-smoke.bin | cut -d' ' -f1)"
+put2="$(curl -s --max-time 120 -X PUT --data-binary @/tmp/zillion2-smoke.bin http://127.0.0.1:18130/zillion2/objects/smoke-test.bin || true)"
+echo "PUT RESULT ${put2}"
+echo "${put2}" | grep -q "\"sha256\": \"${want_hash2}\""
+echo "${put2}" | grep -q '"verified": true'
+got2="$(curl -s --max-time 60 http://127.0.0.1:18130/zillion2/objects/smoke-test.bin || true)"
+[ "$got2" = "zillion2-smoke-payload" ]
+ver2="$(curl -s --max-time 120 -X POST http://127.0.0.1:18130/zillion2/verify/smoke-test.bin || true)"
+echo "VERIFY RESULT ${ver2}"
+echo "${ver2}" | grep -q '"verified": true'
+curl -s --max-time 60 -X DELETE http://127.0.0.1:18130/zillion2/objects/smoke-test.bin > /dev/null || true
+rm -f /tmp/zillion2-smoke.bin
+echo "CHECK zillion2-storage-smoke ok"
+
 echo "=== S3 BACKEND SMOKE (only when configured) ==="
 health="$(curl -s --max-time 60 http://127.0.0.1:18126/zillion/health || true)"
 echo "HEALTH ${health}"
@@ -96,6 +117,11 @@ if echo "${health}" | grep -q '"name": "aws-s3", "type": "s3", "bucket": "[^"]*"
   echo "${put}" | grep -q '"aws-s3": {"ok": true}'
   echo "${ver}" | grep -q '"aws-s3": {"ok": true, "result": "PASSED"'
   echo "CHECK zillion-s3-smoke ok"
+  # Dual wire (2026-12-17): the second mirrored bucket must also
+  # appear in the PUT result and the verification phase.
+  echo "${put}" | grep -q '"aws-s3-2": {"ok": true}'
+  echo "${ver}" | grep -q '"aws-s3-2": {"ok": true, "result": "PASSED"'
+  echo "CHECK zillion-s3-2-smoke ok"
 else
   echo "CHECK zillion-s3 not configured — local-only mode, S3 smoke skipped"
 fi
@@ -118,6 +144,11 @@ docker compose up -d --force-recreate gateway
 echo "=== WAIT FOR gateway /zillion/health (public HTTPS) ==="
 code="$(wait_code https://members.911transedu.net/zillion/health 200)"
 echo "CHECK gateway zillion-health ${code} (want 200)"
+[ "$code" = "200" ]
+
+echo "=== WAIT FOR gateway /zillion2/health (public HTTPS) ==="
+code="$(wait_code https://members.911transedu.net/zillion2/health 200)"
+echo "CHECK gateway zillion2-health ${code} (want 200)"
 [ "$code" = "200" ]
 
 echo "=== REGRESSIONS ==="
@@ -143,5 +174,6 @@ echo "CHECK audited-app ${code} (want 200)"
 echo "=== MEMORY AFTER ==="
 free -m
 docker compose ps zillion
+docker compose ps zillion2
 docker compose ps minio
 echo "DEPLOY ZILLION DONE"

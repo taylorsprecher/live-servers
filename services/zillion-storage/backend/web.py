@@ -9,7 +9,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
 
-from aws_backend import s3_configured, s3_delete
+from aws_backend import s3_2_configured, s3_2_delete, s3_configured, s3_delete
 from backends import backend_health, replicate, verify
 from common import _lock, load_manifest, save_manifest, with_retries
 from config import BACKENDS, BASE, CHUNK, DATA, NAME_OK, PORT, STARTED
@@ -172,6 +172,12 @@ class Handler(BaseHTTPRequestHandler):
                 removed.append("aws-s3")
             except Exception as ex:  # noqa: BLE001 - reported in the response
                 delete_errors["aws-s3"] = str(ex)[:200]
+        if s3_2_configured():
+            try:
+                with_retries(lambda: s3_2_delete(name), base_wait=2, cap=10)
+                removed.append("aws-s3-2")
+            except Exception as ex:  # noqa: BLE001 - reported in the response
+                delete_errors["aws-s3-2"] = str(ex)[:200]
         if minio_configured():
             try:
                 with_retries(lambda: minio_delete(name), base_wait=2, cap=10)

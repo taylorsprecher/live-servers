@@ -7,8 +7,10 @@ import concurrent.futures
 import os
 import shutil
 
-from aws_backend import (AwsError, s3_configured, s3_delete,
-                         s3_download_hash, s3_health_entry, s3_put_file)
+from aws_backend import (AwsError, s3_2_configured, s3_2_download_hash,
+                         s3_2_health_entry, s3_2_put_file, s3_configured,
+                         s3_delete, s3_download_hash, s3_health_entry,
+                         s3_put_file)
 from common import sha256_of_file, with_retries
 from config import BACKENDS
 from minio_backend import (minio_configured, minio_delete,
@@ -29,6 +31,7 @@ def backend_health():
             entry.update({"ok": False, "error": str(ex)[:200]})
         out.append(entry)
     out.append(s3_health_entry())
+    out.append(s3_2_health_entry())
     out.append(minio_health_entry())
     out.append(ceph_health_entry())
     out.append(gcs_health_entry())
@@ -53,6 +56,9 @@ def replicate(tmp_path, name):
     if s3_configured():
         jobs.append(("aws-s3", lambda: with_retries(
             lambda: s3_put_file(tmp_path, name), base_wait=2, cap=10)))
+    if s3_2_configured():
+        jobs.append(("aws-s3-2", lambda: with_retries(
+            lambda: s3_2_put_file(tmp_path, name), base_wait=2, cap=10)))
     if minio_configured():
         jobs.append(("minio", lambda: with_retries(
             lambda: minio_put_file(tmp_path, name), base_wait=2, cap=10)))
@@ -105,6 +111,22 @@ def verify(name, expected_hash):
         except Exception as ex:  # noqa: BLE001 - reported, never swallowed
             out["aws-s3"] = {"ok": False, "result": "ERROR",
                              "error": str(ex)[:200]}
+    if s3_2_configured():
+        try:
+            actual = with_retries(lambda: s3_2_download_hash(name),
+                                  base_wait=2, cap=10)
+            out["aws-s3-2"] = {"ok": actual == expected_hash,
+                               "result": "PASSED" if actual == expected_hash else "FAILED",
+                               "sha256": actual}
+        except AwsError as ex:
+            if ex.status == 404:
+                out["aws-s3-2"] = {"ok": False, "result": "MISSING"}
+            else:
+                out["aws-s3-2"] = {"ok": False, "result": "ERROR",
+                                   "error": str(ex)[:200]}
+        except Exception as ex:  # noqa: BLE001 - reported, never swallowed
+            out["aws-s3-2"] = {"ok": False, "result": "ERROR",
+                               "error": str(ex)[:200]}
     if minio_configured():
         try:
             actual = with_retries(lambda: minio_download_hash(name),

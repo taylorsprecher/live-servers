@@ -16,8 +16,8 @@ from urllib.parse import parse_qsl, quote, urlencode, urlparse
 
 from common import sha256_of_file, with_retries
 from config import (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, CHUNK,
-                    EMPTY_SHA256, S3_BUCKET, S3_HOST, S3_KMS_KEY_ID,
-                    S3_REGION, S3_ROLE_ARN)
+                    EMPTY_SHA256, S3_2_BUCKET, S3_2_HOST, S3_BUCKET,
+                    S3_HOST, S3_KMS_KEY_ID, S3_REGION, S3_ROLE_ARN)
 
 # ======================================================================
 # AWS: SigV4 signing, STS AssumeRole, and the S3 backend (stdlib only)
@@ -216,9 +216,9 @@ def _s3_error(method, key, status, body_bytes):
                     status=status)
 
 
-def s3_put_file(path, name):
+def s3_put_file(path, name, host=S3_HOST):
     payload_hash = sha256_of_file(path)
-    url = f"https://{S3_HOST}/{quote(name, safe='/-_.~')}"
+    url = f"https://{host}/{quote(name, safe='/-_.~')}"
     size = os.path.getsize(path)
     conn = _s3_open("PUT", url, payload_hash, extra_headers={
         "X-Amz-Server-Side-Encryption": "aws:kms",
@@ -238,9 +238,9 @@ def s3_put_file(path, name):
     return {"ok": True}
 
 
-def s3_download_hash(name):
+def s3_download_hash(name, host=S3_HOST):
     """Download the object and return its SHA-256 (verify phase)."""
-    url = f"https://{S3_HOST}/{quote(name, safe='/-_.~')}"
+    url = f"https://{host}/{quote(name, safe='/-_.~')}"
     conn = _s3_open("GET", url, EMPTY_SHA256)
     resp = conn.getresponse()
     if resp.status != 200:
@@ -257,8 +257,8 @@ def s3_download_hash(name):
     return h.hexdigest()
 
 
-def s3_delete(name):
-    url = f"https://{S3_HOST}/{quote(name, safe='/-_.~')}"
+def s3_delete(name, host=S3_HOST):
+    url = f"https://{host}/{quote(name, safe='/-_.~')}"
     conn = _s3_open("DELETE", url, EMPTY_SHA256)
     resp = conn.getresponse()
     body = resp.read()
@@ -268,15 +268,15 @@ def s3_delete(name):
     return {"ok": True}
 
 
-def s3_list_stats():
+def s3_list_stats(host=S3_HOST, bucket=S3_BUCKET):
     """One ListObjectsV2 page (MaxKeys=1000): (object_count, bytes)."""
-    url = f"https://{S3_HOST}/?list-type=2&max-keys=1000"
+    url = f"https://{host}/?list-type=2&max-keys=1000"
     conn = _s3_open("GET", url, EMPTY_SHA256)
     resp = conn.getresponse()
     body = resp.read()
     conn.close()
     if resp.status != 200:
-        raise _s3_error("LIST", S3_BUCKET, resp.status, body)
+        raise _s3_error("LIST", bucket, resp.status, body)
     count = 0
     total = 0
     for el in ET.fromstring(body).iter():
@@ -288,25 +288,54 @@ def s3_list_stats():
     return count, total
 
 
-_s3_probe = {"at": 0.0, "entry": None}
+_s3_probes = {}
 
 
-def s3_health_entry():
-    entry = {"name": "aws-s3", "type": "s3", "bucket": S3_BUCKET,
+def s3_health_entry(name="aws-s3", bucket=S3_BUCKET, host=S3_HOST):
+    entry = {"name": name, "type": "s3", "bucket": bucket,
              "configured": s3_configured(), "ok": False}
     if not s3_configured():
         entry["note"] = ("Design backend from the document; activates when the "
                          "bucket and host credentials are provided.")
         return entry
     now = time.time()
-    if _s3_probe["entry"] is not None and now - _s3_probe["at"] < 30:
-        return dict(_s3_probe["entry"])
+    probe = _s3_probes.get(name)
+    if probe is not None and probe["entry"] is not None \
+            and now - probe["at"] < 30:
+        return dict(probe["entry"])
     try:
-        count, total = with_retries(s3_list_stats, base_wait=1, cap=2)
+        count, total = with_retries(
+            lambda: s3_list_stats(host=host, bucket=bucket),
+            base_wait=1, cap=2)
         entry.update({"ok": True, "objects": count, "bytes_stored": total})
     except Exception as ex:  # noqa: BLE001 - reported, never swallowed
         entry["error"] = str(ex)[:200]
-    _s3_probe["at"] = now
-    _s3_probe["entry"] = entry
+    _s3_probes[name] = {"at": now, "entry": entry}
     return dict(entry)
+
+
+# --- Second mirrored S3 backend (dual wire, 2026-12-17) ---------------
+# Bucket zillion-tb-aws-bucket-2, reached through the same AssumeRole
+# temporary credentials (one role covers both buckets), the same KMS
+# key and the same base credentials; only the host/bucket differ.
+
+def s3_2_configured():
+    return s3_configured()
+
+
+def s3_2_put_file(path, name):
+    return s3_put_file(path, name, host=S3_2_HOST)
+
+
+def s3_2_download_hash(name):
+    return s3_download_hash(name, host=S3_2_HOST)
+
+
+def s3_2_delete(name):
+    return s3_delete(name, host=S3_2_HOST)
+
+
+def s3_2_health_entry():
+    return s3_health_entry(name="aws-s3-2", bucket=S3_2_BUCKET,
+                           host=S3_2_HOST)
 

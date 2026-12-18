@@ -486,6 +486,7 @@ services:
       ZILLION_AWS_ACCESS_KEY_ID: ${ZILLION_AWS_ACCESS_KEY_ID:-}
       ZILLION_AWS_SECRET_ACCESS_KEY: ${ZILLION_AWS_SECRET_ACCESS_KEY:-}
       ZILLION_S3_BUCKET: ${ZILLION_S3_BUCKET:-zillion-tb-aws-bucket}
+      ZILLION_S3_2_BUCKET: ${ZILLION_S3_2_BUCKET:-zillion-tb-aws-bucket-2}
       ZILLION_S3_REGION: ${ZILLION_S3_REGION:-us-west-2}
       ZILLION_S3_ROLE_ARN: ${ZILLION_S3_ROLE_ARN:-arn:aws:iam::392349106458:role/zillion-control-plane-role}
       ZILLION_S3_KMS_KEY_ID: ${ZILLION_S3_KMS_KEY_ID:-19f314ab-afa4-4746-a2b5-39427104158c}
@@ -504,6 +505,37 @@ services:
       - zillion-data:/data
     ports:
       - "127.0.0.1:18126:8772"
+
+  # Zillion Storage, second instance (dual wire, 2026-12-17): the
+  # same service on its own base path, data volume and loopback port,
+  # replicating to the same backend set (including the second
+  # mirrored S3 bucket, aws-s3-2). Loopback 18130 — 18127 is already
+  # published by fastapi-app. Reachable publicly at /zillion2/ via
+  # the gateway.
+  zillion2:
+    build:
+      context: ./services/zillion-storage
+    container_name: live-zillion2
+    restart: unless-stopped
+    mem_limit: 128m
+    environment:
+      BASE_PATH: /zillion2
+      ZILLION_DATA: /data
+      ZILLION_AWS_ACCESS_KEY_ID: ${ZILLION_AWS_ACCESS_KEY_ID:-}
+      ZILLION_AWS_SECRET_ACCESS_KEY: ${ZILLION_AWS_SECRET_ACCESS_KEY:-}
+      ZILLION_S3_BUCKET: ${ZILLION_S3_BUCKET:-zillion-tb-aws-bucket}
+      ZILLION_S3_2_BUCKET: ${ZILLION_S3_2_BUCKET:-zillion-tb-aws-bucket-2}
+      ZILLION_S3_REGION: ${ZILLION_S3_REGION:-us-west-2}
+      ZILLION_S3_ROLE_ARN: ${ZILLION_S3_ROLE_ARN:-arn:aws:iam::392349106458:role/zillion-control-plane-role}
+      ZILLION_S3_KMS_KEY_ID: ${ZILLION_S3_KMS_KEY_ID:-19f314ab-afa4-4746-a2b5-39427104158c}
+      ZILLION_MINIO_ENDPOINT: ${ZILLION_MINIO_ENDPOINT:-http://minio:9000}
+      ZILLION_MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-}
+      ZILLION_MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-}
+      ZILLION_MINIO_BUCKET: ${ZILLION_MINIO_BUCKET:-zillion-objects}
+    volumes:
+      - zillion2-data:/data
+    ports:
+      - "127.0.0.1:18130:8772"
 
   # MinIO: fleet-internal S3-compatible object store backing the
   # Zillion Storage service's `minio` backend (installed 2026-11-18
@@ -727,6 +759,7 @@ volumes:
   payledger-data:
   payledger-vault:
   zillion-data:
+  zillion2-data:
   minio-data:
   portcharge-data:
   guards-data:

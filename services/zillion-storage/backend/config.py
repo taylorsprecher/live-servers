@@ -32,6 +32,11 @@ S3_KMS_KEY_ID = os.environ.get(
 AWS_ACCESS_KEY_ID = os.environ.get("ZILLION_AWS_ACCESS_KEY_ID", "").strip()
 AWS_SECRET_ACCESS_KEY = os.environ.get("ZILLION_AWS_SECRET_ACCESS_KEY", "").strip()
 S3_HOST = f"{S3_BUCKET}.s3.{S3_REGION}.amazonaws.com"
+# --- Second mirrored S3 backend (dual wire, 2026-12-17): same ------
+# --- region, role, KMS key and base credentials as bucket 1 ---------
+S3_2_BUCKET = os.environ.get("ZILLION_S3_2_BUCKET", "zillion-tb-aws-bucket-2").strip() \
+    or "zillion-tb-aws-bucket-2"
+S3_2_HOST = f"{S3_2_BUCKET}.s3.{S3_REGION}.amazonaws.com"
 EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
 CHUNK = 1024 * 1024
 NAME_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._\- ]{0,199}$")

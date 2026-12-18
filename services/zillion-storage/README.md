@@ -167,6 +167,36 @@ do not exist yet.
 "1 Zillion TB" is the design's name — real capacity is always
 reported as measured.
 
+## Dual wire (2026-12-17)
+
+Taylor's dual-wire direction applied to Zillion Storage, in two
+parts:
+
+- **Second mirrored S3 backend `aws-s3-2`** — bucket
+  **zillion-tb-aws-bucket-2** (same AWS management account and
+  region, us-west-2). Every object replicates to it alongside
+  bucket 1 and it joins the verification and DELETE fan-out the
+  same way. It rides the existing wiring unchanged: the same
+  `zillion-control-plane-role` AssumeRole temporary credentials
+  (one role covers both buckets), the same SSE-KMS key, and the
+  same base credentials — only the bucket/host differ. Bucket name
+  override: `ZILLION_S3_2_BUCKET` (default
+  `zillion-tb-aws-bucket-2`). `/zillion/health` reports it as
+  `aws-s3-2` beside `aws-s3`, with its own ListObjectsV2 probe.
+- **Second service instance `zillion2`** — compose service
+  `zillion2` (container `live-zillion2`, mem 128m) running the same
+  image with `BASE_PATH=/zillion2`, its own volume
+  (`zillion2-data:/data`) and loopback port
+  `127.0.0.1:18130:8772` (18127 is fastapi-app's), reachable
+  publicly through the gateway location `/zillion2/` in
+  `gateway/locations-common.conf`. It is configured with the same
+  backend set as `zillion` — both S3 buckets and MinIO — so either
+  instance can serve and verify the same objects.
+  `ops/deploy-zillion.sh` brings it up with `zillion` and runs the
+  same health + storage smoke round trip against it
+  (`CHECK zillion2-health`, `CHECK zillion2-storage-smoke`), plus
+  `CHECK zillion-s3-2-smoke` when the S3 backends are configured.
+
 ## Fleet wiring
 
 - Compose service `zillion` (container `live-zillion`, mem 128m,
