@@ -296,7 +296,8 @@ def main():
         status, page = text(anon, "GET", "/buy/ccce")
         check("deposit form: buy page shows the deposit section",
               status == 200
-              and "Or pay with Bitcoin — deposit address" in page)
+              and "Or pay with Bitcoin — in Cash App" in page
+              and "account email in the payment note" in page)
         check("deposit form: the address stands alone on its own line",
               f"<p><code>{addr}</code></p>" in page)
         check("deposit form: USD price and live BTC quote both show",

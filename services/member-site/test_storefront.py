@@ -200,7 +200,7 @@ def main():
           "Or pay with Bitcoin — inside Cash App" in packet_page
           and "$taylorsprecher2026" in packet_page)
     check("buy page shows no deposit-address section while unset",
-          "Or pay with Bitcoin — deposit address" not in packet_page)
+          "Or pay with Bitcoin — in Cash App" not in packet_page)
 
     # -- accounts ---------------------------------------------------
     owner, buyer = client(), client()

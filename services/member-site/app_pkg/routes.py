@@ -2104,25 +2104,25 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                 if btc_amount is not None:
                     amount_text = f"{btc_amount} BTC"
                     detail = (
-                        f"Bitcoin deposit {BITCOIN_DEPOSIT_ADDRESS}"
+                        f"Cash App {BITCOIN_DEPOSIT_ADDRESS}"
                         f" · {BTC_RATE_SOURCE}")
                     send_text = (
-                        f"Send {btc_amount} BTC to the Bitcoin "
-                        f"deposit address "
-                        f"{BITCOIN_DEPOSIT_ADDRESS}")
+                        f"Send {btc_amount} BTC in Cash App to "
+                        f"{BITCOIN_DEPOSIT_ADDRESS} with your "
+                        f"account email in the payment note")
                 else:
                     amount_text = (
                         f"${usd_cents / 100:,.2f} in Bitcoin — BTC "
                         "amount quoted at deposit time")
                     detail = (
-                        f"Bitcoin deposit {BITCOIN_DEPOSIT_ADDRESS}"
+                        f"Cash App {BITCOIN_DEPOSIT_ADDRESS}"
                         " · BTC amount quoted at deposit time")
                     send_text = (
                         f"Send the Bitcoin value of "
                         f"${usd_cents / 100:,.2f} — the BTC amount "
-                        f"is quoted at deposit time — to the "
-                        f"Bitcoin deposit address "
-                        f"{BITCOIN_DEPOSIT_ADDRESS}")
+                        f"is quoted at deposit time — in Cash App "
+                        f"to {BITCOIN_DEPOSIT_ADDRESS} with your "
+                        f"account email in the payment note")
                 place_manual_order(
                     member["id"], order_key, "bitcoin", usd_cents,
                     amount_text, detail)

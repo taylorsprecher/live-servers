@@ -2163,11 +2163,15 @@ Package page</a> for the summary of what the package holds.</p>
 
 def _btc_deposit_section(member, course, amount, btc_amount,
                          addon_offer, ph, pending_keys):
-    """The Bitcoin section in its deposit-address form — rendered
-    only while BITCOIN_DEPOSIT_ADDRESS is set (Taylor, 2026-12-12:
-    "Deploy fix to convert and deposit"). The buyer sends Bitcoin
-    on-chain to the deposit address; the address stands alone on
-    its own line so a long-press copies just the address. The USD
+    """The Bitcoin section in its Cash App form — rendered only
+    while BITCOIN_DEPOSIT_ADDRESS is set (Taylor, 2026-12-12:
+    "Deploy fix to convert and deposit"; wording fix approved
+    2026-12-18). The deposit value IS Taylor's Cash App cashtag —
+    it works only inside Cash App, so the section says so, and it
+    tells the buyer to put their account email in the payment
+    note: that email plus the exact BTC amount is what the
+    Bitcoin auto-confirm matches on. The cashtag stands alone on
+    its own line so a long-press copies just the cashtag. The USD
     price always shows; the BTC amount is the live CoinGecko quote
     from btc_quote, and when the rate is unreachable the section
     says the amount is quoted at deposit time rather than showing
@@ -2178,17 +2182,19 @@ def _btc_deposit_section(member, course, amount, btc_amount,
     addr_line = f"<p><code>{esc(BITCOIN_DEPOSIT_ADDRESS)}</code></p>"
     if btc_amount is not None:
         send_step = (
-            f"<li>Send exactly <strong>{btc_amount} BTC</strong> "
-            f"(the Bitcoin amount for {amount} at the current rate) "
-            f"to this Bitcoin deposit address:{addr_line}</li>"
+            f"<li>In Cash App, send exactly <strong>{btc_amount} "
+            f"BTC</strong> (the Bitcoin amount for {amount} at the "
+            f"current rate) to this cashtag, with your account "
+            f"email in the payment note:{addr_line}</li>"
         )
         button_amt = f"{btc_amount} BTC"
     else:
         send_step = (
             f"<li>The price is <strong>{amount}</strong>. The BTC "
-            "amount is quoted at deposit time — send the Bitcoin "
-            "value of the price to this Bitcoin deposit "
-            f"address:{addr_line}</li>"
+            "amount is quoted at deposit time — in Cash App, send "
+            "the Bitcoin value of the price to this cashtag, with "
+            "your account email in the payment note:"
+            f"{addr_line}</li>"
         )
         button_amt = amount
     if member is not None:
@@ -2204,11 +2210,12 @@ def _btc_deposit_section(member, course, amount, btc_amount,
             action = (
                 f'<p>Your Bitcoin order #{o["id"]} is recorded and '
                 f"awaiting payment: send "
-                f"<strong>{esc(o['amount_text'])}</strong> to the "
-                "Bitcoin deposit address:</p>"
+                f"<strong>{esc(o['amount_text'])}</strong> in Cash "
+                "App to this cashtag, with your account email in "
+                "the payment note:</p>"
                 f"{addr_line}"
-                "<p class=\"small\">Access opens when the payment "
-                "is confirmed.</p>"
+                "<p class=\"small\">Access opens automatically "
+                "when the payment is confirmed.</p>"
             )
         else:
             addon_box = (
@@ -2242,14 +2249,14 @@ def _btc_deposit_section(member, course, amount, btc_amount,
             "be matched to your account.</p>"
         )
     return f"""
-<div class="card"><h2>Or pay with Bitcoin — deposit address</h2>
+<div class="card"><h2>Or pay with Bitcoin — in Cash App</h2>
 <ol>
 {send_step}
 <li>Record your order on this page first, then send the payment
-— the recorded amount is how your payment is matched to your
-account.</li>
-<li>Your access opens when the payment is confirmed. Your
-download then appears on your Member Desk.</li>
+— the recorded amount plus the email in your payment note is
+how your payment is matched to your account.</li>
+<li>Your access opens automatically when the payment is
+confirmed. Your download then appears on your Member Desk.</li>
 </ol>
 {action}
 </div>"""
