@@ -2254,7 +2254,7 @@ download then appears on your Member Desk.</li>
 </div>"""
 
 
-def buy_page(course, member=None, message="", ok=False):
+def _buy_page_body(course, member=None, message="", ok=False):
     """Stable public purchase page for one product: /members/buy/<key>.
 
     Section order (Taylor, 2026-12-01: "All pages have to be
@@ -2748,7 +2748,44 @@ card payment is live.</li>
 <p><a class="btn secondary" href="{BASE}/preview">Preview the courses</a>
 <a class="btn secondary" href="{BASE}/desk">Member Desk</a></p>
 """
+    return body
+
+
+def buy_page(course, member=None, message="", ok=False):
+    """One product's buy page — kept as a wrapper; the store's
+    buy surface is now the single all-products page below."""
+    if course.get("addon_only"):
+        return _addon_pointer_page(course, member, message, ok)
+    body = _buy_page_body(course, member, message, ok)
     return PAGE.format(base=BASE, title=f"Buy — {course['short']}", body=body)
+
+
+def all_buy_page(member=None):
+    """THE one buy page (Taylor, 2026-12-18): every product for
+    sale, bought on this single page — one section per product,
+    each with its full payment options (card, ACH, Cash App,
+    Bitcoin, Lightning, and the Phonolium add-on on the EMS
+    Package section). The old /buy/<key> URLs redirect here."""
+    sections = []
+    for c in STOREFRONT_COURSES:
+        body = _buy_page_body(c, member)
+        sections.append(f'<section id="{c["key"]}">{body}</section>')
+    links = "".join(
+        f'<li><a href="#{c["key"]}">{esc(c["name"])}</a> — '
+        f'{esc(price_line(c))}</li>'
+        for c in STOREFRONT_COURSES
+    )
+    body = f"""
+<h1>Buy — All Products, One Page</h1>
+<p class="small">Taylor's Transgender Patient Awareness, LLC · sold only on this site</p>
+<div class="card"><h2>Everything for sale is on this page</h2>
+<ul>{links}</ul>
+<p>Card payment is live on every section below and is the standing
+way to pay. The Phonolium Package is the $5 add-on inside the
+EMS Package section.</p></div>
+{"".join(sections)}
+"""
+    return PAGE.format(base=BASE, title="Buy — All Products", body=body)
 
 
 def upload_page(member, message="", ok=False):

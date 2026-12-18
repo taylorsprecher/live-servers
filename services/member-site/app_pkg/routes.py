@@ -78,6 +78,7 @@ from .pstn import (
 )
 from .pages import (
     PAGE,
+    all_buy_page,
     buy_page,
     approvals_page,
     desk_page,
@@ -1362,6 +1363,9 @@ class Handler(BaseHTTPRequestHandler):
                     "That reset link is invalid or has expired. "
                     "Ask for a fresh one — nothing was changed."))
             return self.send_html(owner_reset_page(token))
+        if path in (BASE + "/buy", BASE + "/buy/"):
+            member, _ = self.current_member()
+            return self.send_html(all_buy_page(member))
         if path.startswith(BASE + "/buy/"):
             course = COURSE_BY_KEY.get(path[len(BASE + "/buy/"):])
             if course is None:
@@ -1376,6 +1380,14 @@ class Handler(BaseHTTPRequestHandler):
                     "", status=301,
                     extra_headers=[("Location", PROTOTYPES_MICROSITE_URL)])
             member, _ = self.current_member()
+            if not course.get("addon_only"):
+                # Reduced to ONE buy page (Taylor, 2026-12-18):
+                # every storefront product's buy page moved to
+                # its section on /members/buy.
+                return self.send_html(
+                    "", status=301,
+                    extra_headers=[("Location",
+                                    f"{BASE}/buy#{course['key']}")])
             return self.send_html(buy_page(course, member))
         if path == BASE + "/":
             member, _ = self.current_member()

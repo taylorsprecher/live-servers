@@ -153,6 +153,21 @@ def main():
     check("GET /buy/packet still renders its buy page",
           status == 200 and "EMS Training Packet" in packet_page)
 
+    # -- the ONE buy page (Taylor, 2026-12-18) -------------------
+    try:
+        noredir.open(BASE + "/buy/ccce", timeout=10)
+        redir = (None, "")
+    except Exception as e:
+        redir = (getattr(e, "code", None), e.headers.get("Location", "") if hasattr(e, "headers") else "")
+    check("GET /buy/ccce is a 301 to the one buy page",
+          redir[0] == 301 and redir[1].endswith("/buy#ccce"))
+    status, one = text(anon, "GET", "/buy")
+    check("GET /buy is the one buy page with every product",
+          status == 200 and "Buy — All Products, One Page" in one
+          and 'id="ccce"' in one and 'id="emspr"' in one
+          and 'id="packet"' in one and 'id="emspackage"' in one
+          and "Card payment is live" in one)
+
     # -- the GoDaddy Pay Link rail is gone from the buy pages ----
     # (Taylor, 2026-12-11: "Delete the GoDaddy Pay Link rail from
     # the buy pages" — the site runs on its built-in options.)
