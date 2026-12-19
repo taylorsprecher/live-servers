@@ -4,6 +4,19 @@ name: Confirm one manual order (owner confirm)
 # (Dec 9, 2026: "Script I run per order when you say confirm").
 # Runs the Member Desk "Confirm receipt - unlock" action for exactly
 # the given order id via ops/confirm-order.sh on the host.
+#
+# Standing authorization note (Dec 18, 2026): the hourly
+# member-payment-grant-watch dispatches this workflow WITHOUT a
+# per-order chat say-so for EXACT-MATCH receipts only, under Taylor's
+# standing directions recorded in that watch's body — the Nov 12,
+# 2026 grant approval (Cash App dollar rail, amount + buyer email in
+# note), the Dec 10, 2026 Lightning confirm-on-receipt direction
+# (amount + email OR phone), and the Dec 18, 2026 Bitcoin
+# confirm-on-receipt direction (exact BTC amount from the order's
+# amount_text + email OR phone). Amount-only or identifier-mismatch
+# receipts are never confirmed by the watch; they are reported to
+# Taylor and left pending. This path runs inside live-members via
+# docker exec against /data/members.db — no web sign-in.
 
 on:
   workflow_dispatch:

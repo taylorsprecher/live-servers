@@ -1,0 +1,54 @@
+name: Payment state export (no sign-in)
+
+# Manually dispatched export (Taylor, Dec 18 2026: "Rework the
+# payment watch so it runs without signing in"). Runs
+# ops/payment-state-export.sh on the host, which runs
+# ops/payment_state_export.py inside the live-members container: a
+# read-only sqlite read of /data/members.db printing one JSON
+# document — all pending manual orders plus the newest confirmed
+# orders with their granted access keys. NO web sign-in, no
+# password, no session is involved at any point (the watch's old
+# browser sign-in minted a competing Auth0 code every run).
+# The JSON is printed to this run's log AND uploaded as the
+# "payment-state" artifact, so the hourly watch reads it with gh:
+#   gh run download <run-id> -n payment-state
+# or from the run log between the PAYMENT_STATE_JSON markers.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  payment-state:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Copy export scripts to host
+        run: |
+          scp -i ~/.ssh/id_deploy ops/payment-state-export.sh ops/payment_state_export.py \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/"
+
+      - name: Export payment state from host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/payment-state-export.sh' > payment-state.json
+          python3 -m json.tool payment-state.json > /dev/null
+          echo "PAYMENT_STATE_JSON_BEGIN"
+          cat payment-state.json
+          echo "PAYMENT_STATE_JSON_END"
+
+      - name: Upload payment state artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: payment-state
+          path: payment-state.json
+          retention-days: 7
