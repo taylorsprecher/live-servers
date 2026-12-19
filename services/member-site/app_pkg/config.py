@@ -61,6 +61,33 @@ SSO_SAML_ACS_URL = os.environ.get(
 # is wired.
 SSO_EXTRA_RETURN_URL = os.environ.get("SSO_EXTRA_RETURN_URL", "")
 
+# Auth0 MFA for member sign-ins (Taylor, 2026-12-18: "Use Auth0 as
+# MFA for the website" — scope: ALL member sign-ins). The site's own
+# password stays factor 1; after a successful password sign-in the
+# member is redirected to Auth0 (OIDC authorization-code flow) using
+# Auth0's Passwordless Email connection as factor 2 — Auth0 emails a
+# code/link to the member's own inbox — and only a verified Auth0
+# ID token on the callback creates the member session. See
+# app_pkg/auth0_mfa.py for the flow. Same exists-only-while-
+# configured discipline as the gates above: all three values must
+# be present in the host .env (docker-compose passes them through);
+# with any of them unset/empty, auth0_enabled() is False and sign-in
+# behaves exactly as it did before this existed. The client secret
+# is a secret — read here, used only in auth0_mfa.py's token
+# exchange, never rendered or logged. (Empty-string env counts as
+# unset — the Dec 16 SSO lesson: compose passes ${VAR:-}, so an
+# unset host value arrives as "" and must fall back via `or`.)
+AUTH0_DOMAIN = (os.environ.get("AUTH0_DOMAIN") or "").strip()
+AUTH0_CLIENT_ID = (os.environ.get("AUTH0_CLIENT_ID") or "").strip()
+AUTH0_CLIENT_SECRET = (os.environ.get("AUTH0_CLIENT_SECRET") or "").strip()
+AUTH0_CALLBACK_URL = os.environ.get(
+    "AUTH0_CALLBACK_URL", PUBLIC_BASE_URL + BASE + "/auth0/callback"
+)
+
+
+def auth0_enabled():
+    return bool(AUTH0_DOMAIN and AUTH0_CLIENT_ID and AUTH0_CLIENT_SECRET)
+
 
 SESSION_DAYS = 30
 

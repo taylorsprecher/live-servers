@@ -173,6 +173,15 @@ services:
       # URL as its default, so this only overrides it if the host
       # .env ever sets it.
       SSO_SAML_METADATA_URL: ${SSO_SAML_METADATA_URL:-}
+      # Auth0 MFA for member sign-ins (Taylor, 2026-12-18): the
+      # site's password stays factor 1 and Auth0's Passwordless
+      # Email code is factor 2 for ALL member sign-ins, but only
+      # while all three host .env values are present — with any of
+      # them unset, sign-in behaves exactly as before. The client
+      # secret is a secret: host .env only, never committed.
+      AUTH0_DOMAIN: ${AUTH0_DOMAIN:-}
+      AUTH0_CLIENT_ID: ${AUTH0_CLIENT_ID:-}
+      AUTH0_CLIENT_SECRET: ${AUTH0_CLIENT_SECRET:-}
       # Sales tracker CSV (owner desk): card/ACH rows live only in
       # the payment ledger, so the export pulls them from the
       # ledger's admin-gated sales feed over the fleet network,

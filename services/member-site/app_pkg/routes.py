@@ -32,6 +32,7 @@ from .catalog import (
 )
 from .config import (
     AWS_IAM_LOGIN_URL,
+    auth0_enabled,
     BASE,
     BITCOIN_DEPOSIT_ADDRESS,
     CASHAPP_CASHTAG,
@@ -49,7 +50,7 @@ from .config import (
     SESSION_DAYS,
     STREAM_READ_TOKEN,
 )
-from . import sso
+from . import auth0_mfa, sso
 from .bug_guard import BugGuard
 from .ems import (
     PROTOCOLS as EMS_PROTOCOLS,
@@ -202,6 +203,31 @@ def _guard():
     return _GUARD
 
 
+# Auth0 MFA pending sign-ins (app_pkg/auth0_mfa.py): after a member
+# passes the password step with Auth0 MFA switched on, the pending
+# member id is stashed here keyed by the Auth0 flow state
+# (single-use, 10 minutes) and NO session exists until the Auth0
+# callback verifies. Entries are popped on first use, exactly like
+# the flow states in sso.py / auth0_mfa.py.
+_AUTH0_PENDING_TTL = 600
+_auth0_pending = {}
+
+
+def _auth0_stash(state, member_id):
+    now = int(time.time())
+    for old in [s for s, v in _auth0_pending.items()
+                if now - v["at"] > _AUTH0_PENDING_TTL]:
+        del _auth0_pending[old]
+    _auth0_pending[state] = {"member_id": member_id, "at": now}
+
+
+def _auth0_take(state):
+    entry = _auth0_pending.pop(state or "", None)
+    if entry is None or int(time.time()) - entry["at"] > _AUTH0_PENDING_TTL:
+        return None
+    return entry["member_id"]
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -342,6 +368,59 @@ class Handler(BaseHTTPRequestHandler):
             extra_headers=[self.session_cookie(token)],
         )
 
+    # -- Auth0 MFA (second factor for password sign-ins) -------------
+    def _auth0_begin(self, member):
+        """Password passed with Auth0 MFA on: stash the pending
+        member and 303 to Auth0 instead of creating a session. The
+        session is minted only by _auth0_callback."""
+        state, url = auth0_mfa.begin(member["email"])
+        _auth0_stash(state, member["id"])
+        return self.redirect(url)
+
+    def _auth0_callback(self, parsed):
+        if not auth0_enabled():
+            return self.send_html("<h1>Not found</h1>", status=404)
+        qs = parse_qs(parsed.query)
+        state = qs.get("state", [""])[0]
+        member_id = _auth0_take(state)
+        if member_id is None:
+            return self.send_html(
+                "<h1>Sign-in failed</h1>"
+                "<p>That sign-in link has expired — please sign in "
+                "again.</p>",
+                status=400,
+            )
+        if qs.get("error"):
+            return self.send_html(
+                "<h1>Sign-in failed</h1>"
+                "<p>The email-code step was not completed — please "
+                "sign in again.</p>",
+                status=400,
+            )
+        try:
+            email = auth0_mfa.finish(qs.get("code", [""])[0], state)
+        except Exception:
+            return self.send_html(
+                "<h1>Sign-in failed</h1><p>Please try again.</p>",
+                status=400,
+            )
+        with _lock:
+            member = _db.execute(
+                "SELECT * FROM members WHERE id = ?", (member_id,)
+            ).fetchone()
+        if member is None or email.strip().lower() != member["email"].strip().lower():
+            return self.send_html(
+                "<h1>Sign-in failed</h1>"
+                "<p>That email does not match the account that "
+                "signed in — please sign in again.</p>",
+                status=403,
+            )
+        token = create_session(member["id"])
+        return self.redirect(
+            BASE + "/desk",
+            extra_headers=[self.session_cookie(token)],
+        )
+
     # -- routes ----------------------------------------------------------
     def do_GET(self):
         if self._bug_blocked():
@@ -364,6 +443,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.wfile.write(data)
         if path == BASE + "/sso/login":
             return self._sso_login(parsed)
+        if path == BASE + "/auth0/callback":
+            return self._auth0_callback(parsed)
         if path == BASE + "/assets/fleet.css":
             css_path = os.path.join(
                 os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -2045,6 +2126,15 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                 return self.send_html(
                     home_page("That email is already registered — please sign in instead.")
                 )
+            if auth0_enabled():
+                # New account, password accepted: Auth0 email code
+                # is the second factor before the first session.
+                with _lock:
+                    new_member = _db.execute(
+                        "SELECT * FROM members WHERE id = ?",
+                        (member_id,),
+                    ).fetchone()
+                return self._auth0_begin(new_member)
             token = create_session(member_id)
             return self.redirect(BASE + "/desk", extra_headers=[self.session_cookie(token)])
         if path == BASE + "/signin":
@@ -2056,6 +2146,10 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                 ).fetchone()
             if row is None or not verify_password(password, row["pw_salt"], row["pw_hash"]):
                 return self.send_html(home_page("Sign-in failed: wrong email or password."))
+            if auth0_enabled():
+                # Password passed: no session yet — Auth0's email
+                # code is the second factor (see _auth0_callback).
+                return self._auth0_begin(row)
             token = create_session(row["id"])
             return self.redirect(BASE + "/desk", extra_headers=[self.session_cookie(token)])
         if path == BASE + "/signout":
