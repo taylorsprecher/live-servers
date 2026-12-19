@@ -25,6 +25,16 @@ name: Deploy members service only
 # Bitcoin deposit section (app_pkg/pages.py renders it only
 # while the value is set). Default empty; a plain deploy never
 # touches the value.
+#
+# Auth0 MFA config (Taylor, 2026-12-18, go-live): EVERY
+# deploy-members run upserts AUTH0_DOMAIN, AUTH0_CLIENT_ID and
+# AUTH0_CLIENT_SECRET from the repo secrets of the same names
+# into the host .env (ops/set-auth0-config.sh), arming the
+# member site's Auth0 second factor at password sign-in
+# (app_pkg/auth0_mfa.py; auth0_enabled() needs all three set).
+# Not behind an input — go-live is decided, and the upsert makes
+# the values persist across future deploys. An empty secret is
+# skipped, never written over an existing value.
 
 on:
   workflow_dispatch:
@@ -55,18 +65,20 @@ jobs:
         with:
           python-version: "3.x"
 
-      # Test gate (Taylor, 2026-12-12: "Automate"): run all eight
+      # Test gate (Taylor, 2026-12-12: "Automate"): run all nine
       # member-site suites BEFORE anything touches the host. The
       # suites are stdlib-only and exit non-zero on any failure;
       # set -e makes a red suite fail the workflow, which blocks
       # the rsync/build/deploy steps below. test_vault.py is
       # deliberately NOT in the gate (needs the cryptography
       # package, unavailable in this environment — pre-existing).
+      # test_auth0 joined the gate at the Auth0 go-live
+      # (2026-12-18).
       - name: Run member-site test suites (gate — failure blocks deploy)
         working-directory: services/member-site
         run: |
           set -e
-          for t in test_phone test_storefront test_addon test_approvals test_bug_guard test_owner_reset test_teachbacks test_sso; do
+          for t in test_phone test_storefront test_addon test_approvals test_bug_guard test_owner_reset test_teachbacks test_sso test_auth0; do
             echo "=== $t ==="
             python3 "$t.py"
           done
@@ -129,6 +141,32 @@ jobs:
         run: |
           printf 'BITCOIN_DEPOSIT_ADDRESS=%s\n' "$BITCOIN_DEPOSIT_ADDRESS_INPUT" | ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
               'bash /home/deploy/live-servers/ops/set-bitcoin-deposit-address.sh'
+
+      # Auth0 MFA config: runs on EVERY deploy-members run (the
+      # go-live was decided 2026-12-18). Upserts AUTH0_DOMAIN,
+      # AUTH0_CLIENT_ID and AUTH0_CLIENT_SECRET from the repo
+      # secrets into the host .env before the build. The values
+      # travel via environment variables, never interpolated
+      # into the shell script text, and only non-empty values are
+      # sent — an empty secret never overwrites an existing
+      # value on the host. See ops/set-auth0-config.sh.
+      - name: Upsert Auth0 MFA config into host .env
+        env:
+          AUTH0_DOMAIN_VALUE: ${{ secrets.AUTH0_DOMAIN }}
+          AUTH0_CLIENT_ID_VALUE: ${{ secrets.AUTH0_CLIENT_ID }}
+          AUTH0_CLIENT_SECRET_VALUE: ${{ secrets.AUTH0_CLIENT_SECRET }}
+        run: |
+          {
+            [ -n "$AUTH0_DOMAIN_VALUE" ] && printf 'AUTH0_DOMAIN=%s\n' "$AUTH0_DOMAIN_VALUE" || true
+            [ -n "$AUTH0_CLIENT_ID_VALUE" ] && printf 'AUTH0_CLIENT_ID=%s\n' "$AUTH0_CLIENT_ID_VALUE" || true
+            [ -n "$AUTH0_CLIENT_SECRET_VALUE" ] && printf 'AUTH0_CLIENT_SECRET=%s\n' "$AUTH0_CLIENT_SECRET_VALUE" || true
+          } > /tmp/auth0-payload.txt
+          if [ ! -s /tmp/auth0-payload.txt ]; then
+            echo "No Auth0 secrets are set in this repo; host .env left untouched."
+            exit 0
+          fi
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+              'bash /home/deploy/live-servers/ops/set-auth0-config.sh' < /tmp/auth0-payload.txt
 
       - name: Build + up members only on host
         run: |
