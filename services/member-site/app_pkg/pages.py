@@ -69,6 +69,9 @@ PAGE = """<!DOCTYPE html>
 <link rel="stylesheet" href="{base}/assets/fleet.css">
 <style>
  .card {{ background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; margin: 14px 0; }}
+ .btc-card {{ background: var(--warn-soft); border: 2px solid var(--warn); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; margin: 14px 0; }}
+ .btc-card h2 {{ font-size: 1.45rem; }}
+ .btc-cashtag {{ font-size: 1.3rem; font-weight: 700; margin: 10px 0; }}
  label {{ display: block; margin: 10px 0 4px; font-weight: 600; font-size: .95rem; }}
  input, select {{ width: 100%; box-sizing: border-box; min-height: 44px; padding: 9px 12px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; }}
  button, .btn {{ display: inline-flex; align-items: center; justify-content: center; margin-top: 14px; min-height: 44px; padding: 10px 18px; border: 1px solid var(--accent); border-radius: var(--radius-sm); background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }}
@@ -2249,7 +2252,7 @@ def _btc_deposit_section(member, course, amount, btc_amount,
             "be matched to your account.</p>"
         )
     return f"""
-<div class="card"><h2>Or pay with Bitcoin — in Cash App</h2>
+<div class="card btc-card"><h2>Or pay with Bitcoin — in Cash App</h2>
 <ol>
 {send_step}
 <li>Record your order on this page first, then send the payment
@@ -2492,8 +2495,8 @@ Package page</a> for the summary.</p>"""
                 _ph, _pending_keys)
         elif btc_amount is None:
             btc_section = (
-                '<div class="card"><h2>Or pay with Bitcoin — inside '
-                "Cash App</h2>"
+                '<div class="card btc-card"><h2>Or pay with Bitcoin '
+                '— inside Cash App</h2>'
                 '<p class="small">The Bitcoin rate is unavailable right '
                 "now — please check back shortly. Cash App cash above "
                 "works as usual.</p></div>"
@@ -2547,7 +2550,7 @@ Package page</a> for the summary.</p>"""
                     "on it is what you put in the Cash App note.</p>"
                 )
             btc_section = f"""
-<div class="card"><h2>Or pay with Bitcoin — inside Cash App</h2>
+<div class="card btc-card"><h2>Or pay with Bitcoin — inside Cash App</h2>
 <ol>
 <li>In Cash App, send exactly <strong>{btc_amount} BTC</strong>
 (the Bitcoin amount for {amount} at the current rate) to
@@ -2580,8 +2583,8 @@ your Member Desk.</li>
         ln_amount = btc_amount
         if ln_amount is None:
             lightning_section = (
-                '<div class="card"><h2>Or pay with Bitcoin — '
-                "Lightning</h2>"
+                '<div class="card btc-card"><h2>Or pay with Bitcoin '
+                '— Lightning</h2>'
                 '<p class="small">From Cash App or any Lightning '
                 f"wallet, send the Bitcoin amount for {amount} over "
                 "the Lightning Network to the Lightning address "
@@ -2593,7 +2596,7 @@ your Member Desk.</li>
             )
         else:
             lightning_section = f"""
-<div class="card"><h2>Or pay with Bitcoin — Lightning</h2>
+<div class="card btc-card"><h2>Or pay with Bitcoin — Lightning</h2>
 <ol>
 <li>From Cash App or any Lightning wallet, send exactly
 <strong>{ln_amount} BTC</strong> (the Bitcoin amount for {amount}
@@ -2789,6 +2792,27 @@ def all_buy_page(member=None):
         "and all of them are granted to your account.</p>"
         if promo_all_access_active() else ""
     )
+    # Bitcoin banner at the top of the one buy page (Taylor,
+    # 2026-12-19: "Make Bitcoin more prominent on the buy page"):
+    # the Bitcoin rail gets its own highlighted box above the
+    # first product section — the cashtag copy-ready on its own
+    # line and the account-email-in-the-note instruction, in the
+    # same approved wording the sections use. Presentation only:
+    # no price, rail, or access logic changes, and each section's
+    # Bitcoin block below carries the same highlighted styling.
+    banner = f"""
+<div class="card btc-card"><h2>Pay with Bitcoin — in Cash App</h2>
+<p>You can pay for any product on this page with <strong>Bitcoin
+inside Cash App</strong>: each product's section below shows the
+exact Bitcoin amount to send to this cashtag, with
+<strong>your account email</strong> in the payment note — that is
+how your payment is matched to your account.</p>
+<p class="btc-cashtag"><code>{esc(CASHAPP_CASHTAG)}</code></p>
+<p class="small">Bitcoin is a manual rail, like Cash App: your
+access opens when the payment is confirmed. For instant access,
+pay by card in the product's section — card payment is live.</p>
+</div>
+"""
     body = f"""
 <h1>Buy — All Products, One Page</h1>
 <p class="small">Taylor's Transgender Patient Awareness, LLC · sold only on this site</p>
@@ -2798,6 +2822,7 @@ def all_buy_page(member=None):
 way to pay. The Phonolium Package is the $5 add-on inside the
 EMS Package section.</p>
 {promo}</div>
+{banner}
 {"".join(sections)}
 """
     return PAGE.format(base=BASE, title="Buy — All Products", body=body)
