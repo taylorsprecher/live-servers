@@ -125,6 +125,7 @@ from .pages import (
     funds_page,
     awsfeed_page,
     militaryrecords_page,
+    spiritconfirmed_page,
     screenshots_page,
     screenshot_item_page,
     teachbacks_page,
@@ -818,6 +819,40 @@ class Handler(BaseHTTPRequestHandler):
                     os.path.join(
                         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                         _sf601_files[_sf601_name],
+                    ),
+                    "image/jpeg",
+                )
+        if path in (BASE + "/spirit-confirmed", BASE + "/spirit-confirmed/"):
+            # Spirit Confirmed (2026-12-19, Taylor: "Add to
+            # member site as Spirit Confirmed with pages
+            # photographed to make that alignment. Add all
+            # dimensions and parallels"): the photographed
+            # journal pages Taylor sent today, in reading
+            # alignment, with his scope line on the page.
+            # Signed-in members only, like /military-records;
+            # trailing-slash form serves the same page.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(spiritconfirmed_page())
+        # Spirit Confirmed page images (2026-12-19): the
+        # fourteen photographs on the page. Sign-in only,
+        # exactly like the page itself — anonymous requests
+        # get the sign-in redirect, never the image bytes.
+        _spirit_files = {
+            "page-%02d.jpg" % n: "spirit-confirmed-%02d.jpg" % n
+            for n in range(1, 15)
+        }
+        if path.startswith(BASE + "/spirit-confirmed/"):
+            _spirit_name = path[len(BASE + "/spirit-confirmed/"):]
+            if _spirit_name in _spirit_files:
+                member, _ = self.current_member()
+                if not member:
+                    return self.redirect(BASE + "/")
+                return self.stream_file(
+                    os.path.join(
+                        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        _spirit_files[_spirit_name],
                     ),
                     "image/jpeg",
                 )

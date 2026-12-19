@@ -435,7 +435,12 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, "apps.html"), encoding="utf-8") as fh:
         tiles = fh.read().count('class="app" href')
-    check("apps.html tile count is 74", tiles == 74)
+    check("apps.html tile count is 75", tiles == 75)
+    check("apps hub serves the Spirit Confirmed tile",
+          "Spirit Confirmed" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read()
+          and "/members/spirit-confirmed" in open(
+              os.path.join(here, "apps.html"), encoding="utf-8").read())
     check("apps hub serves the AppSync tile",
           "AppSync" in open(
               os.path.join(here, "apps.html"), encoding="utf-8").read()

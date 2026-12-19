@@ -968,6 +968,25 @@ def screenshots_page():
     return _bundle_page("screenshots.html", "Screenshots")
 
 
+def spiritconfirmed_page():
+    """Spirit Confirmed — the photographed journal pages Taylor
+    sent December 19, 2026, presented in reading alignment at
+    Taylor's direction ("Add to member site as Spirit Confirmed
+    with pages photographed to make that alignment. Add all
+    dimensions and parallels"; the dark room photo was added
+    last the same day at his "Yes you can"). Fourteen images:
+    thirteen screenshots of the transcription of the handwritten
+    journal entries in reading order, then the room photo.
+    The page carries Taylor's scope line verbatim: "All
+    dimensions and parallels". Images are served only through
+    this page's authenticated image routes, exactly like the
+    Military Records proof photos — anonymous requests get the
+    sign-in redirect, never the image bytes. Sign-in only.
+    Tag: Flex. Presentation only: no order, grant, or payment
+    logic lives here."""
+    return _bundle_page("spiritconfirmed.html", "Spirit Confirmed")
+
+
 def screenshot_item_page(entry, prev_id, next_id):
     """One gallery entry's page: the larger view (or the video,
     or a no-preview note for a file that could not be
