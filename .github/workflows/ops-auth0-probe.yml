@@ -1,0 +1,42 @@
+name: Auth0 token-exchange probe
+
+# Manually dispatched diagnostic (Taylor, Dec 18 2026): Taylor's
+# completed Auth0 email-code sign-ins land back on the member site
+# at "Sign-in failed — Please try again", which is the callback's
+# token-exchange/verification failure page, and no successful
+# Auth0 callback has ever been observed. This probe runs
+# ops/auth0-exchange-probe.py inside live-members with a
+# deliberately bogus authorization code: Auth0's error field
+# discriminates a healthy client pair (invalid_grant — only the
+# fake code rejected) from a broken one (invalid_client — the
+# deployed secret/id itself is rejected). Credentials stay inside
+# the container's environment; the log shows only Auth0's error
+# fields and the verdict.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  auth0-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Copy probe scripts to host
+        run: |
+          scp -i ~/.ssh/id_deploy ops/auth0-exchange-probe.sh ops/auth0-exchange-probe.py \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/"
+
+      - name: Run Auth0 token-exchange probe on host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/auth0-exchange-probe.sh'
