@@ -1,0 +1,39 @@
+name: Authorize.net API credential check
+
+# Manually dispatched check (Taylor, Dec 18 2026): proves the site's
+# Authorize.net API Login ID + Transaction Key pair still
+# authenticates against production, after the PORTAL password was
+# changed (portal password and API credentials are separate).
+# Runs ops/check-authnet-api.sh on the host, which runs
+# ops/check_authnet_api.py inside the live-payledger container —
+# the container whose environment carries both credential variables
+# from the host .env. Credentials are never passed through this
+# workflow; the log shows only the script's PASS/FAIL output.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  authnet-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Copy check scripts to host
+        run: |
+          scp -i ~/.ssh/id_deploy ops/check-authnet-api.sh ops/check_authnet_api.py \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/"
+
+      - name: Run Authorize.net API credential check on host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/check-authnet-api.sh'
