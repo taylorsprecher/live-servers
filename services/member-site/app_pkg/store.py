@@ -163,6 +163,16 @@ def init_db():
                 duration_seconds INTEGER,
                 outcome TEXT
             );
+            CREATE TABLE IF NOT EXISTS auth0_flow_states (
+                state TEXT PRIMARY KEY,
+                email TEXT NOT NULL,
+                at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS auth0_pending (
+                state TEXT PRIMARY KEY,
+                member_id INTEGER NOT NULL,
+                at INTEGER NOT NULL
+            );
             """
         )
         # Column migration: historical_sales was first deployed
@@ -223,6 +233,69 @@ def init_db():
     # answers (2026-12-11); a no-op once seeded, and while the
     # owner account does not exist yet.
     seed_owner_air_answers()
+
+
+# ------------------------------------------------------------------
+# Auth0 MFA flow state (app_pkg/auth0_mfa.py + routes.py pending
+# stash). These rows live in the site database on the data volume
+# — NOT in process memory — so an in-flight Auth0 sign-in survives
+# a container restart/deploy (2026-12-18 fix: the in-process dicts
+# lost every in-flight flow on restart, and the callback then
+# rejected a valid Auth0 return as an unknown state). Single-use:
+# the pop helpers delete the row as they read it. The cutoff
+# argument on the put helpers purges rows older than the flow TTL
+# so the tables cannot grow without bound.
+# ------------------------------------------------------------------
+def auth0_state_put(state, email, at, cutoff):
+    with _lock, _db:
+        _db.execute(
+            "DELETE FROM auth0_flow_states WHERE at < ?", (cutoff,))
+        _db.execute(
+            "INSERT OR REPLACE INTO auth0_flow_states "
+            "(state, email, at) VALUES (?, ?, ?)",
+            (state, email, at),
+        )
+
+
+def auth0_state_pop(state):
+    """Remove and return the flow-state row for state, or None."""
+    with _lock, _db:
+        row = _db.execute(
+            "SELECT email, at FROM auth0_flow_states WHERE state = ?",
+            (state,),
+        ).fetchone()
+        if row is not None:
+            _db.execute(
+                "DELETE FROM auth0_flow_states WHERE state = ?",
+                (state,),
+            )
+        return row
+
+
+def auth0_pending_put(state, member_id, at, cutoff):
+    with _lock, _db:
+        _db.execute(
+            "DELETE FROM auth0_pending WHERE at < ?", (cutoff,))
+        _db.execute(
+            "INSERT OR REPLACE INTO auth0_pending "
+            "(state, member_id, at) VALUES (?, ?, ?)",
+            (state, member_id, at),
+        )
+
+
+def auth0_pending_pop(state):
+    """Remove and return the pending-member row for state, or None."""
+    with _lock, _db:
+        row = _db.execute(
+            "SELECT member_id, at FROM auth0_pending WHERE state = ?",
+            (state,),
+        ).fetchone()
+        if row is not None:
+            _db.execute(
+                "DELETE FROM auth0_pending WHERE state = ?",
+                (state,),
+            )
+        return row
 
 
 def _setting(key):

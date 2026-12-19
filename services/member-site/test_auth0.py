@@ -19,7 +19,15 @@ and proves:
   * a verified token for a DIFFERENT email creates no session;
   * a token with a bad signature creates no session;
   * an expired/replayed flow state creates no session;
-  * signup is gated the same way (no session before the callback).
+  * signup is gated the same way (no session before the callback);
+  * the flow state lives in the site DB (survives a process
+    restart) with a 30-minute TTL: a 20-minute-old state — dead
+    at the original 10-minute TTL — still completes, a
+    31-minute-old one does not;
+  * ID-token exp/nbf checks carry ±120s of clock-skew leeway;
+  * every callback rejection logs one structured line naming
+    its branch, including Auth0's own error fields when the
+    token exchange fails.
 
 The Auth0 network calls are stubbed at auth0_mfa's helper seams
 (_exchange_code / _fetch_json): the token endpoint returns ID
@@ -27,8 +35,10 @@ tokens minted here with a throwaway RSA key, and the JWKS endpoint
 serves that key — so the production RS256 verifier runs for real.
 """
 import base64
+import contextlib
 import hashlib
 import http.cookiejar
+import io
 import json
 import math
 import os
@@ -55,7 +65,13 @@ from app_pkg import auth0_mfa, config  # noqa: E402
 from app_pkg.auth import hash_password, member_for_token  # noqa: E402
 from app_pkg.routes import Handler  # noqa: E402
 import app_pkg.routes as routes  # noqa: E402
-from app_pkg.store import _db, _lock, init_db  # noqa: E402
+from app_pkg.store import (  # noqa: E402
+    _db,
+    _lock,
+    auth0_pending_put,
+    auth0_state_put,
+    init_db,
+)
 
 init_db()
 _SERVER = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -151,7 +167,8 @@ def _sign(signing_input, n, d):
     return sig.to_bytes(k, "big")
 
 
-def _mint(email, n=N, d=D, kid="test-key-1", exp_offset=600):
+def _mint(email, n=N, d=D, kid="test-key-1", exp_offset=600,
+          exp_abs=None, nbf_abs=None):
     header = {"alg": "RS256", "typ": "JWT", "kid": kid}
     claims = {
         "iss": ISSUER,
@@ -159,8 +176,11 @@ def _mint(email, n=N, d=D, kid="test-key-1", exp_offset=600):
         "sub": "email|test-user",
         "email": email,
         "iat": int(time.time()),
-        "exp": int(time.time()) + exp_offset,
+        "exp": exp_abs if exp_abs is not None
+        else int(time.time()) + exp_offset,
     }
+    if nbf_abs is not None:
+        claims["nbf"] = nbf_abs
     signing_input = (
         _b64url(json.dumps(header).encode())
         + "."
@@ -192,6 +212,7 @@ def _stub_exchange_code(code):
     return {"id_token": TOKENS[code], "token_type": "Bearer"}
 
 
+_REAL_EXCHANGE_CODE = auth0_mfa._exchange_code
 auth0_mfa._fetch_json = _stub_fetch_json
 auth0_mfa._exchange_code = _stub_exchange_code
 
@@ -299,7 +320,13 @@ def enabled_signin_redirects_without_session():
     assert qs["login_hint"] == [MEMBER_EMAIL], qs
     assert qs["scope"] == ["openid email"], qs
     assert qs["redirect_uri"][0].endswith("/members/auth0/callback"), qs
-    assert state in routes._auth0_pending, "pending member not stashed"
+    with _lock:
+        row = _db.execute(
+            "SELECT member_id FROM auth0_pending WHERE state = ?",
+            (state,),
+        ).fetchone()
+    assert row is not None and row["member_id"] == MEMBER_ID, \
+        "pending member not stashed in the DB"
 
 
 def _begin_flow():
@@ -359,14 +386,161 @@ def enabled_callback_bad_signature():
 def enabled_callback_expired_state():
     set_enabled(True)
     state = _begin_flow()
-    routes._auth0_pending[state]["at"] = int(time.time()) - 700
-    auth0_mfa._states[state]["at"] = int(time.time()) - 700
+    old = int(time.time()) - 1900  # past the 30-minute TTL
+    auth0_pending_put(state, MEMBER_ID, old, 0)
+    auth0_state_put(state, MEMBER_EMAIL, old, 0)
     TOKENS["expired-state-code"] = _mint(MEMBER_EMAIL)
     status, headers, _ = fetch(
         f"/auth0/callback?code=expired-state-code&state={state}"
     )
     assert status == 400, status
     assert session_cookie(headers) is None
+
+
+def fetch_capturing_log(path, **kw):
+    """fetch() while capturing the server's stdout — the handler
+    thread's rejection lines land there (print, process-wide)."""
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        result = fetch(path, **kw)
+    return result, buf.getvalue()
+
+
+def _age_state(state, age_s, pending=True, flow=True):
+    at = int(time.time()) - age_s
+    if pending:
+        auth0_pending_put(state, MEMBER_ID, at, 0)
+    if flow:
+        auth0_state_put(state, MEMBER_EMAIL, at, 0)
+
+
+# ------------------------------------------------------------------
+# 30-minute TTL window, skew leeway, rejection logging (2026-12-18)
+# ------------------------------------------------------------------
+def enabled_callback_state_within_extended_ttl():
+    set_enabled(True)
+    state = _begin_flow()
+    # 20 minutes old: dead at the original 10-minute TTL, alive
+    # at 30 — and inside Auth0's 15-minute code window's tail.
+    _age_state(state, 1200)
+    TOKENS["slow-code"] = _mint(MEMBER_EMAIL)
+    status, headers, _ = fetch(f"/auth0/callback?code=slow-code&state={state}")
+    assert status == 303, status
+    assert session_cookie(headers) is not None
+
+
+def finish_state_expired_logs_branch():
+    set_enabled(True)
+    state = _begin_flow()
+    _age_state(state, 1900, pending=False)  # only the flow state ages
+    TOKENS["stale-code"] = _mint(MEMBER_EMAIL)
+    (status, headers, _), log = fetch_capturing_log(
+        f"/auth0/callback?code=stale-code&state={state}")
+    assert status == 400, status
+    assert session_cookie(headers) is None
+    assert "branch=state_expired" in log, log
+    assert "state_age_s=" in log, log
+
+
+def pending_expired_logs_branch():
+    set_enabled(True)
+    state = _begin_flow()
+    _age_state(state, 1900, flow=False)  # only the pending row ages
+    TOKENS["pending-stale-code"] = _mint(MEMBER_EMAIL)
+    (status, headers, _), log = fetch_capturing_log(
+        f"/auth0/callback?code=pending-stale-code&state={state}")
+    assert status == 400, status
+    assert session_cookie(headers) is None
+    assert "branch=pending_expired" in log, log
+    assert "state_age_s=" in log, log
+
+
+def bad_signature_logs_branch():
+    set_enabled(True)
+    state = _begin_flow()
+    TOKENS["bad-sig-log-code"] = _mint(MEMBER_EMAIL, n=N2, d=D2)
+    (status, headers, _), log = fetch_capturing_log(
+        f"/auth0/callback?code=bad-sig-log-code&state={state}")
+    assert status == 400, status
+    assert session_cookie(headers) is None
+    assert "branch=token_signature" in log, log
+
+
+def auth0_error_param_logs_branch():
+    set_enabled(True)
+    state = _begin_flow()
+    (status, headers, _), log = fetch_capturing_log(
+        "/auth0/callback?error=access_denied"
+        f"&error_description=User+did+not+finish&state={state}")
+    assert status == 400, status
+    assert session_cookie(headers) is None
+    assert "branch=auth0_error" in log, log
+    assert 'error="access_denied"' in log, log
+
+
+def exchange_http_error_surfaces_auth0_fields():
+    set_enabled(True)
+    state = _begin_flow()
+    body = json.dumps({
+        "error": "invalid_grant",
+        "error_description": "Unknown or expired authorization code",
+    }).encode()
+
+    def fake_urlopen(request, timeout=None):
+        raise urllib.error.HTTPError(
+            "https://tenant-test.us.auth0.com/oauth/token",
+            403, "Forbidden", None, io.BytesIO(body),
+        )
+
+    real_urlopen = urllib.request.urlopen
+    auth0_mfa._exchange_code = _REAL_EXCHANGE_CODE
+    urllib.request.urlopen = fake_urlopen
+    try:
+        (status, headers, _), log = fetch_capturing_log(
+            f"/auth0/callback?code=dead-code&state={state}")
+    finally:
+        urllib.request.urlopen = real_urlopen
+        auth0_mfa._exchange_code = _stub_exchange_code
+    assert status == 400, status
+    assert session_cookie(headers) is None
+    assert "branch=token_exchange" in log, log
+    assert 'error="invalid_grant"' in log, log
+    assert "Unknown or expired authorization code" in log, log
+
+
+def skew_leeway_accepts_recently_expired_token():
+    set_enabled(True)
+    state = _begin_flow()
+    # exp 60s in the past: inside the ±120s skew leeway.
+    TOKENS["skew-exp-code"] = _mint(
+        MEMBER_EMAIL, exp_abs=int(time.time()) - 60)
+    status, headers, _ = fetch(
+        f"/auth0/callback?code=skew-exp-code&state={state}")
+    assert status == 303, status
+    assert session_cookie(headers) is not None
+
+
+def skew_leeway_rejects_long_expired_token():
+    set_enabled(True)
+    state = _begin_flow()
+    # exp 300s in the past: beyond the leeway.
+    TOKENS["old-exp-code"] = _mint(
+        MEMBER_EMAIL, exp_abs=int(time.time()) - 300)
+    (status, headers, _), log = fetch_capturing_log(
+        f"/auth0/callback?code=old-exp-code&state={state}")
+    assert status == 400, status
+    assert session_cookie(headers) is None
+    assert "branch=token_expired" in log, log
+
+
+def skew_leeway_accepts_near_future_nbf():
+    set_enabled(True)
+    state = _begin_flow()
+    TOKENS["nbf-code"] = _mint(
+        MEMBER_EMAIL, nbf_abs=int(time.time()) + 60)
+    status, headers, _ = fetch(f"/auth0/callback?code=nbf-code&state={state}")
+    assert status == 303, status
+    assert session_cookie(headers) is not None
 
 
 def enabled_signup_gated():
@@ -395,6 +569,15 @@ def main():
     check("enabled: bad signature rejected, no session", enabled_callback_bad_signature)
     check("enabled: expired state rejected, no session", enabled_callback_expired_state)
     check("enabled: signup gated the same way", enabled_signup_gated)
+    check("ttl: 20-minute-old state still completes", enabled_callback_state_within_extended_ttl)
+    check("logging: flow-state expiry names its branch", finish_state_expired_logs_branch)
+    check("logging: pending expiry names its branch", pending_expired_logs_branch)
+    check("logging: bad signature names its branch", bad_signature_logs_branch)
+    check("logging: Auth0 error param names its branch", auth0_error_param_logs_branch)
+    check("logging: exchange failure surfaces Auth0 error fields", exchange_http_error_surfaces_auth0_fields)
+    check("skew: token expired 60s ago still accepted", skew_leeway_accepts_recently_expired_token)
+    check("skew: token expired 300s ago rejected + logged", skew_leeway_rejects_long_expired_token)
+    check("skew: nbf 60s ahead still accepted", skew_leeway_accepts_near_future_nbf)
     passed = sum(1 for _, ok, _ in results if ok)
     print(f"\n{passed} passed, {len(results) - passed} failed")
     return 0 if passed == len(results) else 1

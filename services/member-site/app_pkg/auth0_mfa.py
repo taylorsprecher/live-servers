@@ -26,22 +26,62 @@ walking is needed here).
 While any of AUTH0_DOMAIN / AUTH0_CLIENT_ID / AUTH0_CLIENT_SECRET
 is unset, config.auth0_enabled() is False, routes.py never calls
 into this module, and sign-in behaves exactly as before.
+
+Flow-state storage and lifetime (2026-12-18 fix): states live in
+the site database (store.auth0_state_put/pop), NOT in process
+memory, so an in-flight sign-in survives a container restart or
+deploy. The TTL is 30 minutes — comfortably beyond Auth0's
+15-minute email-code lifetime, because the state clock starts at
+the password submit while the member still has to fetch and type
+the code on a phone; at the old 10-minute TTL a slow-but-valid
+return was rejected as an unknown/expired state. Every rejection
+inside finish() is logged as one structured line via log_reject()
+(branch + non-secret details only — never codes, tokens, the
+client secret, or JWTs), because the original build logged
+nothing and a systematically failing callback (a deployed client
+secret Auth0 rejects at the token exchange: HTTP 401
+access_denied) was indistinguishable from a user error.
 """
 import base64
 import json
 import secrets
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
 from . import config
 from .sso import _rsa_sha256_verify
+from .store import auth0_state_pop, auth0_state_put
 
-_STATE_TTL = 600
+_STATE_TTL = 1800
 _SKEW = 120
-_states = {}
 _jwks_cache = {"at": 0, "keys": None}
 _JWKS_TTL = 3600
+
+
+class _Reject(Exception):
+    """One callback rejection: a branch name, a human message for
+    the ValueError the caller sees, and non-secret log fields."""
+
+    def __init__(self, branch, message, **fields):
+        super().__init__(message)
+        self.branch = branch
+        self.fields = fields
+
+
+def log_reject(branch, **fields):
+    """One structured diagnostic line per callback rejection.
+
+    Fields carry only non-secret details (Auth0's own error
+    strings, which check failed, ages in seconds). Callers must
+    never pass codes, tokens, secrets, or JWT material here.
+    """
+    parts = [f"auth0 reject branch={branch}"]
+    for key in sorted(fields):
+        value = str(fields[key]).replace('"', "'").replace("\n", " ")
+        parts.append(f'{key}="{value}"')
+    print(" ".join(parts), flush=True)
 
 
 def _domain():
@@ -77,8 +117,33 @@ def _exchange_code(code):
         data=data,
         headers={"Content-Type": "application/x-www-form-urlencoded"},
     )
-    with urllib.request.urlopen(request, timeout=10) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(request, timeout=10) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as err:
+        # Auth0 answers a failed exchange with a JSON error body
+        # (invalid_grant for a dead code; access_denied/401 when
+        # the client authentication itself is rejected). Surface
+        # its error fields — they are the diagnosis, and they
+        # carry no secrets.
+        error, description = "", ""
+        try:
+            doc = json.loads(err.read().decode("utf-8", "replace"))
+            error = str(doc.get("error", ""))
+            description = str(doc.get("error_description", ""))
+        except Exception:
+            pass
+        raise _Reject(
+            "token_exchange",
+            f"token exchange failed: {error} {description}".strip(),
+            http=err.code, error=error, error_description=description,
+        ) from None
+    except urllib.error.URLError as err:
+        raise _Reject(
+            "token_exchange_unreachable",
+            f"token endpoint unreachable: {err.reason}",
+            detail=str(err.reason),
+        ) from None
 
 
 def _jwks():
@@ -110,17 +175,17 @@ def _b64url_decode(value):
 def begin(member_email):
     """Start a flow for member_email; returns (state, authorize_url).
 
-    The state is random, single-use, and remembered server-side
-    for 10 minutes, mirroring sso.py's state handling. The
-    authorize URL pins Auth0's Passwordless Email connection and
-    pre-fills the member's email as the login hint, so the second
-    factor is a code Auth0 sends to that member's own inbox.
+    The state is random, single-use, and stored server-side in
+    the site database for 30 minutes (see the module docstring
+    for why it outlives Auth0's 15-minute code window and why it
+    is not kept in process memory). The authorize URL pins
+    Auth0's Passwordless Email connection and pre-fills the
+    member's email as the login hint, so the second factor is a
+    code Auth0 sends to that member's own inbox.
     """
     state = secrets.token_urlsafe(24)
     now = int(time.time())
-    for old in [s for s, v in _states.items() if now - v["at"] > _STATE_TTL]:
-        del _states[old]
-    _states[state] = {"email": member_email, "at": now}
+    auth0_state_put(state, member_email, now, now - _STATE_TTL)
     params = {
         "response_type": "code",
         "client_id": config.AUTH0_CLIENT_ID,
@@ -135,16 +200,36 @@ def begin(member_email):
 
 
 def _verify_id_token(id_token):
-    """Verify an Auth0 ID token; returns its claims. Raises ValueError."""
+    """Verify an Auth0 ID token; returns its claims.
+
+    Raises _Reject naming the exact check that failed. The exp /
+    nbf checks carry ±_SKEW seconds of leeway for clock skew
+    between this host and Auth0; the signature, issuer, and
+    audience checks are exact.
+    """
     parts = id_token.split(".")
     if len(parts) != 3:
-        raise ValueError("malformed ID token")
-    header = json.loads(_b64url_decode(parts[0]).decode("utf-8"))
+        raise _Reject("token_malformed", "malformed ID token")
+    try:
+        header = json.loads(_b64url_decode(parts[0]).decode("utf-8"))
+        claims = json.loads(_b64url_decode(parts[1]).decode("utf-8"))
+        signature = int.from_bytes(_b64url_decode(parts[2]), "big")
+    except Exception:
+        raise _Reject("token_malformed", "malformed ID token") from None
     if header.get("alg") != "RS256":
-        raise ValueError("unsupported ID token alg")
-    claims = json.loads(_b64url_decode(parts[1]).decode("utf-8"))
-    signature = int.from_bytes(_b64url_decode(parts[2]), "big")
-    keys = _jwks()
+        raise _Reject(
+            "token_alg", "unsupported ID token alg",
+            alg=str(header.get("alg", "")),
+        )
+    try:
+        keys = _jwks()
+    except ValueError:
+        raise _Reject("jwks_empty", "JWKS carries no RSA keys") from None
+    except Exception as exc:
+        raise _Reject(
+            "jwks_fetch", f"JWKS fetch failed: {exc!r}",
+            detail=repr(exc),
+        ) from None
     kid = header.get("kid", "")
     candidates = [k for k in keys if k["kid"] == kid] or keys
     signing_input = (parts[0] + "." + parts[1]).encode("ascii")
@@ -152,22 +237,32 @@ def _verify_id_token(id_token):
         if _rsa_sha256_verify(signing_input, signature, key["n"], key["e"]):
             break
     else:
-        raise ValueError("ID token signature did not verify")
+        raise _Reject(
+            "token_signature", "ID token signature did not verify",
+            kid=kid,
+        )
     if claims.get("iss") != _issuer():
-        raise ValueError("bad issuer")
+        raise _Reject("token_issuer", "bad issuer")
     audience = claims.get("aud")
     if isinstance(audience, list):
         audience_ok = config.AUTH0_CLIENT_ID in audience
     else:
         audience_ok = audience == config.AUTH0_CLIENT_ID
     if not audience_ok:
-        raise ValueError("bad audience")
+        raise _Reject("token_audience", "bad audience")
     now = int(time.time())
-    if int(claims.get("exp", 0)) <= now - _SKEW:
-        raise ValueError("ID token expired")
+    exp = int(claims.get("exp", 0))
+    if exp <= now - _SKEW:
+        raise _Reject(
+            "token_expired", "ID token expired",
+            exp_age_s=now - exp, skew_s=_SKEW,
+        )
     nbf = claims.get("nbf")
     if nbf is not None and int(nbf) > now + _SKEW:
-        raise ValueError("ID token not yet valid")
+        raise _Reject(
+            "token_not_yet_valid", "ID token not yet valid",
+            nbf_ahead_s=int(nbf) - now, skew_s=_SKEW,
+        )
     return claims
 
 
@@ -176,19 +271,37 @@ def finish(code, state):
 
     Raises ValueError on any failure: unknown or expired state,
     a failed token exchange, a bad signature, wrong issuer or
-    audience, an expired token, or a token with no email.
+    audience, an expired token, or a token with no email. Every
+    rejection is logged via log_reject() before the raise.
     """
-    entry = _states.pop(state or "", None)
-    if entry is None or int(time.time()) - entry["at"] > _STATE_TTL:
-        raise ValueError("unknown or expired state")
+    try:
+        return _finish(code, state)
+    except _Reject as rej:
+        log_reject(rej.branch, **rej.fields)
+        raise ValueError(str(rej)) from None
+    except Exception as exc:
+        log_reject("unexpected", detail=repr(exc))
+        raise
+
+
+def _finish(code, state):
+    row = auth0_state_pop(state or "")
+    if row is None:
+        raise _Reject("state_unknown", "unknown state")
+    age = int(time.time()) - row["at"]
+    if age > _STATE_TTL:
+        raise _Reject(
+            "state_expired", "expired state",
+            state_age_s=age, state_ttl_s=_STATE_TTL,
+        )
     if not code:
-        raise ValueError("no authorization code")
+        raise _Reject("no_code", "no authorization code")
     token_response = _exchange_code(code)
     id_token = token_response.get("id_token")
     if not id_token:
-        raise ValueError("token response carries no ID token")
+        raise _Reject("no_id_token", "token response carries no ID token")
     claims = _verify_id_token(id_token)
     email = (claims.get("email") or "").strip()
     if not email:
-        raise ValueError("no email in ID token")
+        raise _Reject("no_email", "no email in ID token")
     return email

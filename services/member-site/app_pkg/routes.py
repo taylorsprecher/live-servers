@@ -167,6 +167,8 @@ from .store import (
     AIR_QUESTION_IDS,
     add_block_submission,
     apps_data,
+    auth0_pending_pop,
+    auth0_pending_put,
     evaluate_block_submission,
     btc_quote,
     collection_files,
@@ -205,27 +207,29 @@ def _guard():
 
 # Auth0 MFA pending sign-ins (app_pkg/auth0_mfa.py): after a member
 # passes the password step with Auth0 MFA switched on, the pending
-# member id is stashed here keyed by the Auth0 flow state
-# (single-use, 10 minutes) and NO session exists until the Auth0
-# callback verifies. Entries are popped on first use, exactly like
-# the flow states in sso.py / auth0_mfa.py.
-_AUTH0_PENDING_TTL = 600
-_auth0_pending = {}
+# member id is stashed keyed by the Auth0 flow state (single-use,
+# 30 minutes — matching auth0_mfa's state TTL) and NO session
+# exists until the Auth0 callback verifies. The stash lives in
+# the site database (store.auth0_pending_put/pop), NOT in process
+# memory, so it survives a container restart/deploy mid-flow
+# (2026-12-18 fix; the in-process dict lost in-flight sign-ins on
+# every restart). Entries are popped on first use.
+_AUTH0_PENDING_TTL = 1800
 
 
 def _auth0_stash(state, member_id):
     now = int(time.time())
-    for old in [s for s, v in _auth0_pending.items()
-                if now - v["at"] > _AUTH0_PENDING_TTL]:
-        del _auth0_pending[old]
-    _auth0_pending[state] = {"member_id": member_id, "at": now}
+    auth0_pending_put(state, member_id, now, now - _AUTH0_PENDING_TTL)
 
 
 def _auth0_take(state):
-    entry = _auth0_pending.pop(state or "", None)
-    if entry is None or int(time.time()) - entry["at"] > _AUTH0_PENDING_TTL:
-        return None
-    return entry["member_id"]
+    """Pop the pending row for state; returns (member_id, age_s),
+    or (None, None) when no row exists. The caller applies the
+    TTL so an expired row can be logged with its age."""
+    row = auth0_pending_pop(state or "")
+    if row is None:
+        return None, None
+    return row["member_id"], int(time.time()) - row["at"]
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -382,8 +386,20 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_html("<h1>Not found</h1>", status=404)
         qs = parse_qs(parsed.query)
         state = qs.get("state", [""])[0]
-        member_id = _auth0_take(state)
+        member_id, state_age = _auth0_take(state)
         if member_id is None:
+            auth0_mfa.log_reject("pending_unknown")
+            return self.send_html(
+                "<h1>Sign-in failed</h1>"
+                "<p>That sign-in link has expired — please sign in "
+                "again.</p>",
+                status=400,
+            )
+        if state_age > _AUTH0_PENDING_TTL:
+            auth0_mfa.log_reject(
+                "pending_expired",
+                state_age_s=state_age, state_ttl_s=_AUTH0_PENDING_TTL,
+            )
             return self.send_html(
                 "<h1>Sign-in failed</h1>"
                 "<p>That sign-in link has expired — please sign in "
@@ -391,6 +407,11 @@ class Handler(BaseHTTPRequestHandler):
                 status=400,
             )
         if qs.get("error"):
+            auth0_mfa.log_reject(
+                "auth0_error",
+                error=qs.get("error", [""])[0],
+                error_description=qs.get("error_description", [""])[0],
+            )
             return self.send_html(
                 "<h1>Sign-in failed</h1>"
                 "<p>The email-code step was not completed — please "
@@ -400,6 +421,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             email = auth0_mfa.finish(qs.get("code", [""])[0], state)
         except Exception:
+            # auth0_mfa.finish() already logged the exact branch.
             return self.send_html(
                 "<h1>Sign-in failed</h1><p>Please try again.</p>",
                 status=400,
@@ -408,7 +430,19 @@ class Handler(BaseHTTPRequestHandler):
             member = _db.execute(
                 "SELECT * FROM members WHERE id = ?", (member_id,)
             ).fetchone()
-        if member is None or email.strip().lower() != member["email"].strip().lower():
+        if member is None:
+            auth0_mfa.log_reject("member_missing", member_id=member_id)
+            return self.send_html(
+                "<h1>Sign-in failed</h1>"
+                "<p>That email does not match the account that "
+                "signed in — please sign in again.</p>",
+                status=403,
+            )
+        if email.strip().lower() != member["email"].strip().lower():
+            auth0_mfa.log_reject(
+                "email_mismatch", member_id=member_id,
+                token_email=email.strip(),
+            )
             return self.send_html(
                 "<h1>Sign-in failed</h1>"
                 "<p>That email does not match the account that "

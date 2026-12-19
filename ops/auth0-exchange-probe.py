@@ -9,10 +9,13 @@ It POSTs a deliberately BOGUS authorization code to the tenant's
   * Auth0 answers "invalid_grant"  -> the client authenticated
     fine and only the (fake) code was rejected: the deployed
     client id/secret pair MATCHES the tenant.
-  * Auth0 answers "invalid_client" (HTTP 401) -> client
-    authentication itself failed: the deployed secret (or id)
-    does NOT match the tenant, so every real callback exchange
-    fails the same way.
+  * Auth0 answers HTTP 401 "access_denied / Unauthorized" ->
+    client authentication itself failed: the deployed secret
+    (or id) does NOT match the tenant, so every real callback
+    exchange fails the same way. (Verified by control test
+    2026-12-18: a deliberately wrong secret sent from outside
+    returns this exact response on this tenant, and the live
+    container's deployed pair returned it too.)
 
 Only Auth0's error fields and the HTTP status are printed. The
 credential values are never printed, logged, or returned — only
@@ -81,7 +84,8 @@ def main():
               "(deployed id/secret match the tenant); only the "
               "bogus code was rejected, as expected")
         return 0
-    if error == "invalid_client":
+    if error == "invalid_client" or (
+            status == 401 and error == "access_denied"):
         print("PROBE VERDICT - CLIENT AUTHENTICATION FAILED "
               "(deployed id/secret do NOT match the tenant); "
               "every real callback exchange fails here")
