@@ -40,9 +40,9 @@
       <!-- AWS-FEED-DATA:BEGIN — AUTOMATION HOOK: every number on this page lives inside this one marked block (the JSON data script, the 9-on-top chips, the item cards, the color chart, and the 9-on-bottom chips). The daily refresh job re-runs the forecast and updates ONLY inside these BEGIN/END markers; it must not touch anything outside them. -->
       <script type="application/json" id="aws-feed-data">
 {
-  "updated": "2026-12-19",
+  "updated": "2026-12-20",
   "app_forecast": {"december": 480.85, "january": 550.35, "january_vs_december": "up 14%"},
-  "cloudshell_forecast": {"command": "aws ce get-cost-forecast", "start": "2026-12-19", "end": "2027-02-01", "december": 656.54, "january": 873.87, "total": 1530.41},
+  "cloudshell_forecast": {"command": "aws ce get-cost-forecast", "start": "2026-12-20", "end": "2027-02-01", "december": 661.18, "january": 869.31, "total": 1530.49},
   "ssm_polling_spike": {"severity": "LOW", "instance": "i-04abda08044c43247", "region": "us-west-2", "updates": 10, "window_seconds": 85, "window_utc": "20:32:49-20:33:17", "window_pst": "1232-1233", "date": "2026-12-11", "ssm_agent_version": "3.3.5828.0"},
   "home": {"source": "AWS console app Home screen, Oregon", "date": "2026-12-11", "time_pst": "1240", "cloudwatch": {"in_alarm": 0, "insufficient_data": 0}, "aws_health": {"open_issues_past_7_days": 0, "scheduled_changes": 0, "other_notifications_past_7_days": 2}, "billing_and_cost": {"month_to_date_costs": 171.86}}
 }
@@ -64,12 +64,12 @@
       <div class="card">
         <h2>MEDIUM — Projected monthly cost increase</h2>
         <p>Projected monthly cost increase in us-west-2 (Oregon): January 2027 forecast $550.35, up 14% from December&rsquo;s $480.85.</p>
-        <p class="note">CloudShell forecast run, December 19, 2026 (<code>aws ce get-cost-forecast</code>, Start=2026-12-19): December $656.54, January $873.87, total $1,530.41. A forecast Start must be today or later — the original Start=2026-12-01 failed with &ldquo;Earliest supported Start is 2026-12-11&rdquo;.</p>
+        <p class="note">CloudShell forecast run, December 20, 2026 (<code>aws ce get-cost-forecast</code>, Start=2026-12-20): December $661.18, January $869.31, total $1,530.49. A forecast Start must be today or later — the original Start=2026-12-01 failed with &ldquo;Earliest supported Start is 2026-12-11&rdquo;.</p>
       </div>
 
       <div class="card">
         <h2>Cost forecast — color chart</h2>
-        <p class="note">December vs January, both sources side by side: the AWS console app Feed figures and the CloudShell run of December 19, 2026.</p>
+        <p class="note">December vs January, both sources side by side: the AWS console app Feed figures and the CloudShell run of December 20, 2026.</p>
         <svg viewBox="0 0 640 268" width="100%" role="img" aria-label="Bar chart: December and January cost forecast from the AWS app and from the CloudShell run">
           <rect x="30" y="18" width="14" height="14" fill="#4fd8cf" />
           <text x="52" y="30" fill="#ffffff" font-size="14">AWS app Feed</text>
@@ -77,16 +77,16 @@
           <text x="242" y="30" fill="#ffffff" font-size="14">CloudShell run</text>
           <text x="105" y="113" fill="#ffffff" font-size="14" text-anchor="middle">$480.85</text>
           <rect x="70" y="121" width="70" height="89" fill="#4fd8cf" />
-          <text x="185" y="81" fill="#ffffff" font-size="14" text-anchor="middle">$656.54</text>
-          <rect x="150" y="89" width="70" height="121" fill="#ff9f43" />
+          <text x="185" y="80" fill="#ffffff" font-size="14" text-anchor="middle">$661.18</text>
+          <rect x="150" y="88" width="70" height="122" fill="#ff9f43" />
           <text x="385" y="100" fill="#ffffff" font-size="14" text-anchor="middle">$550.35</text>
           <rect x="350" y="108" width="70" height="102" fill="#4fd8cf" />
-          <text x="465" y="41" fill="#ffffff" font-size="14" text-anchor="middle">$873.87</text>
-          <rect x="430" y="49" width="70" height="161" fill="#ff9f43" />
+          <text x="465" y="42" fill="#ffffff" font-size="14" text-anchor="middle">$869.31</text>
+          <rect x="430" y="50" width="70" height="160" fill="#ff9f43" />
           <line x1="40" y1="210" x2="600" y2="210" stroke="#38383a" stroke-width="2" />
           <text x="145" y="234" fill="#98989f" font-size="14" text-anchor="middle">December</text>
           <text x="425" y="234" fill="#98989f" font-size="14" text-anchor="middle">January</text>
-          <text x="320" y="258" fill="#98989f" font-size="13" text-anchor="middle">Total (CloudShell run, Dec 19 2026 – Feb 1 2027): $1,530.41</text>
+          <text x="320" y="258" fill="#98989f" font-size="13" text-anchor="middle">Total (CloudShell run, Dec 20 2026 – Feb 1 2027): $1,530.49</text>
         </svg>
       </div>
 
@@ -110,9 +110,9 @@
         <span>December $480.85</span>
         <span>January $550.35</span>
         <span>up 14%</span>
-        <span>Dec $656.54</span>
-        <span>Jan $873.87</span>
-        <span>Total $1,530.41</span>
+        <span>Dec $661.18</span>
+        <span>Jan $869.31</span>
+        <span>Total $1,530.49</span>
         <span>10 updates</span>
         <span>85 seconds</span>
         <span>SSM 3.3.5828.0</span>
