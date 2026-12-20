@@ -1443,7 +1443,11 @@ def prototypes_page():
     interactive Apple Air prototype HTML files, published
     2026-11-29 at Taylor's direction ("Publish prototypes").
     The prototype files themselves are served byte-identical
-    by the /prototypes/<slug> routes in routes.py."""
+    by the /prototypes/<slug> routes in routes.py. An eighth
+    entry, the Solar System Explorer, was built in-house from
+    Taylor's design image and added 2026-12-20 at his
+    "Install" direction; it is linked from its own card on
+    the index page and is not part of the Apple Air set."""
     return _bundle_page("prototypes.html", "Apple Air Prototypes")
 
 

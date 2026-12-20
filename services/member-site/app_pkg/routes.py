@@ -1366,6 +1366,11 @@ class Handler(BaseHTTPRequestHandler):
             "macbookair": "macbookair.html",
             "airtv47": "airtv47.html",
             "ipadair": "ipadair.html",
+            # Solar System Explorer (built 2026-12-20 from
+            # Taylor's design image at his "Install" direction):
+            # a new in-house build in the same self-contained
+            # style, not one of the seven uploaded originals.
+            "solarsystem": "solarsystem.html",
         }
         if path.startswith(BASE + "/prototypes/"):
             _proto_slug = path[len(BASE + "/prototypes/"):]
