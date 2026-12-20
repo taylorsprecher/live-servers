@@ -1,0 +1,40 @@
+name: Authorize.net December transaction list
+
+# Manually dispatched READ-ONLY report (Taylor, Dec 19 2026):
+# lists every Authorize.net transaction in the settled batches of
+# Dec 1-19, 2026 plus the current unsettled list, to answer whether
+# any buyer other than the two known card sales paid by card.
+# Runs ops/list-authnet-transactions.sh on the host, which runs
+# ops/list_authnet_transactions.py inside the live-payledger
+# container — the container whose environment carries both
+# credential variables from the host .env. Credentials are never
+# passed through this workflow; the log shows only transaction
+# metadata (IDs, dates, amounts, statuses, masked accounts).
+
+on:
+  workflow_dispatch:
+
+jobs:
+  authnet-txn-list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Copy list scripts to host
+        run: |
+          scp -i ~/.ssh/id_deploy ops/list-authnet-transactions.sh ops/list_authnet_transactions.py \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/"
+
+      - name: Run Authorize.net transaction list on host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/list-authnet-transactions.sh'
