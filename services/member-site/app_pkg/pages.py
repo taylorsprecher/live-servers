@@ -960,11 +960,19 @@ def plasmatv_page():
     extensions, main board, tuner/audio, ATSC, control
     (signal input), both internal speakers, external speaker
     terminal, power SW, EMI filter + AC inlet, and the local
-    key remote control receiver. The image is served only
-    through this page's authenticated image route, exactly
-    like the Military Records proof photos. Sign-in only,
-    like the Military Records page. Presentation only: no
-    order, grant, or payment logic lives here."""
+    key remote control receiver. The page also carries a
+    gallery of seven more images Taylor installed the same
+    day ("Install and build all"), each captioned with what
+    it shows: a Dolby Atmos home theater, a Spatial OS /
+    Apple Vision Pro spatial UI concept, speaker placement
+    diagrams with angles, a Works with Apple HomeKit promo,
+    a stereo vision geometry diagram, an OLED structure
+    diagram, and a tower loudspeaker cutaway render. The
+    images are served only through this page's authenticated
+    image routes, exactly like the Military Records proof
+    photos. Sign-in only, like the Military Records page.
+    Presentation only: no order, grant, or payment logic
+    lives here."""
     return _bundle_page("plasmatv.html", "Plasma TV — Internal Diagram")
 
 

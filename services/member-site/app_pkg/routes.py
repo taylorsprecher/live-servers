@@ -834,21 +834,35 @@ class Handler(BaseHTTPRequestHandler):
             if not member:
                 return self.redirect(BASE + "/")
             return self.send_html(plasmatv_page())
-        # Plasma TV diagram image (2026-12-21): the diagram
-        # photograph on the page. Sign-in only, exactly like
-        # the page itself — anonymous requests get the sign-in
-        # redirect, never the image bytes.
-        if path == BASE + "/plasma-tv/plasma-tv-internal-diagram.jpg":
-            member, _ = self.current_member()
-            if not member:
-                return self.redirect(BASE + "/")
-            return self.stream_file(
-                os.path.join(
-                    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                    "plasma-tv-internal-diagram.jpg",
-                ),
-                "image/jpeg",
-            )
+        # Plasma TV page images (2026-12-21): the diagram
+        # photograph and the seven gallery images Taylor added
+        # the same day ("Install and build all"). Sign-in
+        # only, exactly like the page itself — anonymous
+        # requests get the sign-in redirect, never the image
+        # bytes.
+        _plasmatv_files = {
+            "plasma-tv-internal-diagram.jpg": "plasma-tv-internal-diagram.jpg",
+            "dolby-atmos-room.jpg": "dolby-atmos-room.jpg",
+            "spatial-os-concept.jpg": "spatial-os-concept.jpg",
+            "speaker-placement.jpg": "speaker-placement.jpg",
+            "apple-homekit.jpg": "apple-homekit.jpg",
+            "stereo-vision-geometry.jpg": "stereo-vision-geometry.jpg",
+            "oled-structure.jpg": "oled-structure.jpg",
+            "speaker-cutaway.jpg": "speaker-cutaway.jpg",
+        }
+        if path.startswith(BASE + "/plasma-tv/"):
+            _plasmatv_name = path[len(BASE + "/plasma-tv/"):]
+            if _plasmatv_name in _plasmatv_files:
+                member, _ = self.current_member()
+                if not member:
+                    return self.redirect(BASE + "/")
+                return self.stream_file(
+                    os.path.join(
+                        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        _plasmatv_files[_plasmatv_name],
+                    ),
+                    "image/jpeg",
+                )
         if path in (BASE + "/spirit-confirmed", BASE + "/spirit-confirmed/"):
             # Spirit Confirmed (2026-12-19, Taylor: "Add to
             # member site as Spirit Confirmed with pages
