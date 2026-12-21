@@ -291,7 +291,7 @@ services:
       TZ: America/Los_Angeles
       SERVERURL: 52.41.84.116
       SERVERPORT: "51820"
-      PEERS: taylor,phone2,phone3
+      PEERS: taylor,phone2,phone3,ipad
       PEERDNS: auto
       INTERNAL_SUBNET: 10.8.0.0
       ALLOWEDIPS: 0.0.0.0/0
@@ -359,7 +359,7 @@ services:
       TZ: America/Los_Angeles
       SERVERURL: 52.41.84.116
       SERVERPORT: "51821"
-      PEERS: taylor,phone2,phone3
+      PEERS: taylor,phone2,phone3,ipad
       PEERDNS: auto
       INTERNAL_SUBNET: 10.9.0.0
       ALLOWEDIPS: 0.0.0.0/0

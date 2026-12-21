@@ -135,6 +135,20 @@ and must never reappear on either tunnel. The new client configs
 left the host only through the encrypted export path and were
 delivered to Taylor's private files.
 
+## Peer added (2026-12-21) — ipad (Taylor's iPad Mini) on BOTH tunnels
+
+On 2026-12-21 Taylor directed "Build the iPad Mini dual wire too."
+A new peer `ipad` was appended to `PEERS` for BOTH the `vpn` and
+`vpn2` services (`taylor,phone2,phone3,ipad`), so the image assigns
+it the next address in order with a fresh keypair on each tunnel:
+**10.8.0.5 on tunnel 1** and **10.9.0.5 on tunnel 2**, full tunnel
+(`ALLOWEDIPS=0.0.0.0/0`). Existing peers' keys are untouched. The
+`ipad` name was also added to the Export VPN peer config workflow's
+peer options. Client configs leave the host only through the
+encrypted export path, delivered to Taylor's private files
+(`WireGuard_Tunnel1_iPad.conf`, `WireGuard_Tunnel2_iPad.conf` +
+QR PNGs) for import into the WireGuard app on the iPad Mini.
+
 ## Deploy / verify
 
 - Deploy: the **Deploy VPN service** workflow (rsync + 

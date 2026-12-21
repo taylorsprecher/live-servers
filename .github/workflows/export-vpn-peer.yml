@@ -20,6 +20,7 @@ on:
           - phone3
           - phone4
           - phone5
+          - ipad
       tunnel:
         description: "Which tunnel's container to export from"
         required: false
