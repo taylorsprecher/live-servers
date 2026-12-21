@@ -13,7 +13,9 @@
 #           over SSH by the workflow — never a command-line argument,
 #           never printed, never logged), installs Tailscale from the
 #           official installer if it is missing, starts tailscaled,
-#           and runs `tailscale up` as hostname "audited-host".
+#           enables IP forwarding, and runs `tailscale up` as
+#           hostname "audited-host" advertising itself as an exit
+#           node (see the exit-node note below).
 #           Refuses to change anything if passwordless sudo is
 #           unavailable or available RAM is under 700 MB (the same
 #           threshold as deploy.sh's gate — mirrored here, not
@@ -32,11 +34,22 @@
 #                        gateway depend on the existing resolver setup.
 #                        (Trade-off: MagicDNS names do not resolve on
 #                        this host; use 100.x addresses.)
-#   No --advertise-routes, no --advertise-exit-node, no --ssh:
-#                        this host joins as a plain node only. It does
-#                        not advertise or accept any subnet route, so
-#                        container networking and the gateway are
-#                        untouched.
+#   --advertise-exit-node (added 2026-12-21, Taylor's direction —
+#                        supersedes the Nov 14 plain-node design):
+#                        this host offers itself as an exit node so
+#                        the Cave Apple TV and the iPhone can route
+#                        their traffic via the fleet — the "second
+#                        wire" switch, picked inside the Tailscale
+#                        app they already have. Advertising is only
+#                        an offer: it takes effect only after Taylor
+#                        enables "Use as exit node" for this device
+#                        in the Tailscale admin console. Exit nodes
+#                        require IP forwarding, so join mode writes
+#                        /etc/sysctl.d/99-tailscale.conf and applies
+#                        it before `tailscale up`.
+#   Still no --advertise-routes and no --ssh: this host advertises
+#                        no subnet routes, so container networking
+#                        and the gateway stay untouched.
 set -u
 
 VM_TAILNET_IP="100.87.134.23"
@@ -127,13 +140,21 @@ case "${MODE}" in
     sudo systemctl enable --now tailscaled
     sudo systemctl --no-pager status tailscaled || true
 
+    # --- exit node prerequisite: IP forwarding (v4 + v6) ---
+    echo "=== enabling IP forwarding for exit node ==="
+    printf 'net.ipv4.ip_forward = 1\nnet.ipv6.conf.all.forwarding = 1\n' \
+      | sudo tee /etc/sysctl.d/99-tailscale.conf >/dev/null
+    sudo sysctl -p /etc/sysctl.d/99-tailscale.conf
+    echo "net.ipv4.ip_forward = $(cat /proc/sys/net/ipv4/ip_forward)"
+    echo "net.ipv6.conf.all.forwarding = $(cat /proc/sys/net/ipv6/conf/all/forwarding)"
+
     # --- join: key travels in a root-only file, never in argv ---
     keyfile="$(sudo mktemp /run/tskey.XXXXXX)"
     trap 'sudo rm -f "${keyfile}"' EXIT
     printf '%s' "${key}" | sudo tee "${keyfile}" >/dev/null
     sudo chmod 600 "${keyfile}"
     unset key
-    echo "=== tailscale up (hostname: audited-host) ==="
+    echo "=== tailscale up (hostname: audited-host, exit node) ==="
     echo "Note: if the auth key was not generated 'pre-approved', this tailnet's device"
     echo "approval holds the new device until Taylor approves it in the admin console."
     echo "The up command is therefore time-boxed at 180s; a timeout here with the node"
@@ -141,6 +162,7 @@ case "${MODE}" in
     timeout 180 sudo tailscale up \
       --auth-key="file:${keyfile}" \
       --hostname=audited-host \
+      --advertise-exit-node \
       --accept-dns=false || echo "tailscale up returned non-zero or timed out (full output above) — check status below."
     sudo rm -f "${keyfile}"
     trap - EXIT
