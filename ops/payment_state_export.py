@@ -17,6 +17,14 @@ Output: exactly one JSON document on stdout, nothing else.
                      the member's current access rows (granted_keys)
                      so the watch can verify a grant after confirming
                      through ops/confirm_order.py.
+  members:           every member account with its current access
+                     rows (granted_keys) — added Dec 21, 2026 for the
+                     sign-in-free buyer-announcement-reply-watch,
+                     which spots a past buyer who has registered and
+                     whether they already hold CCCE, and verifies an
+                     owner grant made through ops/grant_access.py.
+                     The pending/recent_confirmed fields above are
+                     unchanged; the payment watch is unaffected.
 
 Fields per order: order_id, course_key, rail (the order's method),
 usd_cents, amount_usd, amount_text, detail, member_email,
@@ -91,11 +99,39 @@ def main():
             )
         ]
         recent_confirmed.append(entry)
+    member_cols = {
+        r["name"]
+        for r in db.execute("PRAGMA table_info(members)")
+    }
+    phone_expr = "m.phone_number" if "phone_number" in member_cols else "''"
+    members = []
+    for r in db.execute(
+        f"SELECT m.id AS member_id, m.email AS member_email, "
+        f"m.name AS member_name, {phone_expr} AS member_phone, "
+        "m.created_at AS created_at FROM members m "
+        "ORDER BY m.created_at ASC, m.id ASC"
+    ):
+        members.append({
+            "member_email": r["member_email"],
+            "member_name": r["member_name"],
+            "member_phone": r["member_phone"] or "",
+            "created_at": r["created_at"],
+            "granted_keys": [
+                a["course_key"]
+                for a in db.execute(
+                    "SELECT course_key FROM access WHERE member_id = ? "
+                    "ORDER BY course_key",
+                    (r["member_id"],),
+                )
+            ],
+        })
     print(json.dumps({
         "exported_at": int(time.time()),
         "pending_count": len(pending),
         "pending": pending,
         "recent_confirmed": recent_confirmed,
+        "members": members,
+        "member_count": len(members),
     }, indent=2))
     return 0
 

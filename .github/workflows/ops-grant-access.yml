@@ -1,0 +1,58 @@
+name: Grant member access by email (owner grant, no sign-in)
+
+# Manually dispatched owner grant (Taylor, Dec 21 2026: "Rework the
+# past-buyer watch to run sign-in-free"). Performs the Member Desk
+# owner-roster grant for exactly one member account: inserts the
+# product's access row for the member with the given email, via
+# ops/grant-access.sh on the host, which runs ops/grant_access.py
+# inside live-members against /data/members.db. Idempotent: a member
+# who already holds the product is a no-op success.
+#
+# Standing authorization note: the buyer-announcement-reply-watch
+# dispatches this workflow WITHOUT a per-grant chat say-so only for a
+# past CCCE buyer confidently matched against the GoDaddy buyer
+# record (~/workspace/your_files/GoDaddy_Buyer_Emails.csv) under
+# Taylor's Nov 13, 2026 direction honoring past purchases with full
+# access. Uncertain matches are never granted by the watch; they are
+# reported to Taylor and left for his decision. This is the
+# past-purchase honor path — no payment, no order — separate from
+# confirm-order.yml, which confirms paid manual orders. No web
+# sign-in is involved at any point.
+
+on:
+  workflow_dispatch:
+    inputs:
+      member_email:
+        description: "Member account email to grant access to"
+        required: true
+        type: string
+      course_key:
+        description: "Product key to grant"
+        required: false
+        default: "ccce"
+        type: string
+
+jobs:
+  grant-access:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Copy grant scripts to host
+        run: |
+          scp -i ~/.ssh/id_deploy ops/grant-access.sh ops/grant_access.py \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/"
+
+      - name: Grant access on host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/grant-access.sh "${{ inputs.member_email }}" "${{ inputs.course_key }}"'
