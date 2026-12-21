@@ -1,0 +1,48 @@
+name: Guards log export (read-only)
+
+# Manually dispatched, read-only export (Taylor, Dec 21 2026:
+# "Automate reporting" for the Google Cloud 24-hour protection).
+# Prints the newest lines of /data/guards.log.jsonl from the
+# live-guards container on the fleet host to this run's log,
+# between the GUARDS_LOG_JSONL markers, so the
+# gcloud-protection-report cron reads them with gh — no sign-in,
+# no host change, nothing written anywhere. Each line is one
+# fleet_runner pass (link_verify + teachback_site + gcloud
+# sections); the newest line is the latest pass.
+
+on:
+  workflow_dispatch:
+    inputs:
+      lines:
+        description: "How many newest log lines to print"
+        required: false
+        default: "20"
+        type: string
+
+jobs:
+  guards-log:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Print newest guards log lines from host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            "docker exec live-guards sh -c 'tail -n ${{ inputs.lines }} /data/guards.log.jsonl'" \
+            > guards-log.jsonl
+          echo "GUARDS_LOG_JSONL_BEGIN"
+          cat guards-log.jsonl
+          echo "GUARDS_LOG_JSONL_END"
+
+      - name: Upload guards log artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: guards-log
+          path: guards-log.jsonl
+          retention-days: 7

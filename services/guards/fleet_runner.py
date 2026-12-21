@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fleet runner — the fleet-host half of Taylor's guard suite.
 
-Runs ONE pass of the two site-facing checks and appends one JSON line
+Runs ONE pass of the site-facing checks and appends one JSON line
 to /data/guards.log.jsonl (run.sh loops it every
 ${GUARD_INTERVAL_SECONDS:-900} seconds):
 
@@ -28,6 +28,15 @@ ${GUARD_INTERVAL_SECONDS:-900} seconds):
      VM-side only (the document is not on the fleet) and is NOT run
      here.
 
+  3. gcloud_guard checks (added 2026-12-21, Taylor: "Make 24 hour
+     protection" for the Google Cloud services, "Same as members
+     and training site"): every route on both GKE Gateways, the
+     same services direct, and a bare TCP connect to Cloud SQL's
+     public IP — recorded under the record's "gcloud" key with an
+     "all_ok" flag. See gcloud_guard.py for the pass criteria
+     (content markers, because the Gateways' catch-all answers
+     HTTP 200 with the Master Dossier page for unknown paths).
+
 memory_lock.py and run_guards.py ship in this package for
 completeness but are never executed on the fleet: the memory files
 they protect live on Jasmine's VM.
@@ -44,6 +53,7 @@ from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from link_verify import ANCHOR, URL, route_curl, route_urllib  # noqa: E402
+from gcloud_guard import gcloud_checks  # noqa: E402
 
 LOG = os.environ.get("GUARDS_LOG", "/data/guards.log.jsonl")
 
@@ -83,6 +93,17 @@ def teachback_site_check():
             "detail": f"page reachable, HTTP {status}"}
 
 
+def gcloud_section():
+    """gcloud_guard's checks, failure-is-data like everything else
+    in this suite: an exception here becomes the section's content,
+    never a crashed pass."""
+    try:
+        return gcloud_checks()
+    except Exception as exc:
+        return {"all_ok": False,
+                "error": f"{type(exc).__name__}: {exc}"}
+
+
 def one_pass():
     routes = {"urllib": probe(route_urllib), "curl": probe(route_curl)}
     verified = any(r.get("http") == 200 for r in routes.values())
@@ -91,6 +112,7 @@ def one_pass():
         "url": URL,
         "link_verify": {"routes": routes, "verified": verified},
         "teachback_site": teachback_site_check(),
+        "gcloud": gcloud_section(),
     }
     line = json.dumps(record, sort_keys=True)
     print(line, flush=True)

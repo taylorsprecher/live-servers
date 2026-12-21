@@ -7,8 +7,9 @@ deploy"), following the port-charge-log install of the same day.
 
 ## What runs on the fleet — and what does not
 
-Only the two **site-facing** checks run here, via `fleet_runner.py`
-(one pass every 5 minutes, `GUARD_INTERVAL_SECONDS`):
+The **site-facing** checks run here, via `fleet_runner.py`
+(one pass every 5 minutes, `GUARD_INTERVAL_SECONDS`), plus the
+Google Cloud checks added 2026-12-21 (see the last section):
 
 - `link_verify.py` routes — probe the training site's public share
   link (urllib + curl) and record each route's status and whether the
@@ -54,3 +55,41 @@ Read it on the host:
 
     docker exec live-guards sh -c 'tail -n 5 /data/guards.log.jsonl'
     docker exec live-guards python3 /app/fleet_runner.py   # one extra pass now
+
+## Google Cloud checks (2026-12-21)
+
+At Taylor's direction ("Make 24 hour protection" for the Google
+Cloud services, "Same as members and training site", "Automate
+reporting"), `fleet_runner.py` now also runs `gcloud_guard.py` on
+every pass and records the results in the same log line under the
+**`gcloud`** key, with an `all_ok` flag. The checks, all against
+Google Cloud project "My First Project"
+(project-8b271ff1-51c6-4956-9f2):
+
+- **Both GKE Gateways** (136.110.157.228 and 8.233.219.16), nine
+  routes each: `/`, `/python/health`, `/antigravity/`, `/lambda/`,
+  `/bucket/`, `/vm/`, `/appengine/health`, `/event-processor/`,
+  `/sql/`. Content markers decide the pass, not the bare status:
+  the Gateways' catch-all answers HTTP 200 with the 2,336,044-byte
+  Master Dossier page for unknown paths, so `/` must return that
+  page (> 2,000,000 bytes), `/event-processor/` must return the
+  small Cloud Run "Congratulations" page (< 10,000 bytes — the
+  anti-fallthrough check), and `/bucket/`, `/vm/`,
+  `/appengine/health` and `/sql/` must carry their service
+  markers.
+- **The same services direct**: Cloud Run `hello`, App Engine
+  `/health`, the event-processor Cloud Run service, and the
+  taylor-vm-1 status server on its external IP.
+- **Cloud SQL reachability**: a bare TCP connect to the
+  taylor-sql public IP on port 5432 (pass = the connection
+  opens). No login attempt, no credentials — Taylor opened
+  public connections the same day.
+
+A failed or unreachable target is recorded as data in the line,
+never a crashed pass — the same failure-is-a-status rule as the
+link probes. Reporting is automated by the
+`gcloud-protection-report` cron (every 24 hours, per Taylor's
+Dec 18 watch cadence): it reads the newest lines through the
+read-only **ops-guards-log** workflow and reports to Taylor only
+on a failure, a state change, or a stale guard log; clean windows
+stay silent.

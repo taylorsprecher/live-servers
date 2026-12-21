@@ -8,6 +8,6 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY memory_lock.py teachback_guard.py link_verify.py run_guards.py \
-     fleet_runner.py run.sh /app/
+     gcloud_guard.py fleet_runner.py run.sh /app/
 RUN chmod +x /app/run.sh
 ENTRYPOINT ["/app/run.sh"]
