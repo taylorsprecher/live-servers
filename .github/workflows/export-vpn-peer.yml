@@ -21,6 +21,7 @@ on:
           - phone4
           - phone5
           - ipad
+          - appletv
       tunnel:
         description: "Which tunnel's container to export from"
         required: false

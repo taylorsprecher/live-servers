@@ -149,6 +149,24 @@ encrypted export path, delivered to Taylor's private files
 (`WireGuard_Tunnel1_iPad.conf`, `WireGuard_Tunnel2_iPad.conf` +
 QR PNGs) for import into the WireGuard app on the iPad Mini.
 
+## Peer added (2026-12-21) — appletv (Cave Apple TV) on BOTH tunnels
+
+On 2026-12-21 Taylor directed "Create duel wire in Tailscale on
+Apple TV and iPhone" (dual wire = the two WireGuard tunnels; the
+iPhone's `taylor` peer already has both). A new peer `appletv` was
+appended to `PEERS` for BOTH the `vpn` and `vpn2` services
+(`taylor,phone2,phone3,ipad,appletv`), so the image assigns it the
+next address in order with a fresh keypair on each tunnel:
+**10.8.0.6 on tunnel 1** and **10.9.0.6 on tunnel 2**, full tunnel
+(`ALLOWEDIPS=0.0.0.0/0`). Existing peers' keys are untouched. The
+`appletv` name was also added to the Export VPN peer config
+workflow's peer options. Client configs leave the host only through
+the encrypted export path, delivered to Taylor's private files
+(`WireGuard_Tunnel1_AppleTV.conf`, `WireGuard_Tunnel2_AppleTV.conf`
++ QR PNGs). Note: the Apple TV's role on the tailnet (subnet
+router / exit node) is separate; these configs are for a WireGuard
+client app on the Apple TV itself if Taylor chooses to run one.
+
 ## Deploy / verify
 
 - Deploy: the **Deploy VPN service** workflow (rsync + 
