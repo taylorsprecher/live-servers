@@ -125,6 +125,7 @@ from .pages import (
     funds_page,
     awsfeed_page,
     militaryrecords_page,
+    plasmatv_page,
     spiritconfirmed_page,
     screenshots_page,
     screenshot_item_page,
@@ -822,6 +823,32 @@ class Handler(BaseHTTPRequestHandler):
                     ),
                     "image/jpeg",
                 )
+        if path in (BASE + "/plasma-tv", BASE + "/plasma-tv/"):
+            # Plasma TV — Internal Diagram (2026-12-21, Taylor:
+            # "Install to tv" / "All 3"): the labeled internal
+            # diagram of a plasma TV Taylor sent today, shown
+            # full-width with its component labels listed.
+            # Signed-in members only, like /military-records;
+            # trailing-slash form serves the same page.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(plasmatv_page())
+        # Plasma TV diagram image (2026-12-21): the diagram
+        # photograph on the page. Sign-in only, exactly like
+        # the page itself — anonymous requests get the sign-in
+        # redirect, never the image bytes.
+        if path == BASE + "/plasma-tv/plasma-tv-internal-diagram.jpg":
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.stream_file(
+                os.path.join(
+                    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                    "plasma-tv-internal-diagram.jpg",
+                ),
+                "image/jpeg",
+            )
         if path in (BASE + "/spirit-confirmed", BASE + "/spirit-confirmed/"):
             # Spirit Confirmed (2026-12-19, Taylor: "Add to
             # member site as Spirit Confirmed with pages

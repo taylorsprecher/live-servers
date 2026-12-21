@@ -948,6 +948,26 @@ def militaryrecords_page():
     return _bundle_page("militaryrecords.html", "Military Records")
 
 
+def plasmatv_page():
+    """Plasma TV — Internal Diagram — the labeled internal
+    diagram of a plasma TV (back panel removed) that Taylor
+    sent December 21, 2026, installed the same day at his
+    direction ("Install to tv" / "All 3" — this member-site
+    page, the Jasmine TV space, and the Cave TV screen). The
+    page shows the diagram full-width and lists every
+    component label printed on it: power supply, Y-drive top
+    and bottom, Y-sustainer, Z-sustainer, X left/right
+    extensions, main board, tuner/audio, ATSC, control
+    (signal input), both internal speakers, external speaker
+    terminal, power SW, EMI filter + AC inlet, and the local
+    key remote control receiver. The image is served only
+    through this page's authenticated image route, exactly
+    like the Military Records proof photos. Sign-in only,
+    like the Military Records page. Presentation only: no
+    order, grant, or payment logic lives here."""
+    return _bundle_page("plasmatv.html", "Plasma TV — Internal Diagram")
+
+
 def screenshots_page():
     """Screenshots — the browsable gallery of Taylor's own
     screenshots and screen recordings, installed December 12,
