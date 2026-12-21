@@ -510,6 +510,18 @@ services:
       ZILLION_MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-}
       ZILLION_MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-}
       ZILLION_MINIO_BUCKET: ${ZILLION_MINIO_BUCKET:-zillion-objects}
+      # GCS backend (Google Cloud Storage XML API, bucket
+      # zillion-tb-gcs-bucket in us-west1; wired 2026-12-21 at
+      # Taylor's direction "Wire Google Cloud Storage in as a ZilTB
+      # backend"): the keys are HMAC keys for the project's
+      # zillion-gcs service account, delivered from GitHub secrets
+      # via ops/set-zillion-gcs-creds.sh into the host .env. Empty
+      # keys = GCS backend reported not configured. The SigV4 region
+      # must be the bucket's location (us-west1).
+      ZILLION_GCS_BUCKET: ${ZILLION_GCS_BUCKET:-zillion-tb-gcs-bucket}
+      ZILLION_GCS_REGION: ${ZILLION_GCS_REGION:-us-west1}
+      ZILLION_GCS_HMAC_ACCESS_KEY: ${ZILLION_GCS_HMAC_ACCESS_KEY:-}
+      ZILLION_GCS_HMAC_SECRET_KEY: ${ZILLION_GCS_HMAC_SECRET_KEY:-}
     volumes:
       - zillion-data:/data
     ports:
@@ -541,6 +553,10 @@ services:
       ZILLION_MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-}
       ZILLION_MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-}
       ZILLION_MINIO_BUCKET: ${ZILLION_MINIO_BUCKET:-zillion-objects}
+      ZILLION_GCS_BUCKET: ${ZILLION_GCS_BUCKET:-zillion-tb-gcs-bucket}
+      ZILLION_GCS_REGION: ${ZILLION_GCS_REGION:-us-west1}
+      ZILLION_GCS_HMAC_ACCESS_KEY: ${ZILLION_GCS_HMAC_ACCESS_KEY:-}
+      ZILLION_GCS_HMAC_SECRET_KEY: ${ZILLION_GCS_HMAC_SECRET_KEY:-}
     volumes:
       - zillion2-data:/data
     ports:

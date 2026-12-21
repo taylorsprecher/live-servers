@@ -138,6 +138,18 @@ else
   echo "CHECK zillion-minio not configured — MinIO smoke skipped"
 fi
 
+echo "=== GCS BACKEND SMOKE (only when configured) ==="
+if echo "${health}" | grep -q '"name": "gcs", "type": "gcs", "bucket": "[^"]*", "configured": true'; then
+  echo "CHECK zillion-gcs configured"
+  # The smoke object above must show the GCS backend in the PUT
+  # result's backends and in the verification phase.
+  echo "${put}" | grep -q '"gcs": {"ok": true}'
+  echo "${ver}" | grep -q '"gcs": {"ok": true, "result": "PASSED"'
+  echo "CHECK zillion-gcs-smoke ok"
+else
+  echo "CHECK zillion-gcs not configured — GCS smoke skipped"
+fi
+
 echo "=== GATEWAY FORCE-RECREATE (picks up /zillion/ location) ==="
 docker compose up -d --force-recreate gateway
 

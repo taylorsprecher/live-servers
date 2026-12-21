@@ -66,6 +66,26 @@ jobs:
           } | ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
               'bash /home/deploy/live-servers/ops/set-zillion-aws-creds.sh'
 
+      # Same delivery pattern for the GCS backend's HMAC keys
+      # (bucket zillion-tb-gcs-bucket, added 2026-12-21). Values
+      # travel on stdin only — never in argv, never echoed. When
+      # either secret is absent the step is skipped and the GCS
+      # backend stays unconfigured; it must never block the other
+      # backends. See ops/set-zillion-gcs-creds.sh.
+      - name: Deliver Zillion GCS HMAC keys to host .env (when configured)
+        env:
+          ZILLION_GCS_HMAC_ACCESS_KEY: ${{ secrets.ZILLION_GCS_HMAC_ACCESS_KEY }}
+          ZILLION_GCS_HMAC_SECRET_KEY: ${{ secrets.ZILLION_GCS_HMAC_SECRET_KEY }}
+        run: |
+          if [ -z "${ZILLION_GCS_HMAC_ACCESS_KEY}" ] || [ -z "${ZILLION_GCS_HMAC_SECRET_KEY}" ]; then
+            echo "ZILLION_GCS_HMAC_* secrets are not configured — GCS backend stays unconfigured."
+            exit 0
+          fi
+          { printf 'ZILLION_GCS_HMAC_ACCESS_KEY=%s\n' "${ZILLION_GCS_HMAC_ACCESS_KEY}"
+            printf 'ZILLION_GCS_HMAC_SECRET_KEY=%s\n' "${ZILLION_GCS_HMAC_SECRET_KEY}"
+          } | ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+              'bash /home/deploy/live-servers/ops/set-zillion-gcs-creds.sh'
+
       - name: Build + up zillion on host
         run: |
           ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
