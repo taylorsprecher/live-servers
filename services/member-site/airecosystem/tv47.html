@@ -339,9 +339,6 @@
                                 <h1 class="text-3xl font-extrabold text-white tracking-tight">FOUNDATION: SPATIAL ERA</h1>
                                 <p class="text-xs text-slate-300 line-clamp-2">Mastered in stereoscopic 4K for the 47-inch Apple Air TV. Features dynamic audio beamforming synchronized with head position.</p>
                                 <div class="flex items-center gap-3 pt-2">
-                                    <button onclick="openCinemaPlayer('FOUNDATION: SPATIAL ERA', '/members/assets/vendor/video/demo-reel.mp4')" class="px-6 py-2.5 rounded-xl bg-white text-slate-900 font-bold text-xs hover:bg-slate-200 transition flex items-center gap-2 shadow-glow">
-                                        <i class="fa-solid fa-play"></i> Watch Spatial
-                                    </button>
                                     <button onclick="triggerAmbilightGlow('#2997ff')" class="px-5 py-2.5 rounded-xl glass-panel text-xs font-semibold hover:bg-white/20 transition">
                                         Test Ambilight Pulse
                                     </button>
@@ -357,19 +354,19 @@
                             </div>
 
                             <div class="grid grid-cols-3 gap-4">
-                                <div class="tilt-card glass-panel-interactive rounded-2xl p-2.5 cursor-pointer" onclick="openCinemaPlayer('NEBULA DRIFT', '/members/assets/vendor/video/demo-reel.mp4')">
+                                <div class="tilt-card glass-panel-interactive rounded-2xl p-2.5">
                                     <img src="/members/assets/vendor/img/unsplash-photo-1518709268805-4e9042af9f23-w600.jpg" class="h-32 w-full object-cover rounded-xl mb-2" alt="Movie">
                                     <div class="font-bold text-xs truncate">Nebula Drift</div>
                                     <div class="text-[10px] text-slate-400">Sci-Fi • Spatial Dolby Atmos</div>
                                 </div>
 
-                                <div class="tilt-card glass-panel-interactive rounded-2xl p-2.5 cursor-pointer" onclick="openCinemaPlayer('PACIFIC DEPTHS', '/members/assets/vendor/video/demo-reel.mp4')">
+                                <div class="tilt-card glass-panel-interactive rounded-2xl p-2.5">
                                     <img src="/members/assets/vendor/img/unsplash-photo-1682687220063-4742bd7fd538-w600.jpg" class="h-32 w-full object-cover rounded-xl mb-2" alt="Ocean">
                                     <div class="font-bold text-xs truncate">Pacific Depths</div>
                                     <div class="text-[10px] text-slate-400">Documentary • 4K HDR</div>
                                 </div>
 
-                                <div class="tilt-card glass-panel-interactive rounded-2xl p-2.5 cursor-pointer" onclick="openCinemaPlayer('SOLARIS 2099', '/members/assets/vendor/video/demo-reel.mp4')">
+                                <div class="tilt-card glass-panel-interactive rounded-2xl p-2.5">
                                     <img src="/members/assets/vendor/img/unsplash-photo-1451187580459-43490279c0fa-w600.jpg" class="h-32 w-full object-cover rounded-xl mb-2" alt="Space">
                                     <div class="font-bold text-xs truncate">Solaris 2099</div>
                                     <div class="text-[10px] text-slate-400">Action • Head Tracked</div>
@@ -382,7 +379,7 @@
                     <div id="view-spatial" class="screen-view hidden relative z-20 px-8 py-4 space-y-4">
                         <h2 class="text-2xl font-bold">Spatial 3D Cinema Library</h2>
                         <div class="grid grid-cols-2 gap-4">
-                            <div class="glass-panel-interactive p-4 rounded-2xl flex items-center gap-4 cursor-pointer" onclick="openCinemaPlayer('AVATAR: OCEAN EXPEDITION', '/members/assets/vendor/video/demo-reel.mp4')">
+                            <div class="glass-panel-interactive p-4 rounded-2xl flex items-center gap-4">
                                 <img src="/members/assets/vendor/img/unsplash-photo-1509198397868-475647b2a1e5-w300.jpg" class="w-24 h-24 object-cover rounded-xl" alt="Movie">
                                 <div>
                                     <h4 class="font-bold text-sm">Avatar: Ocean Expedition</h4>
@@ -390,7 +387,7 @@
                                     <span class="inline-block mt-2 px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 text-[10px] font-bold">3D VISION OS</span>
                                 </div>
                             </div>
-                            <div class="glass-panel-interactive p-4 rounded-2xl flex items-center gap-4 cursor-pointer" onclick="openCinemaPlayer('AURORA: BEYOND EARTH', '/members/assets/vendor/video/demo-reel.mp4')">
+                            <div class="glass-panel-interactive p-4 rounded-2xl flex items-center gap-4">
                                 <img src="/members/assets/vendor/img/unsplash-photo-1534447677768-be436bb09401-w300.jpg" class="w-24 h-24 object-cover rounded-xl" alt="Aurora">
                                 <div>
                                     <h4 class="font-bold text-sm">Aurora: Beyond Earth</h4>
@@ -405,9 +402,6 @@
                     <div id="view-live" class="screen-view hidden relative z-20 px-8 py-4 space-y-4">
                         <h2 class="text-2xl font-bold">AirStream Live Feeds</h2>
                         <div class="glass-panel rounded-2xl p-4 flex gap-4 items-center">
-                            <video autoplay loop muted class="w-48 h-28 object-cover rounded-xl">
-                                <source src="/members/assets/vendor/video/demo-reel.mp4" type="video/mp4">
-                            </video>
                             <div>
                                 <span class="px-2 py-0.5 rounded bg-red-600 text-white font-bold text-[10px]">LIVE BROADCAST</span>
                                 <h3 class="font-bold text-lg mt-1">Apple Earth Keynote Channel</h3>
@@ -471,27 +465,6 @@
         </section>
 
     </main>
-
-    <!-- SPATIAL VIDEO PLAYER MODAL -->
-    <div id="cinemaModal" class="fixed inset-0 z-50 bg-black/95 backdrop-blur-2xl hidden flex flex-col justify-between p-6">
-        <div class="flex items-center justify-between z-20">
-            <div class="flex items-center gap-3">
-                <button onclick="closeCinemaPlayer()" class="w-10 h-10 rounded-full glass-panel flex items-center justify-center text-white hover:bg-white/20 transition">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-                <div>
-                    <h3 id="modalTitle" class="font-bold text-base text-white">Movie Title</h3>
-                    <span class="text-[11px] text-blue-400 font-semibold">47" Spatial Cinema Mode Active</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="my-auto max-w-4xl mx-auto w-full rounded-3xl overflow-hidden border border-white/20 shadow-2xl relative">
-            <video id="modalVideo" class="w-full aspect-video bg-black" controls>
-                <source id="modalVideoSrc" src="" type="video/mp4">
-            </video>
-        </div>
-    </div>
 
     <!-- AIRPLAY MODAL -->
     <div id="airplayModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-xl hidden flex items-center justify-center p-4">
@@ -609,26 +582,6 @@
             setTimeout(() => {
                 ambilight.style.background = ambilightColors['yosemite'];
             }, 2500);
-        }
-
-        // Cinema Video Player Modal Handlers
-        function openCinemaPlayer(title, videoSrc) {
-            const modal = document.getElementById('cinemaModal');
-            const video = document.getElementById('modalVideo');
-            const src = document.getElementById('modalVideoSrc');
-
-            document.getElementById('modalTitle').innerText = title;
-            src.src = videoSrc;
-            video.load();
-            video.play();
-            modal.classList.remove('hidden');
-        }
-
-        function closeCinemaPlayer() {
-            const modal = document.getElementById('cinemaModal');
-            const video = document.getElementById('modalVideo');
-            video.pause();
-            modal.classList.add('hidden');
         }
 
         function openAirPlayModal() {

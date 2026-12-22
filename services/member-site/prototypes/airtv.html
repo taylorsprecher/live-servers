@@ -241,14 +241,8 @@
 
                         <!-- Action Buttons -->
                         <div class="flex flex-wrap items-center gap-4 pt-2">
-                            <button onclick="openPlayerModal('NEBULA ODYSSEY', '/members/assets/vendor/video/demo-reel.mp4', '/members/assets/vendor/img/unsplash-photo-1534447677768-be436bb09401-w1200.jpg')" class="px-8 py-3.5 rounded-2xl bg-white text-slate-900 font-bold text-sm hover:bg-slate-200 hover:scale-105 active:scale-95 transition-all duration-300 shadow-glow flex items-center gap-3">
-                                <i class="fa-solid fa-play text-base"></i> Watch in Spatial 3D
-                            </button>
                             <button onclick="addToQueue('NEBULA ODYSSEY')" class="px-6 py-3.5 rounded-2xl glass-panel-interactive text-white font-semibold text-sm flex items-center gap-2">
                                 <i class="fa-solid fa-plus text-xs"></i> Queue
-                            </button>
-                            <button onclick="openTrailerModal()" class="px-6 py-3.5 rounded-2xl glass-panel-interactive text-white font-semibold text-sm flex items-center gap-2">
-                                <i class="fa-solid fa-film text-xs"></i> Trailer
                             </button>
                         </div>
                     </div>
@@ -279,8 +273,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                         
                         <!-- Movie Card 1 -->
-                        <div class="tilt-card glass-panel-interactive rounded-3xl overflow-hidden cursor-pointer group p-3 relative flex flex-col justify-between"
-                             onclick="openPlayerModal('CYBERPUNK 2099', '/members/assets/vendor/video/demo-reel.mp4', '/members/assets/vendor/img/unsplash-photo-1578632767115-351597cf2477-w800.jpg')">
+                        <div class="tilt-card glass-panel-interactive rounded-3xl overflow-hidden group p-3 relative flex flex-col justify-between">
                             <div class="relative h-64 rounded-2xl overflow-hidden mb-3">
                                 <img src="/members/assets/vendor/img/unsplash-photo-1578632767115-351597cf2477-w800.jpg" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="Cyberpunk Movie">
                                 <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60"></div>
@@ -293,8 +286,7 @@
                         </div>
 
                         <!-- Movie Card 2 -->
-                        <div class="tilt-card glass-panel-interactive rounded-3xl overflow-hidden cursor-pointer group p-3 relative flex flex-col justify-between"
-                             onclick="openPlayerModal('SILENT REALMS', '/members/assets/vendor/video/demo-reel.mp4', '/members/assets/vendor/img/unsplash-photo-1518709268805-4e9042af9f23-w800.jpg')">
+                        <div class="tilt-card glass-panel-interactive rounded-3xl overflow-hidden group p-3 relative flex flex-col justify-between">
                             <div class="relative h-64 rounded-2xl overflow-hidden mb-3">
                                 <img src="/members/assets/vendor/img/unsplash-photo-1518709268805-4e9042af9f23-w800.jpg" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="Fantasy Movie">
                                 <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60"></div>
@@ -307,8 +299,7 @@
                         </div>
 
                         <!-- Movie Card 3 -->
-                        <div class="tilt-card glass-panel-interactive rounded-3xl overflow-hidden cursor-pointer group p-3 relative flex flex-col justify-between"
-                             onclick="openPlayerModal('AQUATIC HORIZON', '/members/assets/vendor/video/demo-reel.mp4', '/members/assets/vendor/img/unsplash-photo-1682687220063-4742bd7fd538-w800.jpg')">
+                        <div class="tilt-card glass-panel-interactive rounded-3xl overflow-hidden group p-3 relative flex flex-col justify-between">
                             <div class="relative h-64 rounded-2xl overflow-hidden mb-3">
                                 <img src="/members/assets/vendor/img/unsplash-photo-1682687220063-4742bd7fd538-w800.jpg" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="Nature Ocean">
                                 <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60"></div>
@@ -321,8 +312,7 @@
                         </div>
 
                         <!-- Movie Card 4 -->
-                        <div class="tilt-card glass-panel-interactive rounded-3xl overflow-hidden cursor-pointer group p-3 relative flex flex-col justify-between"
-                             onclick="openPlayerModal('AURORA DRIFT', '/members/assets/vendor/video/demo-reel.mp4', '/members/assets/vendor/img/unsplash-photo-1509198397868-475647b2a1e5-w800.jpg')">
+                        <div class="tilt-card glass-panel-interactive rounded-3xl overflow-hidden group p-3 relative flex flex-col justify-between">
                             <div class="relative h-64 rounded-2xl overflow-hidden mb-3">
                                 <img src="/members/assets/vendor/img/unsplash-photo-1509198397868-475647b2a1e5-w800.jpg" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="Aurora Borealis">
                                 <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60"></div>
@@ -405,24 +395,6 @@
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div class="lg:col-span-2 glass-panel rounded-3xl overflow-hidden p-4 space-y-4">
-                        <div class="relative aspect-video rounded-2xl overflow-hidden bg-black flex items-center justify-center">
-                            <video id="liveStreamVideo" autoplay loop muted class="w-full h-full object-cover">
-                                <source src="/members/assets/vendor/video/demo-reel.mp4" type="video/mp4">
-                            </video>
-                            <span class="absolute top-4 left-4 px-3 py-1 rounded-full bg-red-600 text-xs font-bold tracking-wider">LIVE STREAM</span>
-                        </div>
-                        <div class="flex items-center justify-between px-2">
-                            <div>
-                                <h3 class="text-xl font-bold">Apple Earth Spatial Feed</h3>
-                                <p class="text-xs text-slate-400">Live 8K Feed from International Space Station</p>
-                            </div>
-                            <button onclick="toggleVideoMute()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold">
-                                <i id="muteIcon" class="fa-solid fa-volume-xmark mr-2"></i> Unmute
-                            </button>
-                        </div>
-                    </div>
-
                     <div class="glass-panel rounded-3xl p-5 space-y-4">
                         <h3 class="font-bold text-lg border-b border-white/10 pb-3">Guide / Upcoming</h3>
                         <div class="space-y-3">
@@ -450,12 +422,12 @@
                     <p class="text-slate-400 text-sm">Immersive environments and stereoscopic titles</p>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-                    <div class="glass-panel-interactive rounded-3xl p-4 cursor-pointer" onclick="openPlayerModal('INTERSTELLAR DEPT', '/members/assets/vendor/video/demo-reel.mp4', '/members/assets/vendor/img/unsplash-photo-1446776811953-b23d57bd21aa-w800.jpg')">
+                    <div class="glass-panel-interactive rounded-3xl p-4">
                         <img src="/members/assets/vendor/img/unsplash-photo-1446776811953-b23d57bd21aa-w800.jpg" class="h-48 w-full object-cover rounded-2xl mb-3" alt="Space">
                         <h3 class="font-bold">Interstellar Dept</h3>
                         <p class="text-xs text-slate-400">Head-tracked 3D Sound & Video</p>
                     </div>
-                    <div class="glass-panel-interactive rounded-3xl p-4 cursor-pointer" onclick="openPlayerModal('DESERT ECHOES', '/members/assets/vendor/video/demo-reel.mp4', '/members/assets/vendor/img/unsplash-photo-1509316975850-ff9c5deb0cd9-w800.jpg')">
+                    <div class="glass-panel-interactive rounded-3xl p-4">
                         <img src="/members/assets/vendor/img/unsplash-photo-1509316975850-ff9c5deb0cd9-w800.jpg" class="h-48 w-full object-cover rounded-2xl mb-3" alt="Desert">
                         <h3 class="font-bold">Desert Echoes</h3>
                         <p class="text-xs text-slate-400">Wide Field Spatial Render</p>
@@ -505,75 +477,6 @@
                 <button onclick="openAirPlayModal()" class="text-slate-300 hover:text-white transition">
                     <i class="fa-solid fa-airplay text-lg"></i>
                 </button>
-            </div>
-        </div>
-
-    </div>
-
-    <!-- MODAL 1: SPATIAL VIDEO PLAYER MODAL -->
-    <div id="playerModal" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-3xl hidden flex flex-col justify-between p-4 sm:p-8 transition-opacity duration-300">
-        
-        <!-- Ambient Background Glow Mirror -->
-        <canvas id="ambientCanvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-40 blur-3xl z-0"></canvas>
-
-        <!-- Top Control Overlay -->
-        <div class="relative z-10 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <button onclick="closePlayerModal()" class="w-10 h-10 rounded-full glass-panel flex items-center justify-center text-white hover:bg-white/20 transition">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-                <div>
-                    <h2 id="modalMovieTitle" class="font-bold text-lg text-white">Movie Title</h2>
-                    <span class="text-xs text-blue-400 font-semibold"><i class="fa-solid fa-cube mr-1"></i> VisionOS Spatial Cinema</span>
-                </div>
-            </div>
-
-            <!-- Spatial Mode & Environment Selector -->
-            <div class="flex items-center gap-3">
-                <select id="environmentSelect" onchange="changeEnvironment(this.value)" class="bg-black/50 border border-white/20 text-xs text-white rounded-full px-3 py-2 outline-none cursor-pointer backdrop-blur-md">
-                    <option value="hood">Mt. Hood Ambient</option>
-                    <option value="moon">Moon Cinema Surface</option>
-                    <option value="dark">Cinema Dark Mode</option>
-                </select>
-
-                <button onclick="toggleHeadTracking()" id="headTrackBtn" class="px-3 py-2 rounded-full glass-panel text-xs text-slate-200 border border-white/15 hover:bg-white/20 transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-arrows-spin text-blue-400"></i> Head Tracking: ON
-                </button>
-            </div>
-        </div>
-
-        <!-- Video Player Display Container -->
-        <div class="relative z-10 my-auto flex items-center justify-center max-w-5xl mx-auto w-full rounded-3xl overflow-hidden shadow-2xl border border-white/15 group">
-            <video id="spatialVideo" class="w-full max-h-[70vh] object-contain bg-black">
-                <source id="spatialVideoSrc" src="" type="video/mp4">
-            </video>
-
-            <!-- Play Overlay Button -->
-            <button onclick="toggleVideoPlay()" id="centerPlayBtn" class="absolute w-20 h-20 rounded-full bg-white/20 backdrop-blur-md border border-white/30 text-white flex items-center justify-center text-2xl group-hover:scale-110 transition opacity-80 group-hover:opacity-100">
-                <i id="centerPlayIcon" class="fa-solid fa-play ml-1"></i>
-            </button>
-        </div>
-
-        <!-- Bottom Scrubber & Controls -->
-        <div class="relative z-10 max-w-4xl mx-auto w-full glass-panel rounded-2xl p-4 space-y-2 border border-white/15">
-            <!-- Time Slider -->
-            <input id="videoScrubber" type="range" min="0" max="100" value="0" oninput="seekVideo(this.value)" class="w-full h-1.5 bg-white/20 rounded-lg appearance-none cursor-pointer accent-blue-500">
-
-            <div class="flex items-center justify-between text-xs text-slate-300">
-                <div class="flex items-center gap-4">
-                    <button onclick="toggleVideoPlay()" class="hover:text-white transition">
-                        <i id="videoPlayIcon" class="fa-solid fa-play text-base"></i>
-                    </button>
-                    <span id="videoTime">00:00 / 00:00</span>
-                </div>
-
-                <div class="flex items-center gap-4">
-                    <i class="fa-solid fa-volume-high text-xs"></i>
-                    <input type="range" min="0" max="1" step="0.1" value="1" oninput="setVideoVolume(this.value)" class="w-20 h-1 bg-white/20 rounded-lg appearance-none cursor-pointer accent-blue-500">
-                    <button onclick="openAirPlayModal()" class="hover:text-blue-400 transition">
-                        <i class="fa-solid fa-airplay text-sm"></i>
-                    </button>
-                </div>
             </div>
         </div>
 
@@ -639,25 +542,21 @@
             {
                 title: 'NEBULA ODYSSEY',
                 desc: 'Journey into the unmapped depths of interstellar gravity. Engineered natively for Apple Air Spatial Display with real-time head tracking and immersive 3D spatial field depth.',
-                img: '/members/assets/vendor/img/unsplash-photo-1534447677768-be436bb09401-w1920.jpg',
-                video: '/members/assets/vendor/video/demo-reel.mp4'
+                img: '/members/assets/vendor/img/unsplash-photo-1534447677768-be436bb09401-w1920.jpg'
             },
             {
                 title: 'CHRONO PROTOCOL',
                 desc: 'Time is a malleable vector. Experience the high-octane thriller remastered in stereoscopic 8K Vision Audio.',
-                img: '/members/assets/vendor/img/unsplash-photo-1518709268805-4e9042af9f23-w1920.jpg',
-                video: '/members/assets/vendor/video/demo-reel.mp4'
+                img: '/members/assets/vendor/img/unsplash-photo-1518709268805-4e9042af9f23-w1920.jpg'
             },
             {
                 title: 'DEEP ABYSS 3D',
                 desc: 'Explore oceanic trenches with ultra-realistic water depth caustics and surround spatial echo fields.',
-                img: '/members/assets/vendor/img/unsplash-photo-1682687220063-4742bd7fd538-w1920.jpg',
-                video: '/members/assets/vendor/video/demo-reel.mp4'
+                img: '/members/assets/vendor/img/unsplash-photo-1682687220063-4742bd7fd538-w1920.jpg'
             }
         ];
 
         let isMusicPlaying = false;
-        let headTrackingOn = true;
 
         // Initialize Application Events
         window.addEventListener('DOMContentLoaded', () => {
@@ -665,7 +564,6 @@
             setInterval(updateClock, 1000);
             init3DTilt();
             initVisualizerCanvas();
-            setupVideoListeners();
         });
 
         // Time Clock
@@ -731,95 +629,6 @@
             });
         }
 
-        // Spatial Player Modal Functions
-        function openPlayerModal(title, videoSrc, posterImg) {
-            const modal = document.getElementById('playerModal');
-            const video = document.getElementById('spatialVideo');
-            const src = document.getElementById('spatialVideoSrc');
-            
-            document.getElementById('modalMovieTitle').innerText = title;
-            src.src = videoSrc;
-            video.load();
-            video.play();
-            document.getElementById('centerPlayIcon').className = 'fa-solid fa-pause';
-            document.getElementById('videoPlayIcon').className = 'fa-solid fa-pause text-base';
-
-            modal.classList.remove('hidden');
-        }
-
-        function closePlayerModal() {
-            const modal = document.getElementById('playerModal');
-            const video = document.getElementById('spatialVideo');
-            video.pause();
-            modal.classList.add('hidden');
-        }
-
-        function toggleVideoPlay() {
-            const video = document.getElementById('spatialVideo');
-            const centerIcon = document.getElementById('centerPlayIcon');
-            const bottomIcon = document.getElementById('videoPlayIcon');
-
-            if (video.paused) {
-                video.play();
-                centerIcon.className = 'fa-solid fa-pause';
-                bottomIcon.className = 'fa-solid fa-pause text-base';
-            } else {
-                video.pause();
-                centerIcon.className = 'fa-solid fa-play ml-1';
-                bottomIcon.className = 'fa-solid fa-play text-base';
-            }
-        }
-
-        function setupVideoListeners() {
-            const video = document.getElementById('spatialVideo');
-            const scrubber = document.getElementById('videoScrubber');
-            const timeDisplay = document.getElementById('videoTime');
-
-            video.addEventListener('timeupdate', () => {
-                if (video.duration) {
-                    const pct = (video.currentTime / video.duration) * 100;
-                    scrubber.value = pct;
-
-                    const curMins = Math.floor(video.currentTime / 60);
-                    const curSecs = Math.floor(video.currentTime % 60).toString().padStart(2, '0');
-                    const durMins = Math.floor(video.duration / 60);
-                    const durSecs = Math.floor(video.duration % 60).toString().padStart(2, '0');
-                    timeDisplay.innerText = `${curMins}:${curSecs} / ${durMins}:${durSecs}`;
-                }
-            });
-        }
-
-        function seekVideo(val) {
-            const video = document.getElementById('spatialVideo');
-            if (video.duration) {
-                video.currentTime = (val / 100) * video.duration;
-            }
-        }
-
-        function setVideoVolume(val) {
-            const video = document.getElementById('spatialVideo');
-            video.volume = val;
-        }
-
-        function changeEnvironment(env) {
-            const ambient = document.getElementById('ambientCanvas');
-            if (env === 'moon') {
-                ambient.style.background = 'radial-gradient(circle, rgba(100,110,140,0.5) 0%, rgba(0,0,0,0.9) 100%)';
-            } else if (env === 'dark') {
-                ambient.style.background = 'rgba(0,0,0,0.95)';
-            } else {
-                ambient.style.background = 'radial-gradient(circle, rgba(41,151,255,0.3) 0%, rgba(175,82,222,0.2) 50%, rgba(0,0,0,0.9) 100%)';
-            }
-        }
-
-        function toggleHeadTracking() {
-            headTrackingOn = !headTrackingOn;
-            const btn = document.getElementById('headTrackBtn');
-            btn.innerHTML = headTrackingOn ? 
-                '<i class="fa-solid fa-arrows-spin text-blue-400"></i> Head Tracking: ON' : 
-                '<i class="fa-solid fa-ban text-slate-500"></i> Head Tracking: OFF';
-        }
-
         // AirPlay Modal Toggle
         function openAirPlayModal() {
             document.getElementById('airplayModal').classList.remove('hidden');
@@ -870,13 +679,6 @@
             document.getElementById('musicPlayIcon').className = 'fa-solid fa-pause text-sm';
         }
 
-        function toggleVideoMute() {
-            const vid = document.getElementById('liveStreamVideo');
-            const icon = document.getElementById('muteIcon');
-            vid.muted = !vid.muted;
-            icon.className = vid.muted ? 'fa-solid fa-volume-xmark mr-2' : 'fa-solid fa-volume-high mr-2';
-        }
-
         function toggleSpatialAudioQuick() {
             const el = document.getElementById('spatialAudioStatus');
             if (el.innerText === 'Spatial Audio') {
@@ -894,9 +696,6 @@
             setTimeout(() => badge.remove(), 2500);
         }
 
-        function openTrailerModal() {
-            openPlayerModal('NEBULA ODYSSEY (Official Trailer)', '/members/assets/vendor/video/demo-reel.mp4', '');
-        }
     </script>
 </body>
 </html>
