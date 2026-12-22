@@ -1,0 +1,46 @@
+name: Deploy Fleet Fixer
+
+# Targeted deploy: rsync the repo (same as deploy.yml), then build
+# and start ONLY the fixer service and verify on the host that
+# fleet_fixer.py is logging its fleet-service checks; see
+# ops/deploy-fleet-fixer.sh. No other service is rebuilt.
+# Directed 2026-12-22 (Taylor: "Automate fixes" / "Make it
+# standing" / "Wrap with 24 hour protection").
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy-fleet-fixer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Rsync repo to host
+        run: |
+          rsync -az --delete \
+            --exclude '.git/' \
+            --exclude '.env' \
+            --exclude 'secrets/' \
+            --exclude 'tls-state/' \
+            --exclude '.venv' \
+            --exclude 'venv' \
+            --exclude 'node_modules' \
+            --exclude '__pycache__' \
+            --exclude 'demo/' \
+            -e "ssh -i ~/.ssh/id_deploy" \
+            ./ "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/live-servers/"
+
+      - name: Build + up fixer on host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/live-servers/ops/deploy-fleet-fixer.sh'

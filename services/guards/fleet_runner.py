@@ -37,6 +37,20 @@ ${GUARD_INTERVAL_SECONDS:-900} seconds):
      (content markers, because the Gateways' catch-all answers
      HTTP 200 with the Master Dossier page for unknown paths).
 
+  4. auth0_guard checks (added 2026-12-22, Taylor: "Automate
+     fixes" / "Wrap with 24 hour protection"): the Auth0 email
+     path repaired the same morning — member sign-in page loads
+     and the Auth0 tenant's discovery document answers — recorded
+     under the record's "auth0" key with an "all_ok" flag.
+     DETECTION ONLY: nothing about Auth0 or AWS configuration is
+     ever changed from here. See auth0_guard.py.
+
+The fleet services themselves (member site, MacLAN, usb, cport,
+zillion/zillion2, vpn) are checked — and, within tight caps,
+restarted — by the separate fleet-fixer service
+(services/fleet-fixer), which appends its own lines carrying a
+"fleet" key to this same log.
+
 memory_lock.py and run_guards.py ship in this package for
 completeness but are never executed on the fleet: the memory files
 they protect live on Jasmine's VM.
@@ -54,6 +68,7 @@ from datetime import datetime, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from link_verify import ANCHOR, URL, route_curl, route_urllib  # noqa: E402
 from gcloud_guard import gcloud_checks  # noqa: E402
+from auth0_guard import auth0_checks  # noqa: E402
 
 LOG = os.environ.get("GUARDS_LOG", "/data/guards.log.jsonl")
 
@@ -104,6 +119,17 @@ def gcloud_section():
                 "error": f"{type(exc).__name__}: {exc}"}
 
 
+def auth0_section():
+    """auth0_guard's checks, failure-is-data like everything else
+    in this suite: an exception here becomes the section's content,
+    never a crashed pass."""
+    try:
+        return auth0_checks()
+    except Exception as exc:
+        return {"all_ok": False,
+                "error": f"{type(exc).__name__}: {exc}"}
+
+
 def one_pass():
     routes = {"urllib": probe(route_urllib), "curl": probe(route_curl)}
     verified = any(r.get("http") == 200 for r in routes.values())
@@ -113,6 +139,7 @@ def one_pass():
         "link_verify": {"routes": routes, "verified": verified},
         "teachback_site": teachback_site_check(),
         "gcloud": gcloud_section(),
+        "auth0": auth0_section(),
     }
     line = json.dumps(record, sort_keys=True)
     print(line, flush=True)

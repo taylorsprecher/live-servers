@@ -93,3 +93,35 @@ Dec 18 watch cadence): it reads the newest lines through the
 read-only **ops-guards-log** workflow and reports to Taylor only
 on a failure, a state change, or a stale guard log; clean windows
 stay silent.
+
+## Auth0 email-path checks (2026-12-22)
+
+At Taylor's direction the same morning ("Automate fixes" /
+"Wrap with 24 hour protection"), after the Auth0 email-code
+delivery repair (Auth0's provider wired to Amazon SES, domain
+identity 911transedu.net in us-west-2), `fleet_runner.py` also
+runs `auth0_guard.py` on every pass and records the results in
+the same log line under the **`auth0`** key, with an `all_ok`
+flag:
+
+- **sign_in_page** — the member sign-in page that starts the
+  password + Auth0 flow loads (HTTP 200).
+- **auth0_tenant** — the Auth0 tenant's discovery document
+  answers and names its own issuer.
+
+**Detection only.** Nothing about Auth0 or AWS configuration is
+ever changed from the fleet (the host holds no AWS credentials,
+by design, so the SES identity itself is not API-checkable from
+here — these checks watch everything around it). Failures ride
+the same 24-hour protection report as the gcloud section.
+
+## Fleet service checks and fixes (2026-12-22)
+
+The fleet services themselves (members, maclan, usb, cport,
+zillion, zillion2, vpn, vpn2) are checked — and, within tight
+caps, restarted — by the separate **fleet-fixer** service
+(`services/fleet-fixer`), which appends its own lines carrying
+a **`fleet`** key to this same log. The guards stay read-only;
+the fixer is the suite's only acting half. See
+`services/fleet-fixer/README.md` for the fix patterns, caps,
+and boundaries.

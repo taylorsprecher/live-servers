@@ -675,6 +675,37 @@ services:
     volumes:
       - guards-data:/data
 
+  # Fleet fixer (added 2026-12-22, Taylor: "Automate fixes" /
+  # "Make it standing — automate fixes across my sites and
+  # services" / "Wrap with 24 hour protection"). The acting half
+  # of the guard suite: every 5 minutes it checks the allowlisted
+  # fleet services (members, maclan, usb, cport, zillion,
+  # zillion2, vpn, vpn2) — container state plus the loopback
+  # health URLs the deploy scripts verify — and applies the two
+  # capped fix patterns (start a down container; one restart for
+  # a health-failing one), verifying health after each fix and
+  # appending one "fleet" line per pass to the guards log in the
+  # shared guards-data volume, where the 24-hour protection
+  # report reads it. Host networking reaches the loopback health
+  # ports; the docker.sock mount is its one privilege, and the
+  # code refuses any write outside the allowlist (never the
+  # gateway, the guards, itself, or the audited stack). No
+  # deploys, no rebuilds, no credentials. FLEET_FIX_ENABLED=0
+  # makes it detection-only. See services/fleet-fixer/README.md.
+  fixer:
+    build:
+      context: ./services/fleet-fixer
+    container_name: live-fixer
+    restart: unless-stopped
+    mem_limit: 128m
+    network_mode: host
+    environment:
+      FLEET_FIX_INTERVAL_SECONDS: "300"
+      FLEET_FIX_ENABLED: "1"
+    volumes:
+      - guards-data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+
   # Attack blocker (added 2026-12-08, Taylor: "Build script to
   # permanently block those attacks" / "Only block after probe").
   # Parses the fleet's own nginx access logs (read-only mount of the
