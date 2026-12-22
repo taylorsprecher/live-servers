@@ -18,8 +18,9 @@ Covers, in order:
     LH/FSH verification suites, which were run ad hoc and never saved
     as files): envelope integrity, signature classification incl. the
     LH/FSH prefix rules and the BT non-collision, sim-mode ingest +
-    COM3 mirroring with byte purity, the 5 s cellular failover gate,
-    a socat PTY plant pass, and the /api/status sink fields.
+    COM3/COM4 mirroring with byte purity, the 5 s cellular failover
+    gate, a socat PTY plant pass incl. PTY-plane LH/FSH mirroring,
+    and the /api/status sink fields.
 
 No real AWS call is made anywhere in this file.
 """
@@ -655,6 +656,40 @@ def t_mirror_twin_wire():
     assert snap["mirrors"]["COM3_DW"]["twin_of"] == "COM3"
 
 
+def t_fsh_mirror_com4():
+    # FSH counterpart of the COM3 tests (LH/FSH expansion, resumed
+    # 2026-12-22): a pulse frame mirrors byte-identically to COM4 AND
+    # its twin COM4_DW; a baseline FSH frame does not mirror; an LH
+    # surge lands on COM3 only and never on COM4.
+    ctl, ports, dyn, store = _sim_controller(with_store=True)
+    ctl.iot.connect()
+    pulse = b"\x41\xb0\x30PULSE"
+    baseline = b"\x41\x46\x30base"
+    ports["FSH"].feed(pulse)
+    asyncio.run(ctl._process_serial())
+    ports["FSH"].feed(baseline)
+    asyncio.run(ctl._process_serial())
+    assert bytes(ports["COM4"].tx_capture) == pulse
+    assert bytes(ports["COM4_DW"].tx_capture) == pulse
+    assert ctl.mirror_stats["COM4"]["frames"] == 1
+    assert ctl.mirror_stats["COM4_DW"]["frames"] == 1
+    ports["LH"].feed(b"\x41\xa0\x30SURGE")
+    asyncio.run(ctl._process_serial())
+    assert bytes(ports["COM3"].tx_capture) == b"\x41\xa0\x30SURGE"
+    assert bytes(ports["COM4"].tx_capture) == pulse  # unchanged
+    # Ingest: all three frames published + recorded, classified apart —
+    # the fsh_pulse prefix hit, the FSH baseline, the LH surge.
+    assert len(dyn) == 3
+    names = sorted(r["signature_name"] for r in store.recent(10))
+    assert names == ["fsh_bio_telemetry", "fsh_pulse", "lh_surge"], names
+    assert ctl.stats["FSH"]["frames"] == 2
+    snap = ctl.status_snapshot()
+    assert snap["mirrors"]["COM4"]["frames_mirrored"] == 1
+    assert snap["mirrors"]["COM4"]["header"] == "0x41B0"
+    assert snap["mirrors"]["COM4_DW"]["twin_of"] == "COM4"
+    store.close()
+
+
 def t_dual_wire_status():
     ctl, ports, dyn, _store = _sim_controller()
     snap = ctl.status_snapshot()
@@ -730,6 +765,54 @@ def t_pty_plant_subset():
         plant.close()
 
 
+def t_pty_mirror_bio():
+    # Bio-telemetry mirroring over the real PTY plane (LH/FSH
+    # expansion, resumed 2026-12-22): surge/pulse frames fed on the
+    # LH/FSH device ends are ingested by the controller and land
+    # byte-identical on the COM3/COM4 device ends and their twins.
+    from pty_ports import SocatPtyPlant
+    d = tempfile.mkdtemp(prefix="usb-sov-pty-bio-")
+    plant = SocatPtyPlant(d, main_mod.BAUD)
+    try:
+        ports = plant.start()
+        dyn = DynamoDbStubSink()
+        iot = MqttIoTStubSink(on_publish=dyn.put)
+        s3 = S3BatchLoggerStub(
+            log_dir=tempfile.mkdtemp(prefix="usb-sov-logs-"))
+        ctl = UnifiedSerialController(ports, iot, s3, dyn, EventLog())
+        surge = b"\x41\xa0\x30PTY-SURGE"
+        pulse = b"\x41\xb0\x30PTY-PULSE"
+        plant.endpoints["LH"].feed(surge)
+        plant.endpoints["FSH"].feed(pulse)
+        targets = {"COM3": surge, "COM4": pulse,
+                   "COM3_DW": surge, "COM4_DW": pulse}
+        # socat + raw fds settle asynchronously; poll the process step
+        # and drain the mirror device ends until all four land.
+        deadline = time.time() + 8
+        while time.time() < deadline:
+            asyncio.run(ctl._process_serial())
+            done = True
+            for name, want in targets.items():
+                plant.endpoints[name].drain()
+                if bytes(plant.endpoints[name].received) != want:
+                    done = False
+            if done:
+                break
+            time.sleep(0.05)
+        for name, want in targets.items():
+            got = bytes(plant.endpoints[name].received)
+            assert got == want, f"{name}: {got!r} != {want!r}"
+        assert ctl.mirror_stats["COM3"]["frames"] == 1
+        assert ctl.mirror_stats["COM4"]["frames"] == 1
+        assert ctl.mirror_stats["COM3_DW"]["frames"] == 1
+        assert ctl.mirror_stats["COM4_DW"]["frames"] == 1
+        assert ctl.stats["LH"]["frames"] == 1
+        assert ctl.stats["FSH"]["frames"] == 1
+        assert len(dyn) == 2
+    finally:
+        plant.close()
+
+
 TESTS = [
     ("sigv4: AWS published known-answer vector", t_sigv4_known_answer),
     ("sigv4: aws-activation copy signs identically", t_sigv4_copies_identical),
@@ -757,9 +840,11 @@ TESTS = [
     ("behavior: dual-wire twin pairs + Bluetooth pair forward", t_dual_wire_pairs_forward),
     ("behavior: CELL2 dual cellular path stands failover down", t_cell2_dual_cellular_path),
     ("behavior: mirror lands on COM3 and twin COM3_DW", t_mirror_twin_wire),
+    ("behavior: FSH pulse mirrors to COM4 and twin COM4_DW", t_fsh_mirror_com4),
     ("behavior: dual-wire status (31 wrapped ports)", t_dual_wire_status),
     ("behavior: 5s cellular failover gate", t_failover_gate),
     ("behavior: socat PTY plant subset", t_pty_plant_subset),
+    ("behavior: PTY-plane LH/FSH mirroring to COM3/COM4", t_pty_mirror_bio),
 ]
 
 
