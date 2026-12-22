@@ -1,0 +1,21 @@
+/* Self-hosted replacement for the Google Fonts "SF Pro" request
+   (vendored 2026-12-22).
+   Google Fonts does not serve Apple's SF Pro families — the css2
+   request for them returns HTTP 400, so the live pages received no
+   stylesheet from that link at all. These @font-face rules resolve
+   the same family names from the visitor's own system fonts via
+   local(), which is how SF Pro is licensed and distributed: Apple
+   devices render real SF Pro, other platforms fall back to the
+   pages' font stacks. No network load of any kind. */
+@font-face {
+  font-family: 'SF Pro Display';
+  src: local('SF Pro Display'), local('SFProDisplay-Regular'), local('.SF NS Display');
+  font-weight: 300 700;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'SF Pro Text';
+  src: local('SF Pro Text'), local('SFProText-Regular'), local('.SF NS Text');
+  font-weight: 300 500;
+  font-style: normal;
+}

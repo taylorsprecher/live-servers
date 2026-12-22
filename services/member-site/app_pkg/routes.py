@@ -496,6 +496,38 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             return self.wfile.write(data)
+        if path.startswith(BASE + "/assets/vendor/"):
+            # Vendored third-party assets for the prototype
+            # showcase pages (2026-12-22, Taylor: self-host every
+            # third-party load): JS/CSS/font/image files copied
+            # under assets/vendor/ so the prototype pages load
+            # nothing from outside hosts. Fixed directory segments
+            # only — no path traversal — and only the file kinds
+            # the vendored set uses.
+            rel = path[len(BASE + "/assets/vendor/"):]
+            parts = [p for p in rel.split("/") if p and p not in (".", "..")]
+            ctypes = {
+                ".js": "text/javascript; charset=utf-8",
+                ".css": "text/css; charset=utf-8",
+                ".woff2": "font/woff2",
+                ".woff": "font/woff",
+                ".ttf": "font/ttf",
+                ".jpg": "image/jpeg",
+                ".jpeg": "image/jpeg",
+                ".png": "image/png",
+                ".webp": "image/webp",
+                ".svg": "image/svg+xml",
+                ".mp4": "video/mp4",
+            }
+            ext = os.path.splitext(parts[-1])[1].lower() if parts else ""
+            if len(parts) == 2 and ext in ctypes:
+                vendor_path = os.path.join(
+                    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                    "assets", "vendor", parts[0], parts[1],
+                )
+                if os.path.isfile(vendor_path):
+                    return self.stream_asset(vendor_path, ctypes[ext])
+            return self.send_html("<h1>Not found</h1>", status=404)
         if path == BASE + "/root":
             return self.send_html(root_page())
         if path == BASE + "/preview":

@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Apple Air TV - Spatial Cinema & Entertainment</title>
     <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/members/assets/vendor/js/tailwindcss.js"></script>
     <!-- FontAwesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/members/assets/vendor/css/font-awesome.all.min.css">
     <!-- Google Font Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="/members/assets/vendor/css/fonts-inter.css" rel="stylesheet">
 
     <script>
         tailwind.config = {
@@ -195,7 +195,7 @@
                     <!-- Profile Avatar -->
                     <div class="relative group cursor-pointer" onclick="openNotificationBox()">
                         <div class="w-10 h-10 rounded-full p-0.5 bg-gradient-to-tr from-blue-400 via-purple-500 to-pink-500 shadow-md transition-transform group-hover:scale-105">
-                            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80" alt="User Profile" class="w-full h-full object-cover rounded-full">
+                            <img src="/members/assets/vendor/img/unsplash-photo-1534528741775-53994a69daeb-w150.jpg" alt="User Profile" class="w-full h-full object-cover rounded-full">
                         </div>
                         <span class="absolute top-0 right-0 w-3 h-3 bg-emerald-400 border-2 border-slate-900 rounded-full"></span>
                     </div>
@@ -212,7 +212,7 @@
                 <section class="relative rounded-[32px] overflow-hidden glass-panel p-6 sm:p-10 min-h-[480px] flex flex-col justify-end border border-white/15 shadow-spatial transition-all duration-500">
                     <!-- Hero Video / Image Background with Gradient Overlay -->
                     <div class="absolute inset-0 z-0">
-                        <img id="heroBgImage" src="https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1920&q=80" class="w-full h-full object-cover object-center scale-105 transition-transform duration-1000" alt="Hero Featured Movie">
+                        <img id="heroBgImage" src="/members/assets/vendor/img/unsplash-photo-1534447677768-be436bb09401-w1920.jpg" class="w-full h-full object-cover object-center scale-105 transition-transform duration-1000" alt="Hero Featured Movie">
                         <div class="absolute inset-0 bg-gradient-to-t from-[#040406] via-[#040406]/60 to-transparent"></div>
                         <div class="absolute inset-0 bg-gradient-to-r from-[#040406]/90 via-[#040406]/40 to-transparent"></div>
                     </div>
@@ -241,7 +241,7 @@
 
                         <!-- Action Buttons -->
                         <div class="flex flex-wrap items-center gap-4 pt-2">
-                            <button onclick="openPlayerModal('NEBULA ODYSSEY', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4', 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1200&q=80')" class="px-8 py-3.5 rounded-2xl bg-white text-slate-900 font-bold text-sm hover:bg-slate-200 hover:scale-105 active:scale-95 transition-all duration-300 shadow-glow flex items-center gap-3">
+                            <button onclick="openPlayerModal('NEBULA ODYSSEY', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4', '/members/assets/vendor/img/unsplash-photo-1534447677768-be436bb09401-w1200.jpg')" class="px-8 py-3.5 rounded-2xl bg-white text-slate-900 font-bold text-sm hover:bg-slate-200 hover:scale-105 active:scale-95 transition-all duration-300 shadow-glow flex items-center gap-3">
                                 <i class="fa-solid fa-play text-base"></i> Watch in Spatial 3D
                             </button>
                             <button onclick="addToQueue('NEBULA ODYSSEY')" class="px-6 py-3.5 rounded-2xl glass-panel-interactive text-white font-semibold text-sm flex items-center gap-2">
@@ -280,9 +280,9 @@
                         
                         <!-- Movie Card 1 -->
                         <div class="tilt-card glass-panel-interactive rounded-3xl overflow-hidden cursor-pointer group p-3 relative flex flex-col justify-between"
-                             onclick="openPlayerModal('CYBERPUNK 2099', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4', 'https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=800&q=80')">
+                             onclick="openPlayerModal('CYBERPUNK 2099', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4', '/members/assets/vendor/img/unsplash-photo-1578632767115-351597cf2477-w800.jpg')">
                             <div class="relative h-64 rounded-2xl overflow-hidden mb-3">
-                                <img src="https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=800&q=80" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="Cyberpunk Movie">
+                                <img src="/members/assets/vendor/img/unsplash-photo-1578632767115-351597cf2477-w800.jpg" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="Cyberpunk Movie">
                                 <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60"></div>
                                 <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-[10px] font-bold text-blue-400 border border-white/10">3D SPATIAL</span>
                             </div>
@@ -294,9 +294,9 @@
 
                         <!-- Movie Card 2 -->
                         <div class="tilt-card glass-panel-interactive rounded-3xl overflow-hidden cursor-pointer group p-3 relative flex flex-col justify-between"
-                             onclick="openPlayerModal('SILENT REALMS', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4', 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80')">
+                             onclick="openPlayerModal('SILENT REALMS', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4', '/members/assets/vendor/img/unsplash-photo-1518709268805-4e9042af9f23-w800.jpg')">
                             <div class="relative h-64 rounded-2xl overflow-hidden mb-3">
-                                <img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="Fantasy Movie">
+                                <img src="/members/assets/vendor/img/unsplash-photo-1518709268805-4e9042af9f23-w800.jpg" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="Fantasy Movie">
                                 <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60"></div>
                                 <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-[10px] font-bold text-purple-400 border border-white/10">DOLBY ATMOS</span>
                             </div>
@@ -308,9 +308,9 @@
 
                         <!-- Movie Card 3 -->
                         <div class="tilt-card glass-panel-interactive rounded-3xl overflow-hidden cursor-pointer group p-3 relative flex flex-col justify-between"
-                             onclick="openPlayerModal('AQUATIC HORIZON', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4', 'https://images.unsplash.com/photo-1682687220063-4742bd7fd538?auto=format&fit=crop&w=800&q=80')">
+                             onclick="openPlayerModal('AQUATIC HORIZON', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4', '/members/assets/vendor/img/unsplash-photo-1682687220063-4742bd7fd538-w800.jpg')">
                             <div class="relative h-64 rounded-2xl overflow-hidden mb-3">
-                                <img src="https://images.unsplash.com/photo-1682687220063-4742bd7fd538?auto=format&fit=crop&w=800&q=80" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="Nature Ocean">
+                                <img src="/members/assets/vendor/img/unsplash-photo-1682687220063-4742bd7fd538-w800.jpg" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="Nature Ocean">
                                 <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60"></div>
                                 <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-[10px] font-bold text-cyan-400 border border-white/10">8K SPATIAL</span>
                             </div>
@@ -322,9 +322,9 @@
 
                         <!-- Movie Card 4 -->
                         <div class="tilt-card glass-panel-interactive rounded-3xl overflow-hidden cursor-pointer group p-3 relative flex flex-col justify-between"
-                             onclick="openPlayerModal('AURORA DRIFT', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackMinimercial.mp4', 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=800&q=80')">
+                             onclick="openPlayerModal('AURORA DRIFT', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackMinimercial.mp4', '/members/assets/vendor/img/unsplash-photo-1509198397868-475647b2a1e5-w800.jpg')">
                             <div class="relative h-64 rounded-2xl overflow-hidden mb-3">
-                                <img src="https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=800&q=80" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="Aurora Borealis">
+                                <img src="/members/assets/vendor/img/unsplash-photo-1509198397868-475647b2a1e5-w800.jpg" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="Aurora Borealis">
                                 <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60"></div>
                                 <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-[10px] font-bold text-emerald-400 border border-white/10">VISION OS</span>
                             </div>
@@ -354,7 +354,7 @@
                         <!-- Channel 1 -->
                         <div class="glass-panel-interactive rounded-2xl p-4 flex gap-4 items-center cursor-pointer group" onclick="switchTab('live')">
                             <div class="relative w-28 h-20 rounded-xl overflow-hidden shrink-0">
-                                <img src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=400&q=80" class="w-full h-full object-cover group-hover:scale-105 transition-transform" alt="Space Channel">
+                                <img src="/members/assets/vendor/img/unsplash-photo-1451187580459-43490279c0fa-w400.jpg" class="w-full h-full object-cover group-hover:scale-105 transition-transform" alt="Space Channel">
                                 <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-red-600 text-[9px] font-bold text-white">LIVE</span>
                             </div>
                             <div class="flex-1 min-w-0">
@@ -367,7 +367,7 @@
                         <!-- Channel 2 -->
                         <div class="glass-panel-interactive rounded-2xl p-4 flex gap-4 items-center cursor-pointer group" onclick="switchTab('live')">
                             <div class="relative w-28 h-20 rounded-xl overflow-hidden shrink-0">
-                                <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=400&q=80" class="w-full h-full object-cover group-hover:scale-105 transition-transform" alt="Music Stage">
+                                <img src="/members/assets/vendor/img/unsplash-photo-1470225620780-dba8ba36b745-w400.jpg" class="w-full h-full object-cover group-hover:scale-105 transition-transform" alt="Music Stage">
                                 <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-red-600 text-[9px] font-bold text-white">LIVE</span>
                             </div>
                             <div class="flex-1 min-w-0">
@@ -380,7 +380,7 @@
                         <!-- Channel 3 -->
                         <div class="glass-panel-interactive rounded-2xl p-4 flex gap-4 items-center cursor-pointer group" onclick="switchTab('live')">
                             <div class="relative w-28 h-20 rounded-xl overflow-hidden shrink-0">
-                                <img src="https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=400&q=80" class="w-full h-full object-cover group-hover:scale-105 transition-transform" alt="Gaming">
+                                <img src="/members/assets/vendor/img/unsplash-photo-1511512578047-dfb367046420-w400.jpg" class="w-full h-full object-cover group-hover:scale-105 transition-transform" alt="Gaming">
                                 <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-red-600 text-[9px] font-bold text-white">LIVE</span>
                             </div>
                             <div class="flex-1 min-w-0">
@@ -450,13 +450,13 @@
                     <p class="text-slate-400 text-sm">Immersive environments and stereoscopic titles</p>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-                    <div class="glass-panel-interactive rounded-3xl p-4 cursor-pointer" onclick="openPlayerModal('INTERSTELLAR DEPT', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4', 'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=800&q=80')">
-                        <img src="https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=800&q=80" class="h-48 w-full object-cover rounded-2xl mb-3" alt="Space">
+                    <div class="glass-panel-interactive rounded-3xl p-4 cursor-pointer" onclick="openPlayerModal('INTERSTELLAR DEPT', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4', '/members/assets/vendor/img/unsplash-photo-1446776811953-b23d57bd21aa-w800.jpg')">
+                        <img src="/members/assets/vendor/img/unsplash-photo-1446776811953-b23d57bd21aa-w800.jpg" class="h-48 w-full object-cover rounded-2xl mb-3" alt="Space">
                         <h3 class="font-bold">Interstellar Dept</h3>
                         <p class="text-xs text-slate-400">Head-tracked 3D Sound & Video</p>
                     </div>
-                    <div class="glass-panel-interactive rounded-3xl p-4 cursor-pointer" onclick="openPlayerModal('DESERT ECHOES', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WhatCarCanYouGetForAGrand.mp4', 'https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=800&q=80')">
-                        <img src="https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=800&q=80" class="h-48 w-full object-cover rounded-2xl mb-3" alt="Desert">
+                    <div class="glass-panel-interactive rounded-3xl p-4 cursor-pointer" onclick="openPlayerModal('DESERT ECHOES', 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WhatCarCanYouGetForAGrand.mp4', '/members/assets/vendor/img/unsplash-photo-1509316975850-ff9c5deb0cd9-w800.jpg')">
+                        <img src="/members/assets/vendor/img/unsplash-photo-1509316975850-ff9c5deb0cd9-w800.jpg" class="h-48 w-full object-cover rounded-2xl mb-3" alt="Desert">
                         <h3 class="font-bold">Desert Echoes</h3>
                         <p class="text-xs text-slate-400">Wide Field Spatial Render</p>
                     </div>
@@ -470,13 +470,13 @@
                     <p class="text-slate-400 text-sm">Dolby Atmos Lossless Audio</p>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-6">
-                    <div class="glass-panel-interactive rounded-3xl p-4 text-center cursor-pointer group" onclick="playMusicTrack('Midnight Synths', 'The Weeknd', 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=500&q=80')">
-                        <img src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=500&q=80" class="w-full aspect-square object-cover rounded-2xl mb-3 shadow-lg group-hover:scale-105 transition" alt="Album Cover">
+                    <div class="glass-panel-interactive rounded-3xl p-4 text-center cursor-pointer group" onclick="playMusicTrack('Midnight Synths', 'The Weeknd', '/members/assets/vendor/img/unsplash-photo-1514525253161-7a46d19cd819-w500.jpg')">
+                        <img src="/members/assets/vendor/img/unsplash-photo-1514525253161-7a46d19cd819-w500.jpg" class="w-full aspect-square object-cover rounded-2xl mb-3 shadow-lg group-hover:scale-105 transition" alt="Album Cover">
                         <div class="font-bold text-sm truncate">Midnight Synths</div>
                         <div class="text-xs text-slate-400">The Weeknd</div>
                     </div>
-                    <div class="glass-panel-interactive rounded-3xl p-4 text-center cursor-pointer group" onclick="playMusicTrack('Solar Flare', 'Hans Zimmer', 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=500&q=80')">
-                        <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=500&q=80" class="w-full aspect-square object-cover rounded-2xl mb-3 shadow-lg group-hover:scale-105 transition" alt="Album Cover">
+                    <div class="glass-panel-interactive rounded-3xl p-4 text-center cursor-pointer group" onclick="playMusicTrack('Solar Flare', 'Hans Zimmer', '/members/assets/vendor/img/unsplash-photo-1470225620780-dba8ba36b745-w500.jpg')">
+                        <img src="/members/assets/vendor/img/unsplash-photo-1470225620780-dba8ba36b745-w500.jpg" class="w-full aspect-square object-cover rounded-2xl mb-3 shadow-lg group-hover:scale-105 transition" alt="Album Cover">
                         <div class="font-bold text-sm truncate">Solar Flare</div>
                         <div class="text-xs text-slate-400">Hans Zimmer</div>
                     </div>
@@ -488,7 +488,7 @@
         <!-- BOTTOM MUSIC / MEDIA PLAYER BAR -->
         <div id="musicBar" class="fixed bottom-4 left-4 right-4 max-w-4xl mx-auto glass-nav rounded-2xl p-3 z-30 shadow-2xl flex items-center justify-between border border-white/15">
             <div class="flex items-center gap-3">
-                <img id="musicBarArt" src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=200&q=80" class="w-12 h-12 rounded-xl object-cover shadow-md" alt="Current Music">
+                <img id="musicBarArt" src="/members/assets/vendor/img/unsplash-photo-1514525253161-7a46d19cd819-w200.jpg" class="w-12 h-12 rounded-xl object-cover shadow-md" alt="Current Music">
                 <div>
                     <div id="musicBarTitle" class="font-bold text-sm text-white">Midnight Synths</div>
                     <div id="musicBarArtist" class="text-xs text-slate-400">The Weeknd • Spatial Atmos</div>
@@ -639,19 +639,19 @@
             {
                 title: 'NEBULA ODYSSEY',
                 desc: 'Journey into the unmapped depths of interstellar gravity. Engineered natively for Apple Air Spatial Display with real-time head tracking and immersive 3D spatial field depth.',
-                img: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1920&q=80',
+                img: '/members/assets/vendor/img/unsplash-photo-1534447677768-be436bb09401-w1920.jpg',
                 video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4'
             },
             {
                 title: 'CHRONO PROTOCOL',
                 desc: 'Time is a malleable vector. Experience the high-octane thriller remastered in stereoscopic 8K Vision Audio.',
-                img: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1920&q=80',
+                img: '/members/assets/vendor/img/unsplash-photo-1518709268805-4e9042af9f23-w1920.jpg',
                 video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4'
             },
             {
                 title: 'DEEP ABYSS 3D',
                 desc: 'Explore oceanic trenches with ultra-realistic water depth caustics and surround spatial echo fields.',
-                img: 'https://images.unsplash.com/photo-1682687220063-4742bd7fd538?auto=format&fit=crop&w=1920&q=80',
+                img: '/members/assets/vendor/img/unsplash-photo-1682687220063-4742bd7fd538-w1920.jpg',
                 video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
             }
         ];
