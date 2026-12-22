@@ -9,19 +9,24 @@ import type {
   PingResult,
   TelemetryEvent,
 } from './types'
+import { DiagnosticsPanel } from './diagnostics'
 
 // MacLAN Phase 1 (complete) — macOS Network Settings-style UI.
 // Increment 2 finishes Phase 1: TCP/IP panel (DHCP/manual + cable
 // plug/unplug simulation), Bluetooth power/discoverability controls,
 // and a live bandwidth graph streaming from the telemetry SSE endpoint.
-// Bluetooth diagnostics (HCI/sniffer) remain Phase 2; the Ping Tester,
-// Bandwidth Test, and RF Spectrum Analyzer panels were upgraded/added
-// 2026-11-10 from the MacLAN1ZilTB spec and prototype.
+// The Ping Tester, Bandwidth Test, and RF Spectrum Analyzer panels were
+// upgraded/added 2026-11-10 from the MacLAN1ZilTB spec and prototype.
+// Phase 2 (2026-12-22): the Diagnostics panel (Security & Encryption
+// Analyzer + HCI Command Inspector, src/diagnostics.tsx) — a thin view
+// over the canonical Python engine in the backend; the static demo was
+// left exactly as it was (Taylor's decision).
 
 const NAV = [
   { id: 'overview', label: 'Overview', icon: '🌐' },
   { id: 'tcpip', label: 'TCP/IP', icon: '🔌' },
   { id: 'devices', label: 'Devices', icon: '🖥️' },
+  { id: 'diagnostics', label: 'Diagnostics', icon: '🛡️' },
   { id: 'ping', label: 'Ping Tester', icon: '📡' },
   { id: 'bandwidth', label: 'Bandwidth Test', icon: '📊' },
   { id: 'spectrum', label: 'RF Spectrum', icon: '📻' },
@@ -1075,7 +1080,7 @@ export default function App() {
         </nav>
         <div className="sidefoot muted small">
           Backend: FastAPI · SQLite<br />
-          Phase 2 · RF spectrum live<br />
+          Phase 2 · Diagnostics live<br />
           Cloud: 1ZilTBCloud (later phase)
         </div>
       </aside>
@@ -1099,6 +1104,13 @@ export default function App() {
           ) : (
             <p className="muted">Loading devices…</p>
           ))}
+        {tab === 'diagnostics' && (
+          <DiagnosticsPanel
+            devices={devices}
+            bluetoothPower={config?.bluetooth.power ?? true}
+            onRefresh={loadAll}
+          />
+        )}
         {tab === 'ping' && (
           <PingTester
             cableConnected={config?.cable_connected ?? true}

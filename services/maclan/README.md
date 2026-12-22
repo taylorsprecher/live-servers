@@ -1,4 +1,20 @@
-# MacLAN — local build (Increment 2 — Phase 1 complete)
+# MacLAN — fleet copy (Phase 1 complete; Phase 2 diagnostics synced 2026-12-22)
+
+> **Fleet sync (2026-12-22):** this copy was synced from the canonical
+> build (`~/workspace/builds/maclan`, commits c33b2c1 → 508139c) per
+> Taylor's decisions: React App only, Python canonical engine, real
+> CoreBluetooth. Synced: the Python diagnostics engine
+> (`backend/app/diagnostics.py` + `main.py` wiring + `backend/tests/`),
+> the React Diagnostics panel (`frontend/src/diagnostics.tsx`,
+> `App.tsx`, `types.ts`), and the `native/` shell. Preserved from this
+> fleet copy: the Fleet design-system `styles.css` (canonical
+> diagnostics rules appended, colors re-pointed at the Fleet tokens),
+> the Vite 8 build toolchain (`package.json`/`package-lock.json`), the
+> 24-hour clock formatting in `App.tsx`, and all deploy plumbing
+> (Dockerfile, compose contract — port 8000, `BASE_PATH=/maclan`,
+> `/health`). The static `demo/` stays only in the canonical build.
+> `frontend/dist` is prebuilt here with `VITE_BASE_PATH=/maclan/`
+> (see DEPLOY.md).
 
 MacLAN is Taylor's LAN/Bluetooth network-management app, specced in the
 Drive document **MacLAN1ZilTB.docx** (10-phase roadmap). This repo is the
@@ -9,7 +25,8 @@ back end** (the "1ZilTBCloud" shape from Phase 4, run locally with SQLite).
 maclan/
 ├── frontend/   React + TypeScript + Vite — macOS Network Settings-style UI
 ├── backend/    FastAPI — devices, network status/config, telemetry (SQLite)
-└── demo/       Self-contained static demo (single index.html, no backend)
+└── native/     Phase 3 SwiftUI shell — real CoreBluetooth (uncompiled;
+                first build is on Taylor's Mac — see native/README.md)
 ```
 
 ## Run it
@@ -54,6 +71,12 @@ with `npm run build` (output in `frontend/dist/`).
   plus **Bluetooth radio controls** (power, discoverability, local name).
   Turning the radio off drops connected devices to "paired" and blocks
   pairing, like real macOS.
+- **Diagnostics (Phase 2, 2026-12-22):** Security & Encryption
+  Analyzer + HCI Command Inspector panel. A thin React view over the
+  Python engine — pairing a device (here or in Devices) runs the
+  staged SMP simulation in the security terminal; connect/disconnect
+  and the six manual inject buttons land CMD/EVT pairs in the HCI
+  packet table.
 - Ping Tester: terminal-style simulated ICMP output.
 - **Bandwidth Meter:** live canvas graph streaming 1 sample/sec from the
   backend's telemetry SSE endpoint (seeded from persisted history).
@@ -73,14 +96,18 @@ with `npm run build` (output in `frontend/dist/`).
 - `POST /api/telemetry`, `GET /api/telemetry` (optional `?metric=` filter)
 - `GET /api/telemetry/stream` — SSE bandwidth samples (1/sec, persisted)
 - `POST /api/diagnostics/ping` — simulated ping
+- `GET /api/diagnostics/hci/commands`, `GET /api/diagnostics/hci/packets`,
+  `POST /api/diagnostics/hci/exchange` — HCI Command Inspector (Phase 2)
+- `GET /api/diagnostics/security`, `POST /api/diagnostics/security/pair`
+  — Security & Encryption Analyzer (Phase 2); the engine is
+  `backend/app/diagnostics.py`, tests in `backend/tests/`
+  (`.venv/bin/python -m pytest tests/`)
 - SQLite storage in `backend/maclan.db` (created and seeded on first run;
   delete the file to reset).
 
-**Demo (`demo/index.html`)**
-- One static file, no backend and no network calls: the Phase 1 UI with
-  the same simulated state machine in the browser (devices, TCP/IP +
-  cable, Bluetooth radio, ping, animated bandwidth graph). Open it
-  directly or drop it into any static site as a section.
+**Demo** — the self-contained static demo (`demo/index.html`) lives
+only in the canonical build (`~/workspace/builds/maclan/demo/`); it is
+not carried in this fleet copy and the deploy rsync excludes it.
 
 ## What is stubbed / simulated
 
@@ -92,8 +119,12 @@ with `npm run build` (output in `frontend/dist/`).
   the planned schema so the swap is mechanical.
 - **No auth yet** — spec Phase 4/5 adds accounts, JWT, and encryption
   (Secure Enclave / AES-GCM are native-phase items).
-- **Phase 2 diagnostics not started** — HCI console, packet sniffer, and
-  RF analyzer come after this Phase 1 completion, per the spec sequence.
+- **Phase 2 diagnostics (2026-12-22):** the HCI console and security
+  analyzer are implemented in the Python engine (simulated SMP/HCI
+  exchanges — no real Bluetooth hardware is touched by the web build);
+  the RF analyzer panel predates them. The packet sniffer and
+  collision detector remain future Phase 2 items. The native shell's
+  CoreBluetooth manager is the real-hardware path.
 
 ## Roadmap (from the spec)
 

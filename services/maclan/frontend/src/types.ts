@@ -101,3 +101,46 @@ export interface PingResult {
   avg_ms: number
   simulated: boolean
 }
+
+// Phase 2 diagnostics — shapes served by the Python engine
+// (backend app/diagnostics.py) under /api/diagnostics/*.
+
+export interface HciCommandEntry {
+  opcode: string
+  raw_hex: string
+}
+
+export interface HciPacket {
+  id: number
+  ts: number
+  t_ms: number
+  direction: 'HOST -> CTRL' | 'CTRL -> HOST' | string
+  type: 'CMD' | 'EVT' | 'ACL' | string
+  opcode: string
+  raw_hex: string
+}
+
+export interface SecurityEvent {
+  id: number
+  ts: number
+  time: string // "HH:MM:SS" server-side wall clock
+  device_id: number
+  status: string // SEC_INIT | PAIR_METHOD | PASSKEY_REQ | LINK_KEY | AUTH_SUCCESS
+  message: string
+}
+
+export interface SecuritySession {
+  device_id: number
+  device_name: string
+  encrypted: boolean
+  link_key: string | null
+  cipher: string | null
+  stage: string // initiated | pairing_method | passkey | complete
+  started_at: number
+  completed_at: number | null
+}
+
+export interface SecurityState {
+  sessions: SecuritySession[]
+  events: SecurityEvent[]
+}

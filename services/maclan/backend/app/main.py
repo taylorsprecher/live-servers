@@ -17,6 +17,13 @@ Increment 2 (Phase 1 completion):
   the radio off drops connected Bluetooth devices and blocks pairing.
 - Bandwidth telemetry: a Server-Sent Events stream that generates,
   persists, and pushes one throughput sample per second.
+
+Phase 2 (2026-12-22):
+- Diagnostics engine in app/diagnostics.py (Python is canonical, per
+  Taylor's decision): Security & Encryption Analyzer (staged SMP
+  pairing simulation) and HCI Command Inspector (six-command table,
+  packet log, simulated Command_Complete events), exposed under
+  /api/diagnostics/* and fed by Bluetooth device transitions.
 """
 
 import asyncio
@@ -35,6 +42,8 @@ from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from . import diagnostics
+
 # Public path prefix the app is mounted under (e.g. "/maclan" when a
 # gateway forwards http://host/maclan/* to this service, keeping the
 # prefix in the request path). Empty for root hosting. FastAPI's
@@ -48,7 +57,7 @@ DB_PATH = Path(
         Path(__file__).resolve().parent.parent / "maclan.db",
     )
 )
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 app = FastAPI(
     title="MacLAN / 1ZilTBCloud (local dev)", version=VERSION, root_path=BASE_PATH
@@ -165,6 +174,14 @@ def init_db() -> None:
 @app.on_event("startup")
 def _startup() -> None:
     init_db()
+    diagnostics.bind_persist(_persist_diagnostic)
+
+
+def _persist_diagnostic(source: str, metric: str, payload: dict) -> None:
+    """Telemetry persistence for diagnostics-engine output."""
+    with closing(db()) as conn:
+        log_event(conn, source, metric, payload=payload)
+        conn.commit()
 
 
 # ---------------------------------------------------------------------------
@@ -275,6 +292,14 @@ class BluetoothIn(BaseModel):
     power: bool | None = None
     discoverable: bool | None = None
     name: str | None = None
+
+
+class HciExchangeIn(BaseModel):
+    opcode: str
+
+
+class SecurityPairIn(BaseModel):
+    device_id: int
 
 
 def _check_ip(value: str | None, field: str) -> None:
@@ -476,7 +501,33 @@ def device_action(device_id: int, action: str):
             (target, time.time(), device_id),
         )
         conn.commit()
-        return dict(conn.execute("SELECT * FROM devices WHERE id=?", (device_id,)).fetchone())
+        updated = dict(conn.execute("SELECT * FROM devices WHERE id=?", (device_id,)).fetchone())
+    # Phase 2: the diagnostics engine observes Bluetooth transitions —
+    # pairing runs the SMP analyzer; connect/disconnect land in the HCI
+    # packet log as controller exchanges.
+    if updated["kind"] == "bluetooth":
+        if action == "pair":
+            diagnostics.start_pairing(device_id, updated["name"],
+                                      on_complete=_pairing_completed)
+        elif action == "connect":
+            diagnostics.log_exchange("HCI_Create_Connection")
+        elif action == "disconnect":
+            diagnostics.log_exchange("HCI_Disconnect")
+    return updated
+
+
+def _pairing_completed(device_id: int) -> None:
+    """When an analyzer pairing run finishes, an unpaired device ends
+    up paired (the Devices-tab pair action already set that state; this
+    covers analyzer-initiated runs from the Diagnostics panel)."""
+    with closing(db()) as conn:
+        row = conn.execute("SELECT state FROM devices WHERE id=?", (device_id,)).fetchone()
+        if row is not None and row["state"] == "unpaired":
+            conn.execute(
+                "UPDATE devices SET state='paired', last_seen=? WHERE id=?",
+                (time.time(), device_id),
+            )
+            conn.commit()
 
 
 @app.post("/api/telemetry")
@@ -555,6 +606,59 @@ async def telemetry_stream(request: Request):
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+# ---------------------------------------------------------------------------
+# Phase 2 diagnostics — Security & Encryption Analyzer + HCI Command
+# Inspector. The engine lives in app/diagnostics.py (Python, canonical);
+# these endpoints are its API surface for the React Diagnostics panel
+# and, later, the native app.
+# ---------------------------------------------------------------------------
+@app.get("/api/diagnostics/hci/commands")
+def hci_commands():
+    return {"commands": diagnostics.command_table()}
+
+
+@app.get("/api/diagnostics/hci/packets")
+def hci_packets(limit: int = 100):
+    return diagnostics.list_packets(limit=limit)
+
+
+@app.post("/api/diagnostics/hci/exchange")
+def hci_exchange(body: HciExchangeIn):
+    if body.opcode not in diagnostics.HCI_COMMAND_TABLE:
+        raise HTTPException(422, f"Unknown HCI opcode '{body.opcode}'")
+    packet = diagnostics.log_exchange(body.opcode)
+    return {"command": packet, "event_pending": True}
+
+
+@app.get("/api/diagnostics/security")
+def security_state(device_id: int | None = None):
+    return {
+        "sessions": diagnostics.list_sessions(),
+        "events": diagnostics.list_events(device_id=device_id),
+    }
+
+
+@app.post("/api/diagnostics/security/pair")
+def security_pair(body: SecurityPairIn):
+    """Start the staged SMP analyzer run for one Bluetooth device."""
+    with closing(db()) as conn:
+        row = conn.execute("SELECT * FROM devices WHERE id=?", (body.device_id,)).fetchone()
+        if row is None:
+            raise HTTPException(404, "Device not found")
+        if row["kind"] != "bluetooth":
+            raise HTTPException(422, "Security analysis applies to Bluetooth devices")
+        if not get_config(conn)["bt_power"]:
+            raise HTTPException(409, "Bluetooth is off — turn it on to pair")
+        device = dict(row)
+    existing = diagnostics.session_for(body.device_id)
+    if existing and existing["stage"] not in ("complete",):
+        raise HTTPException(409, "Pairing analysis already in progress for this device")
+    session = diagnostics.start_pairing(
+        body.device_id, device["name"], on_complete=_pairing_completed
+    )
+    return {"session": session}
 
 
 @app.post("/api/diagnostics/ping")

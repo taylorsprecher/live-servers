@@ -129,3 +129,27 @@ canvas.bw { width: 100%; height: auto; display: block; background: var(--ink); b
 .gaugewrap { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
 canvas.gauge { background: var(--ink); border-radius: 8px; display: block; }
 .legend { flex-wrap: wrap; }
+
+/* 2026-12-22 — Phase 2 Diagnostics panel (Security Analyzer + HCI),
+   synced from the canonical build. Layout rules are the canonical ones;
+   colors are re-pointed at the Fleet tokens above (the security
+   terminal stays ink-dark, like the other canvases). */
+.notice {
+  display: flex; gap: 12px; align-items: center;
+  background: var(--ok-soft); border: 1px solid var(--ok); border-radius: var(--radius);
+  padding: 10px 14px; margin-bottom: 16px; font-size: 14px;
+}
+.notice button { margin-left: auto; text-transform: none; }
+.secterm {
+  background: var(--ink); border: 1px solid var(--ink-soft); border-radius: var(--radius);
+  color: #eaf1f4;
+  padding: 12px 14px; margin-top: 14px;
+  font-family: var(--mono); font-size: 12.5px;
+  max-height: 300px; overflow-y: auto;
+}
+.secevent { display: flex; gap: 8px; padding: 2px 0; line-height: 1.5; }
+.secevent .stime { color: #a9c6c5; flex-shrink: 0; }
+.secevent .sstatus { font-weight: 600; flex-shrink: 0; min-width: 118px; }
+.hcibtns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.hcibtns button { text-transform: none; font-size: 12px; }
+.hcitable td { font-size: 12.5px; }
