@@ -122,7 +122,7 @@ def signup(email, password):
 
 
 # --- the data module itself ---------------------------------------
-check("49 teachbacks extracted", len(TEACHBACKS) == 49)
+check("51 teachbacks extracted", len(TEACHBACKS) == 51)
 check("every teachback has id, title, and a body",
       all(t["id"] and t["title"] and len(t["body"]) > 500
           for t in TEACHBACKS))
@@ -179,7 +179,7 @@ check("non-owner sees the CCCE buy link", "/buy/ccce" in b)
 check("non-owner sees NO teachback body text",
       all(m not in b for m in BODY_MARKERS))
 check("non-owner sees no table of contents",
-      "Contents — 49 teachbacks" not in b)
+      "Contents — 51 teachbacks" not in b)
 check("non-owner sees NO HB 2011 alignment content",
       all(m not in b for m in HB_MARKERS))
 s, raw, _ = req_bytes(plain_op, "GET", "/teachbacks/research.pdf")
@@ -197,7 +197,7 @@ grant_access(owner_id, "ccce")
 s, b, _ = req(owner_op, "GET", "/teachbacks")
 check("CCCE owner GET /teachbacks is 200", s == 200)
 check("CCCE owner sees the table of contents",
-      "Contents — 49 teachbacks" in b)
+      "Contents — 51 teachbacks" in b)
 check("CCCE owner sees the full teachback body text",
       all(m in b for m in BODY_MARKERS))
 check("CCCE owner sees every teachback section anchor",
