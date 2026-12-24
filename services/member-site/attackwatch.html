@@ -53,48 +53,48 @@
       <!-- ATTACK-WATCH-DATA:BEGIN — AUTOMATION HOOK: every figure in this card lives inside this one marked block (the JSON data script, the headline table, the new-activity list, and the caption). The daily fleet attacks graph rebuild refreshes ONLY inside these BEGIN/END markers via ~/workspace/tools/attack_watch_refresh/refresh_attack_watch.py, fed by ~/workspace/tools/fleet_attacks_graph/attack_watch_data.json; it must not touch anything outside them. -->
         <script type="application/json" id="attack-watch-data">
 {
-  "caption": "Fleet Attacks — On Record. Dec 23, 2026: 5,476 requests from 943 IPs against the 911transedu.net fleet; 79.3% returned 404. New today: a WordPress directory sweep from 103.59.160.245 (154 requests), a PHP webshell sweep from 20.124.118.71 (95), config-file and .env probe clusters (34.96.46.13, 34.96.63.54, 34.96.52.219, 91.92.40.91–94), WordPress wlwmanifest probes, HNAP1 probes, and MCP endpoint probes from a new source. No probe succeeded. — Taylor Sprecher, Taylor's Transgender Patient Awareness, LLC",
-  "date_label": "December 23, 2026",
-  "ips": 943,
+  "caption": "Fleet Attacks — On Record. Dec 24, 2026: 5,216 requests from 921 IPs against the 911transedu.net fleet; 78.8% returned 404. New today: a PHP webshell sweep from 20.226.33.237 (26 requests), NemesIIS probes from 223.206.56.228 (23), an admin scan from 62.210.142.171 (18), Vite probes from 45.138.12.6 (18), an /upl.php probe, MCP probes and Sitecore probes from new sources. No probe succeeded. — Taylor Sprecher, Taylor's Transgender Patient Awareness, LLC",
+  "date_label": "December 24, 2026",
+  "ips": 921,
   "new_activity": [
-    "<strong>WordPress directory sweep</strong> — new source 103.59.160.245 sent 154 requests, December 23, 0841 UTC onward, enumerating /wp-admin/, /wp-admin/css/, /wp-includes/* and /wp-content/* (78×404, 76×308).",
-    "<strong>PHP webshell sweep</strong> — new source 20.124.118.71 sent 95 requests, December 23, 0244 UTC onward (hellopress wp_filemanager.php, this_is_a_new_hello_world.php, /congeree.php, /king.php, /alfa.php and more; 94×404, 1×308) — the same family as the December 21–22 sweeps, from a new source.",
-    "<strong>Config-file probe cluster</strong> — three new sources (34.96.46.13 with 48, 34.96.63.54 with 45, 34.96.52.219 with 44) probed for /.vite/manifest.json, /firebase-config.json, /api/config.json, /api/.env, /api/env.js, /asset-manifest.json, /.well-known/openid-configuration, /swagger/openapi.json and /docker-compose.yml. All 404.",
-    "<strong>.env and secrets probe cluster</strong> — four new sources (91.92.40.91 with 23, 91.92.40.93 with 21, 91.92.40.94 with 16, 91.92.40.92 with 13), December 23, 1219 UTC, probed for /.env variants, /config.js, /secrets.json, /credentials.json, /firebase.json and /.git/HEAD. All 404.",
-    "<strong>WordPress wlwmanifest probes</strong> — new sources 172.237.70.43 and 161.248.188.19 sent 22 requests each against /wp-includes/wlwmanifest.xml and /xmlrpc.php?rsd. 404/400.",
-    "<strong>HNAP1 and router probes</strong> — new source 165.22.85.47 sent 8 requests, December 22, 2146 UTC, against /HNAP1, /sdk and /evox/about. All 404.",
-    "<strong>MCP endpoint probes</strong> — new source 31.14.254.117 sent 7 requests, December 23, 0316 UTC, against /api/mcp, /mcp/, /mcp and /sse — the same probe family seen before, from a new source. 404/308.",
+    "<strong>PHP webshell sweep</strong> — new source 20.226.33.237 sent 26 requests, December 23, 1742 UTC onward (hellopress wp_filemanager.php, this_is_a_new_hello_world.php, /frr.php, /s.php, /m9.php, /x33.php) — the same family as the December 21–23 sweeps, from a new source. All 404.",
+    "<strong>NemesIIS OWA probes</strong> — new source 223.206.56.228 sent 23 requests, December 23, 2229 UTC onward, with new exploit-marker variants and paths. All 404.",
+    "<strong>Admin scan</strong> — new source 62.210.142.171 sent 18 requests, December 24, 0426 UTC onward, against /manage/account/login and /admin/index.html; its only 200 was the public /login page.",
+    "<strong>Vite probes</strong> — new source 45.138.12.6 sent 18 requests, December 24, 0336 UTC onward, against the new paths /@vite/client, /@id/__vite-browser-external and /app/@vite/client. 404/400/308/307.",
+    "<strong>Upload probe</strong> — new source 159.65.182.163 sent 13 requests, December 23, 2345 UTC onward, including the new path /upl.php, plus /form.html and /t4. 10×404, 2×400, 1×308.",
+    "<strong>MCP endpoint probes</strong> — new source 5.226.140.83 sent 8 requests, December 24, 0358 UTC, against /api/mcp, /mcp/, /mcp and /sse — the same probe family seen before, from a new source. 404/308.",
+    "<strong>Sitecore and weblogin probes</strong> — new source 35.206.135.14 sent 8 requests, December 24, 0306 UTC, against /sitecore/login, /weblogin.cgi, /cgi-bin/home.tcl and /openapi.json. All 404 apart from the standing redirect.",
     "No SSH logins or attempts. WireGuard: the three directed peers (Taylor, Eva, Jasper) plus the iPad and Apple TV peers added December 21 at Taylor's direction."
   ],
-  "pct_404": 79.3,
+  "pct_404": 78.8,
   "probes_succeeded": "None — no probe got a 2xx",
-  "requests": 5476,
-  "updated": "2026-12-23"
+  "requests": 5216,
+  "updated": "2026-12-24"
 }
         </script>
         <p class="note">Kept current automatically: the daily fleet attacks graph rebuild refreshes the figures, the new-activity lines, and the graph in this card.</p>
-        <h2>Fleet attacks — December 23, 2026</h2>
+        <h2>Fleet attacks — December 24, 2026</h2>
         <table>
           <tbody>
-            <tr><th>Requests</th><td>5,476</td></tr>
-            <tr><th>Distinct IPs</th><td>943</td></tr>
-            <tr><th>Returned 404</th><td>79.3%</td></tr>
+            <tr><th>Requests</th><td>5,216</td></tr>
+            <tr><th>Distinct IPs</th><td>921</td></tr>
+            <tr><th>Returned 404</th><td>78.8%</td></tr>
             <tr><th>Probes succeeded</th><td>None — no probe got a 2xx</td></tr>
           </tbody>
         </table>
         <p>New today:</p>
         <ul>
-          <li><strong>WordPress directory sweep</strong> — new source 103.59.160.245 sent 154 requests, December 23, 0841 UTC onward, enumerating /wp-admin/, /wp-admin/css/, /wp-includes/* and /wp-content/* (78×404, 76×308).</li>
-          <li><strong>PHP webshell sweep</strong> — new source 20.124.118.71 sent 95 requests, December 23, 0244 UTC onward (hellopress wp_filemanager.php, this_is_a_new_hello_world.php, /congeree.php, /king.php, /alfa.php and more; 94×404, 1×308) — the same family as the December 21–22 sweeps, from a new source.</li>
-          <li><strong>Config-file probe cluster</strong> — three new sources (34.96.46.13 with 48, 34.96.63.54 with 45, 34.96.52.219 with 44) probed for /.vite/manifest.json, /firebase-config.json, /api/config.json, /api/.env, /api/env.js, /asset-manifest.json, /.well-known/openid-configuration, /swagger/openapi.json and /docker-compose.yml. All 404.</li>
-          <li><strong>.env and secrets probe cluster</strong> — four new sources (91.92.40.91 with 23, 91.92.40.93 with 21, 91.92.40.94 with 16, 91.92.40.92 with 13), December 23, 1219 UTC, probed for /.env variants, /config.js, /secrets.json, /credentials.json, /firebase.json and /.git/HEAD. All 404.</li>
-          <li><strong>WordPress wlwmanifest probes</strong> — new sources 172.237.70.43 and 161.248.188.19 sent 22 requests each against /wp-includes/wlwmanifest.xml and /xmlrpc.php?rsd. 404/400.</li>
-          <li><strong>HNAP1 and router probes</strong> — new source 165.22.85.47 sent 8 requests, December 22, 2146 UTC, against /HNAP1, /sdk and /evox/about. All 404.</li>
-          <li><strong>MCP endpoint probes</strong> — new source 31.14.254.117 sent 7 requests, December 23, 0316 UTC, against /api/mcp, /mcp/, /mcp and /sse — the same probe family seen before, from a new source. 404/308.</li>
+          <li><strong>PHP webshell sweep</strong> — new source 20.226.33.237 sent 26 requests, December 23, 1742 UTC onward (hellopress wp_filemanager.php, this_is_a_new_hello_world.php, /frr.php, /s.php, /m9.php, /x33.php) — the same family as the December 21–23 sweeps, from a new source. All 404.</li>
+          <li><strong>NemesIIS OWA probes</strong> — new source 223.206.56.228 sent 23 requests, December 23, 2229 UTC onward, with new exploit-marker variants and paths. All 404.</li>
+          <li><strong>Admin scan</strong> — new source 62.210.142.171 sent 18 requests, December 24, 0426 UTC onward, against /manage/account/login and /admin/index.html; its only 200 was the public /login page.</li>
+          <li><strong>Vite probes</strong> — new source 45.138.12.6 sent 18 requests, December 24, 0336 UTC onward, against the new paths /@vite/client, /@id/__vite-browser-external and /app/@vite/client. 404/400/308/307.</li>
+          <li><strong>Upload probe</strong> — new source 159.65.182.163 sent 13 requests, December 23, 2345 UTC onward, including the new path /upl.php, plus /form.html and /t4. 10×404, 2×400, 1×308.</li>
+          <li><strong>MCP endpoint probes</strong> — new source 5.226.140.83 sent 8 requests, December 24, 0358 UTC, against /api/mcp, /mcp/, /mcp and /sse — the same probe family seen before, from a new source. 404/308.</li>
+          <li><strong>Sitecore and weblogin probes</strong> — new source 35.206.135.14 sent 8 requests, December 24, 0306 UTC, against /sitecore/login, /weblogin.cgi, /cgi-bin/home.tcl and /openapi.json. All 404 apart from the standing redirect.</li>
           <li>No SSH logins or attempts. WireGuard: the three directed peers (Taylor, Eva, Jasper) plus the iPad and Apple TV peers added December 21 at Taylor's direction.</li>
         </ul>
-        <p><img class="graph" src="/members/attack-watch/fleet-graph.png" alt="Fleet Attacks graph — December 23, 2026" /></p>
-        <p class="note">Fleet Attacks — On Record. Dec 23, 2026: 5,476 requests from 943 IPs against the 911transedu.net fleet; 79.3% returned 404. New today: a WordPress directory sweep from 103.59.160.245 (154 requests), a PHP webshell sweep from 20.124.118.71 (95), config-file and .env probe clusters (34.96.46.13, 34.96.63.54, 34.96.52.219, 91.92.40.91–94), WordPress wlwmanifest probes, HNAP1 probes, and MCP endpoint probes from a new source. No probe succeeded. — Taylor Sprecher, Taylor's Transgender Patient Awareness, LLC</p>
+        <p><img class="graph" src="/members/attack-watch/fleet-graph.png" alt="Fleet Attacks graph — December 24, 2026" /></p>
+        <p class="note">Fleet Attacks — On Record. Dec 24, 2026: 5,216 requests from 921 IPs against the 911transedu.net fleet; 78.8% returned 404. New today: a PHP webshell sweep from 20.226.33.237 (26 requests), NemesIIS probes from 223.206.56.228 (23), an admin scan from 62.210.142.171 (18), Vite probes from 45.138.12.6 (18), an /upl.php probe, MCP probes and Sitecore probes from new sources. No probe succeeded. — Taylor Sprecher, Taylor's Transgender Patient Awareness, LLC</p>
 
       <!-- ATTACK-WATCH-DATA:END -->
       </div>
