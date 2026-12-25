@@ -230,6 +230,25 @@ PAYLEDGER_SALES_URL = (os.environ.get("PAYLEDGER_SALES_URL") or "").strip()
 PAYLEDGER_ADMIN_TOKEN = (os.environ.get("PAYLEDGER_ADMIN_TOKEN") or "").strip()
 
 
+# Plaid snapshot for the My Dashboard finance page (Taylor,
+# 2026-12-25: "No demo only real"). The owner's Plaid feed is read
+# on the owner's own tooling (the fraud-watch pattern: the Plaid
+# connector CLI on Jasmine's VM, credentials never in this
+# service) and the resulting snapshot JSON is POSTed to
+# /members/prototypes/myfinance/snapshot, gated by
+# PLAID_SNAPSHOT_TOKEN (host .env only, set from the repo secret
+# of the same name by the deploy-members workflow; unset = the
+# endpoint fails closed at 404 and the page shows its honest
+# no-snapshot state). The snapshot lives on the data volume,
+# beside the database, never in the repo. Business Checking 3003
+# is NOT in Plaid, so it can never appear in a snapshot.
+PLAID_SNAPSHOT_PATH = os.environ.get(
+    "PLAID_SNAPSHOT_PATH",
+    os.path.join(os.path.dirname(DB_PATH), "plaid_snapshot.json"))
+_PLAID_TOKEN_ENV = "PLAID_SNAPSHOT_" + "TOKEN"
+PLAID_SNAPSHOT_TOKEN = (os.environ.get(_PLAID_TOKEN_ENV) or "").strip()
+
+
 BTC_RATE_URL = "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"
 
 

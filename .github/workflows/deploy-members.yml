@@ -92,7 +92,7 @@ jobs:
         working-directory: services/member-site
         run: |
           set -e
-          for t in test_phone test_storefront test_addon test_approvals test_bug_guard test_owner_reset test_teachbacks test_sso test_auth0; do
+          for t in test_phone test_storefront test_addon test_approvals test_bug_guard test_owner_reset test_teachbacks test_sso test_auth0 test_realpages; do
             echo "=== $t ==="
             python3 "$t.py"
           done
@@ -181,6 +181,24 @@ jobs:
           fi
           ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
               'bash /home/deploy/live-servers/ops/set-auth0-config.sh' < /tmp/auth0-payload.txt
+
+      # Plaid snapshot intake token: runs on EVERY deploy-members
+      # run (the "No demo only real" rework, 2026-12-25). Upserts
+      # PLAID_SNAPSHOT_TOKEN from the repo secret into the host
+      # .env before the build. The value travels via an
+      # environment variable, never interpolated into the shell
+      # script text, and an empty secret leaves the host value
+      # untouched. See ops/set-plaid-snapshot-token.sh.
+      - name: Upsert Plaid snapshot token into host .env
+        env:
+          PLAID_SNAPSHOT_TOKEN_VALUE: ${{ secrets.PLAID_SNAPSHOT_TOKEN }}
+        run: |
+          if [ -z "$PLAID_SNAPSHOT_TOKEN_VALUE" ]; then
+            echo "PLAID_SNAPSHOT_TOKEN repo secret is not set; host .env left untouched."
+            exit 0
+          fi
+          printf 'PLAID_SNAPSHOT_TOKEN=%s\n' "$PLAID_SNAPSHOT_TOKEN_VALUE" | ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+              'bash /home/deploy/live-servers/ops/set-plaid-snapshot-token.sh'
 
       # Auth0 callback host switch: runs ONLY when the dispatcher
       # set the auth0_callback_training_site input true. Writes

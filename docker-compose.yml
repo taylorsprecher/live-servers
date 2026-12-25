@@ -199,6 +199,14 @@ services:
       # checks (the host .env value both services read).
       PAYLEDGER_SALES_URL: http://payledger:8000/ledger/sales
       PAYLEDGER_ADMIN_TOKEN: ${PAYLEDGER_ADMIN_TOKEN:-}
+      # Plaid snapshot intake (Taylor, 2026-12-25, "No demo only
+      # real"): the owner-only My Finance prototype page renders
+      # from a Plaid snapshot the owner's tooling POSTs to the
+      # app; this token is the intake's only credential. Host
+      # .env only (set from the repo secret of the same name by
+      # the deploy-members workflow, ops/set-plaid-snapshot-token.sh);
+      # unset = the intake fails closed at 404.
+      PLAID_SNAPSHOT_TOKEN: ${PLAID_SNAPSHOT_TOKEN:-}
       # Bug guard (app_pkg/bug_guard.py): blocks attack-probe
       # traffic in the app and reports blocks to a file on the
       # volume. Armed only when the host .env entry is 1 (set via

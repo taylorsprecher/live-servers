@@ -1,0 +1,521 @@
+{
+  "generated_at": "2026-12-25T20:26:27Z",
+  "generated_at_label": "December 25, 2026",
+  "sources": "GitHub repos (gh repo list), live-servers fleet services (git log), and ~/workspace project directories (newest file activity)",
+  "status_rule": "Active = activity in the last 30 days \u00b7 Stale = 31-180 days \u00b7 Dormant = over 180 days \u00b7 Archived = archived on GitHub",
+  "projects": [
+    {
+      "name": "member-site",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-12-25",
+      "url": "",
+      "days_since": 0,
+      "status": "active"
+    },
+    {
+      "name": "live-servers-fix",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-12-25",
+      "url": "",
+      "days_since": 0,
+      "status": "active"
+    },
+    {
+      "name": "live-servers",
+      "source": "GitHub",
+      "detail": "Python",
+      "last_activity": "2026-12-25",
+      "url": "https://github.com/taylorsprecher/live-servers",
+      "days_since": 0,
+      "status": "active"
+    },
+    {
+      "name": "usb-sovereign",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-12-22",
+      "url": "",
+      "days_since": 3,
+      "status": "active"
+    },
+    {
+      "name": "maclan",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-12-22",
+      "url": "",
+      "days_since": 3,
+      "status": "active"
+    },
+    {
+      "name": "guards",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-12-22",
+      "url": "",
+      "days_since": 3,
+      "status": "active"
+    },
+    {
+      "name": "gcloud-hello",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-12-22",
+      "url": "",
+      "days_since": 3,
+      "status": "active"
+    },
+    {
+      "name": "fleet-fixer",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-12-22",
+      "url": "",
+      "days_since": 3,
+      "status": "active"
+    },
+    {
+      "name": "vpn",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-12-21",
+      "url": "",
+      "days_since": 4,
+      "status": "active"
+    },
+    {
+      "name": "antigravity-install",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-12-20",
+      "url": "",
+      "days_since": 5,
+      "status": "active"
+    },
+    {
+      "name": "zillion-storage",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-12-17",
+      "url": "",
+      "days_since": 8,
+      "status": "active"
+    },
+    {
+      "name": "xbox-cloud-saves",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-12-16",
+      "url": "",
+      "days_since": 9,
+      "status": "active"
+    },
+    {
+      "name": "wyze-bridge",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-12-16",
+      "url": "",
+      "days_since": 9,
+      "status": "active"
+    },
+    {
+      "name": "syncflow",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-12-16",
+      "url": "",
+      "days_since": 9,
+      "status": "active"
+    },
+    {
+      "name": "specmatrix",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-12-16",
+      "url": "",
+      "days_since": 9,
+      "status": "active"
+    },
+    {
+      "name": "portal",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-12-16",
+      "url": "",
+      "days_since": 9,
+      "status": "active"
+    },
+    {
+      "name": "fmp",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-12-16",
+      "url": "",
+      "days_since": 9,
+      "status": "active"
+    },
+    {
+      "name": "fastapi-app",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-12-16",
+      "url": "",
+      "days_since": 9,
+      "status": "active"
+    },
+    {
+      "name": "cport-pipeline",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-12-16",
+      "url": "",
+      "days_since": 9,
+      "status": "active"
+    },
+    {
+      "name": "cell-tower-lan",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-12-16",
+      "url": "",
+      "days_since": 9,
+      "status": "active"
+    },
+    {
+      "name": "drive-library-install",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-12-12",
+      "url": "",
+      "days_since": 13,
+      "status": "active"
+    },
+    {
+      "name": "payment-ledger",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-12-11",
+      "url": "",
+      "days_since": 14,
+      "status": "active"
+    },
+    {
+      "name": "attackblock",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-12-09",
+      "url": "",
+      "days_since": 16,
+      "status": "active"
+    },
+    {
+      "name": "port-charge-log",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-12-08",
+      "url": "",
+      "days_since": 17,
+      "status": "active"
+    },
+    {
+      "name": "live-servers-repo",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-12-07",
+      "url": "",
+      "days_since": 18,
+      "status": "active"
+    },
+    {
+      "name": "hopperwrapper-build",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-12-07",
+      "url": "",
+      "days_since": 18,
+      "status": "active"
+    },
+    {
+      "name": "email-forward",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-12-07",
+      "url": "",
+      "days_since": 18,
+      "status": "active"
+    },
+    {
+      "name": "connectable-pathways",
+      "source": "GitHub",
+      "detail": "TypeScript",
+      "last_activity": "2026-12-06",
+      "url": "https://github.com/taylorsprecher/connectable-pathways",
+      "days_since": 19,
+      "status": "active"
+    },
+    {
+      "name": "apple-tv-wrapper",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-12-06",
+      "url": "",
+      "days_since": 19,
+      "status": "active"
+    },
+    {
+      "name": "prototypes-site",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-11-30",
+      "url": "",
+      "days_since": 25,
+      "status": "active"
+    },
+    {
+      "name": "memberwrapper-build",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-11-30",
+      "url": "",
+      "days_since": 25,
+      "status": "active"
+    },
+    {
+      "name": "openscad-projects",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-11-28",
+      "url": "",
+      "days_since": 27,
+      "status": "active"
+    },
+    {
+      "name": "openscad-install",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-11-28",
+      "url": "",
+      "days_since": 27,
+      "status": "active"
+    },
+    {
+      "name": "pathways-install",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-11-26",
+      "url": "",
+      "days_since": 29,
+      "status": "active"
+    },
+    {
+      "name": "lightningport-build",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-11-26",
+      "url": "",
+      "days_since": 29,
+      "status": "active"
+    },
+    {
+      "name": "ems-app-build",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-11-26",
+      "url": "",
+      "days_since": 29,
+      "status": "active"
+    },
+    {
+      "name": "cportlightening-build",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-11-26",
+      "url": "",
+      "days_since": 29,
+      "status": "active"
+    },
+    {
+      "name": "body-palace-install",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-11-26",
+      "url": "",
+      "days_since": 29,
+      "status": "active"
+    },
+    {
+      "name": "bluetooth-build",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-11-26",
+      "url": "",
+      "days_since": 29,
+      "status": "active"
+    },
+    {
+      "name": "blackberry-lan-install",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-11-26",
+      "url": "",
+      "days_since": 29,
+      "status": "active"
+    },
+    {
+      "name": "streammic-install",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-11-25",
+      "url": "",
+      "days_since": 30,
+      "status": "active"
+    },
+    {
+      "name": "streammic-build",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-11-25",
+      "url": "",
+      "days_since": 30,
+      "status": "active"
+    },
+    {
+      "name": "vpn-dns",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-11-22",
+      "url": "",
+      "days_since": 33,
+      "status": "stale"
+    },
+    {
+      "name": "sskpython-build",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-11-22",
+      "url": "",
+      "days_since": 33,
+      "status": "stale"
+    },
+    {
+      "name": "cportpython-build",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-11-22",
+      "url": "",
+      "days_since": 33,
+      "status": "stale"
+    },
+    {
+      "name": "files-library",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-11-20",
+      "url": "",
+      "days_since": 35,
+      "status": "stale"
+    },
+    {
+      "name": "blackberry-lan",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-11-20",
+      "url": "",
+      "days_since": 35,
+      "status": "stale"
+    },
+    {
+      "name": "aircore",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-11-20",
+      "url": "",
+      "days_since": 35,
+      "status": "stale"
+    },
+    {
+      "name": "minio-build",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-11-18",
+      "url": "",
+      "days_since": 37,
+      "status": "stale"
+    },
+    {
+      "name": "flutter-app",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-11-18",
+      "url": "",
+      "days_since": 37,
+      "status": "stale"
+    },
+    {
+      "name": "wan-build",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-11-14",
+      "url": "",
+      "days_since": 41,
+      "status": "stale"
+    },
+    {
+      "name": "proxy",
+      "source": "Fleet service",
+      "detail": "live-servers fleet",
+      "last_activity": "2026-11-14",
+      "url": "",
+      "days_since": 41,
+      "status": "stale"
+    },
+    {
+      "name": "python_cloud_build",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-11-10",
+      "url": "",
+      "days_since": 45,
+      "status": "stale"
+    },
+    {
+      "name": "frontend_build",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-11-09",
+      "url": "",
+      "days_since": 46,
+      "status": "stale"
+    },
+    {
+      "name": "backend_build",
+      "source": "Workspace",
+      "detail": "local project directory",
+      "last_activity": "2026-11-09",
+      "url": "",
+      "days_since": 46,
+      "status": "stale"
+    },
+    {
+      "name": "audited-frontend",
+      "source": "GitHub",
+      "detail": "TypeScript",
+      "last_activity": "2026-11-09",
+      "url": "https://github.com/taylorsprecher/audited-frontend",
+      "days_since": 46,
+      "status": "stale"
+    },
+    {
+      "name": "audited-backend",
+      "source": "GitHub",
+      "detail": "Python",
+      "last_activity": "2026-11-09",
+      "url": "https://github.com/taylorsprecher/audited-backend",
+      "days_since": 46,
+      "status": "stale"
+    }
+  ]
+}

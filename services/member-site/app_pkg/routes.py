@@ -47,10 +47,11 @@ from .config import (
     MEMBER_UPLOAD_EXTS,
     MEMBER_UPLOAD_MAX_BYTES,
     OWNER_EMAIL,
+    PLAID_SNAPSHOT_TOKEN,
     SESSION_DAYS,
     STREAM_READ_TOKEN,
 )
-from . import auth0_mfa, sso
+from . import auth0_mfa, realpages, sso
 from .bug_guard import BugGuard
 from .ems import (
     PROTOCOLS as EMS_PROTOCOLS,
@@ -185,6 +186,7 @@ from .store import (
     member_upload_dir,
     member_upload_magic_ok,
     parse_multipart,
+    plaid_snapshot_save,
     place_manual_order,
     product_dir,
     resolve_content_path,
@@ -1512,6 +1514,39 @@ class Handler(BaseHTTPRequestHandler):
                 ),
                 "application/pdf",
             )
+        # UI Portfolio — Built to Reality, REBUILT the same day
+        # (2026-12-25) at Taylor's "No demo only real" direction:
+        # the six pages no longer serve static files — they
+        # render from real sources in app_pkg/realpages.py (the
+        # site's real sign-in; NWS weather + the real catalog;
+        # the real project inventory; the real sales record; the
+        # real fleet/database state; the owner's real Plaid
+        # snapshot). Gating follows the site's own patterns:
+        # glasslogin/glassui/reviveai stay public like this
+        # index, dbmonitor needs a signed-in member, and
+        # shopadmin + myfinance are owner-only (anonymous →
+        # sign-in redirect, signed-in non-owner → 403).
+        if path == BASE + "/prototypes/glasslogin":
+            return self.send_html(realpages.glasslogin_page())
+        if path == BASE + "/prototypes/glassui":
+            return self.send_html(realpages.glassui_page())
+        if path == BASE + "/prototypes/reviveai":
+            return self.send_html(realpages.reviveai_page())
+        if path == BASE + "/prototypes/dbmonitor":
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(realpages.dbmonitor_page())
+        if path in (BASE + "/prototypes/shopadmin",
+                    BASE + "/prototypes/myfinance"):
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            if member["email"].lower() != OWNER_EMAIL:
+                return self.send_html("<h1>Forbidden</h1>", status=403)
+            if path.endswith("/shopadmin"):
+                return self.send_html(realpages.shopadmin_page(member))
+            return self.send_html(realpages.myfinance_page(member))
         _proto_files = {
             "airtv": "airtv.html",
             "ecosystem": "ecosystem.html",
@@ -1525,20 +1560,6 @@ class Handler(BaseHTTPRequestHandler):
             # a new in-house build in the same self-contained
             # style, not one of the seven uploaded originals.
             "solarsystem": "solarsystem.html",
-            # UI Portfolio — Built to Reality (built 2026-12-25
-            # at Taylor's "Build to reality" direction): the six
-            # interface designs from his Oct 8, 2026 Instagram
-            # portfolio carousel, rebuilt in-house as working
-            # self-contained pages in the same style — frosted
-            # glass sign-in, glass component shelf, ReviveAI
-            # revival analytics, e-commerce admin, database
-            # monitoring, and a dark-mode finance dashboard.
-            "glasslogin": "glasslogin.html",
-            "glassui": "glassui.html",
-            "reviveai": "reviveai.html",
-            "shopadmin": "shopadmin.html",
-            "dbmonitor": "dbmonitor.html",
-            "myfinance": "myfinance.html",
         }
         if path.startswith(BASE + "/prototypes/"):
             _proto_slug = path[len(BASE + "/prototypes/"):]
@@ -2132,6 +2153,30 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
         if self._bug_blocked():
             return self.send_html("<h1>403 Forbidden</h1>", status=403)
         path = urlparse(self.path).path
+        if path == BASE + "/prototypes/myfinance/snapshot":
+            # Plaid snapshot intake (2026-12-25, Taylor's "No
+            # demo only real" rework): the owner's Plaid tooling
+            # POSTs the latest snapshot of his Plaid feed as
+            # JSON; the shared token is the only credential, and
+            # an unset token fails closed at 404 (the stream
+            # read-token shape). The document is stored verbatim
+            # on the data volume; the owner-only My Finance page
+            # renders from it. Raw JSON body, not a form.
+            if not PLAID_SNAPSHOT_TOKEN:
+                return self.send_html("<h1>Not found</h1>", status=404)
+            supplied = self.headers.get("X-Snapshot-Token") or ""
+            if not secrets.compare_digest(supplied, PLAID_SNAPSHOT_TOKEN):
+                return self.send_json({"error": "forbidden"}, status=403)
+            try:
+                doc = json.loads(self.raw_body() or b"{}")
+            except Exception:
+                return self.send_json({"error": "bad json"}, status=400)
+            if not isinstance(doc, dict) \
+                    or not isinstance(doc.get("accounts"), list):
+                return self.send_json(
+                    {"error": "bad snapshot"}, status=400)
+            plaid_snapshot_save(doc)
+            return self.send_json({"ok": True})
         if path == BASE + "/sso/acs":
             return self._sso_acs()
         if path == BASE + "/admin/upload":

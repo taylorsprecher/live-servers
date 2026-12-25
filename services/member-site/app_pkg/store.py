@@ -32,6 +32,7 @@ from .config import (
     OWNER_EMAIL,
     PAYLEDGER_ADMIN_TOKEN,
     PAYLEDGER_SALES_URL,
+    PLAID_SNAPSHOT_PATH,
     UPLOADS_DIR,
     ZIP_MAGICS,
 )
@@ -685,6 +686,70 @@ def pending_manual_order_count():
             "SELECT COUNT(*) AS n FROM manual_orders "
             "WHERE status = 'pending'"
         ).fetchone()["n"]
+
+
+# -- Real-data feeds for the UI Portfolio pages (Taylor,
+# 2026-12-25: "No demo only real"). Every figure the Shop Admin
+# and Database Monitoring pages show comes from one of the
+# functions below or from sales_rows() — the site's own records,
+# read at request time.
+
+def db_stats():
+    """Live counts from this service's own database, plus the
+    database file's size on the volume. Read at request time by
+    the Database Monitoring page; nothing is cached or invented."""
+    def count(sql, args=()):
+        with _lock:
+            return _db.execute(sql, args).fetchone()["n"]
+    try:
+        db_bytes = os.path.getsize(DB_PATH)
+    except OSError:
+        db_bytes = 0
+    now = int(time.time())
+    return {
+        "db_bytes": db_bytes,
+        "members": count("SELECT COUNT(*) AS n FROM members"),
+        "active_sessions": count(
+            "SELECT COUNT(*) AS n FROM sessions WHERE expires_at > ?",
+            (now,)),
+        "access_grants": count("SELECT COUNT(*) AS n FROM access"),
+        "orders_pending": count(
+            "SELECT COUNT(*) AS n FROM manual_orders "
+            "WHERE status = 'pending'"),
+        "orders_confirmed": count(
+            "SELECT COUNT(*) AS n FROM manual_orders "
+            "WHERE status = 'confirmed'"),
+        "ledger_grants": count(
+            "SELECT COUNT(*) AS n FROM ledger_grants"),
+        "member_uploads": count(
+            "SELECT COUNT(*) AS n FROM member_uploads"),
+    }
+
+
+def plaid_snapshot_load():
+    """The owner's Plaid snapshot JSON, or None when no snapshot
+    has landed yet. Written only by plaid_snapshot_save() from
+    the token-gated snapshot endpoint; read by the owner-only
+    My Dashboard page. A corrupt file reads as no snapshot —
+    the page shows its honest empty state rather than errors."""
+    try:
+        with open(PLAID_SNAPSHOT_PATH, encoding="utf-8") as fh:
+            doc = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(doc, dict) or "accounts" not in doc:
+        return None
+    return doc
+
+
+def plaid_snapshot_save(doc):
+    """Persist a Plaid snapshot atomically (temp file + rename on
+    the same volume). The doc is the refresh tool's JSON:
+    retrieved_at, accounts, transactions."""
+    tmp = PLAID_SNAPSHOT_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh)
+    os.replace(tmp, PLAID_SNAPSHOT_PATH)
 
 
 def normalize_phone_number(raw):
@@ -1465,13 +1530,11 @@ def _product_name(product_key):
     return course["name"] if course else product_key
 
 
-def sales_rows():
-    """Every recorded order/sale across all rails, newest first.
-
-    Each row is a dict keyed by SALES_CSV_COLUMNS plus 'epoch'
-    (the sort key). grant_state is read from the access table:
-    'granted' when the buyer's account holds the product.
-    """
+def _sales_db_part():
+    """The site-database rows of sales_rows() (manual-rail
+    orders, legacy payments, historical sales) plus the access /
+    member lookups the ledger half also needs. Returns
+    (rows, access_by_member, member_by_email)."""
     rows = []
     with _lock:
         manual = _db.execute(
@@ -1547,6 +1610,30 @@ def sales_rows():
             "status": "completed",
             "grant_state": "granted" if granted else "not_granted",
         })
+    return rows, access_by_member, member_by_email
+
+
+def sales_rows_db_only():
+    """The site-database half of sales_rows(), newest first —
+    everything except the payment-ledger feed rows. Used by the
+    Shop Admin page as its fallback when the ledger feed does
+    not answer, so the page still shows real (if partial)
+    figures with a banner saying which rows are missing.
+    sales_rows() itself keeps its fail-whole contract for the
+    CSV export."""
+    rows, _, _ = _sales_db_part()
+    rows.sort(key=lambda r: (-r["epoch"], r["order_id"]))
+    return rows
+
+
+def sales_rows():
+    """Every recorded order/sale across all rails, newest first.
+
+    Each row is a dict keyed by SALES_CSV_COLUMNS plus 'epoch'
+    (the sort key). grant_state is read from the access table:
+    'granted' when the buyer's account holds the product.
+    """
+    rows, access_by_member, member_by_email = _sales_db_part()
     for s in ledger_sales():
         try:
             epoch = int(datetime.datetime.fromisoformat(

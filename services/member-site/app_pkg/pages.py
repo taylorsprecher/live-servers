@@ -1553,7 +1553,10 @@ def prototypes_page():
     reviveai, shopadmin, dbmonitor, myfinance) were built
     in-house from his Oct 8, 2026 Instagram portfolio
     carousel and added 2026-12-25 at his "Build to reality"
-    direction, linked from their own card on the index."""
+    direction, linked from their own card on the index —
+    and rebuilt the same day at his "No demo only real"
+    direction to render from real sources (see
+    app_pkg/realpages.py); they are no longer static files."""
     return _bundle_page("prototypes.html", "Apple Air Prototypes")
 
 
