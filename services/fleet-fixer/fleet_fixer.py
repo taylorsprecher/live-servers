@@ -79,6 +79,19 @@ SERVICES = (
     ("zillion2", "live-zillion2", "http://127.0.0.1:18131/zillion2/health"),
     ("vpn", "live-vpn", None),
     ("vpn2", "live-vpn2", None),
+    # IoT dual-wire coverage (added 2026-12-25, Taylor: "Make ILot
+    # duel wire"): the DNS bug filter rides BOTH tunnels as a
+    # sidecar in each tunnel's network namespace; like the tunnels
+    # themselves the filters speak DNS (UDP), not HTTP, so
+    # container-running is the whole check. A down filter container
+    # is restarted like any other allowlisted service — the filter
+    # fails open by design, so a restart can only restore service.
+    ("vpn-dns", "live-vpn-dns", None),
+    ("vpn-dns2", "live-vpn-dns2", None),
+    # The Wyze camera status tier (the fleet's IoT device-status
+    # surface) joins the allowlist with its deploy script's own
+    # loopback verification URL.
+    ("wyze", "live-wyze", "http://127.0.0.1:18103/wyze/health"),
 )
 ALLOWLIST = frozenset(container for _k, container, _u in SERVICES)
 

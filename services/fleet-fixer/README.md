@@ -10,7 +10,7 @@ automate fixes across my sites and services" / "Wrap with
 `fleet_fixer.py` runs one pass every 5 minutes
 (`FLEET_FIX_INTERVAL_SECONDS`) over an allowlist of eight fleet
 services — members, maclan, usb, cport, zillion, zillion2, vpn,
-vpn2 — checking each container's state over the Docker socket
+vpn2, vpn-dns, vpn-dns2, wyze — checking each container's state over the Docker socket
 and its health endpoint on host loopback (the same URLs the
 services' deploy scripts verify; the WireGuard pair has no HTTP
 surface, so container-running is their whole check).
