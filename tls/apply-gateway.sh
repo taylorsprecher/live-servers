@@ -74,9 +74,12 @@ for name in $(tls_new_names); do
   if [ -f "$dir/fullchain.pem" ] && openssl x509 -in "$dir/fullchain.pem" -noout -issuer 2>/dev/null | grep -q "Let's Encrypt"; then
     C="$(curl -s --resolve "$fqdn:443:127.0.0.1" -o /dev/null -w '%{http_code}' --max-time 15 "https://$fqdn$(tls_health_path "$name")")"
     if [ "$name" = "root" ]; then
-      # Since 2026-11-29 the apex redirects into the members page
-      # (Taylor's direction), so 301 is its healthy state.
-      expect "https $fqdn$(tls_health_path "$name")" "$C" "301"
+      # Since 2026-12-25 the apex is the training site and serves
+      # its front page (Taylor's direction: the checkout moved
+      # there), so 200 is its healthy state. (2026-11-29 through
+      # 2026-12-25 it redirected into the members page and 301 was
+      # healthy.)
+      expect "https $fqdn$(tls_health_path "$name")" "$C" "200"
     else
       expect "https $fqdn$(tls_health_path "$name")" "$C" "200"
     fi
