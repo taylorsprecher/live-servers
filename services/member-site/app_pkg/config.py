@@ -80,8 +80,9 @@ SSO_EXTRA_RETURN_URL = os.environ.get("SSO_EXTRA_RETURN_URL", "")
 AUTH0_DOMAIN = (os.environ.get("AUTH0_DOMAIN") or "").strip()
 AUTH0_CLIENT_ID = (os.environ.get("AUTH0_CLIENT_ID") or "").strip()
 AUTH0_CLIENT_SECRET = (os.environ.get("AUTH0_CLIENT_SECRET") or "").strip()
-AUTH0_CALLBACK_URL = os.environ.get(
-    "AUTH0_CALLBACK_URL", PUBLIC_BASE_URL + BASE + "/auth0/callback"
+AUTH0_CALLBACK_URL = (
+    os.environ.get("AUTH0_CALLBACK_URL")
+    or PUBLIC_BASE_URL + BASE + "/auth0/callback"
 )
 
 

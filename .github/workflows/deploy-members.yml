@@ -26,6 +26,16 @@ name: Deploy members service only
 # while the value is set). Default empty; a plain deploy never
 # touches the value.
 #
+# Auth0 callback host switch (Taylor, 2026-12-25): the
+# auth0_callback_training_site input upserts
+# AUTH0_CALLBACK_URL=https://911transedu.net/members/auth0/callback
+# into the host .env (ops/set-auth0-callback-url.sh), so after
+# the Auth0 email-code step members land back on the training
+# site instead of the members host. Default false; a plain
+# deploy never touches the value. PREREQUISITE: that URL must
+# already be in the Auth0 app's Allowed Callback URLs, or
+# Auth0 refuses the redirect and MFA sign-ins fail.
+#
 # Auth0 MFA config (Taylor, 2026-12-18, go-live): EVERY
 # deploy-members run upserts AUTH0_DOMAIN, AUTH0_CLIENT_ID and
 # AUTH0_CLIENT_SECRET from the repo secrets of the same names
@@ -51,6 +61,10 @@ on:
         description: "Also upsert BITCOIN_DEPOSIT_ADDRESS=<this value> into the host .env (renders the buy-page Bitcoin deposit section at this deploy; leave empty to leave the value untouched)"
         type: string
         default: ""
+      auth0_callback_training_site:
+        description: "Also set AUTH0_CALLBACK_URL=https://911transedu.net/members/auth0/callback in the host .env (Auth0 returns members to the training site after the MFA email-code step; the URL must already be allowed in the Auth0 dashboard)"
+        type: boolean
+        default: false
 
 jobs:
   deploy-members:
@@ -167,6 +181,17 @@ jobs:
           fi
           ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
               'bash /home/deploy/live-servers/ops/set-auth0-config.sh' < /tmp/auth0-payload.txt
+
+      # Auth0 callback host switch: runs ONLY when the dispatcher
+      # set the auth0_callback_training_site input true. Writes
+      # AUTH0_CALLBACK_URL=https://911transedu.net/members/auth0/callback
+      # into the host .env before the build. A plain deploy never
+      # touches the value. See ops/set-auth0-callback-url.sh.
+      - name: Point Auth0 callback at the training site (only when requested)
+        if: ${{ inputs.auth0_callback_training_site }}
+        run: |
+          printf 'AUTH0_CALLBACK_URL=https://911transedu.net/members/auth0/callback\n' | ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+              'bash /home/deploy/live-servers/ops/set-auth0-callback-url.sh'
 
       - name: Build + up members only on host
         run: |

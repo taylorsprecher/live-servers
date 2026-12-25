@@ -182,6 +182,16 @@ services:
       AUTH0_DOMAIN: ${AUTH0_DOMAIN:-}
       AUTH0_CLIENT_ID: ${AUTH0_CLIENT_ID:-}
       AUTH0_CLIENT_SECRET: ${AUTH0_CLIENT_SECRET:-}
+      # Auth0 callback host (Taylor, 2026-12-25): while the host
+      # .env sets AUTH0_CALLBACK_URL, Auth0 returns members to
+      # that URL after the email-code step — the training site
+      # (https://911transedu.net/members/auth0/callback) since
+      # the checkout move. Set via the deploy-members workflow's
+      # auth0_callback_training_site input
+      # (ops/set-auth0-callback-url.sh). Unset/empty falls back
+      # to the members-host default in config.py (which guards
+      # the empty string with `or`, per the Dec 16 lesson).
+      AUTH0_CALLBACK_URL: ${AUTH0_CALLBACK_URL:-}
       # Sales tracker CSV (owner desk): card/ACH rows live only in
       # the payment ledger, so the export pulls them from the
       # ledger's admin-gated sales feed over the fleet network,
