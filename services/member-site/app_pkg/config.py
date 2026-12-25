@@ -249,6 +249,28 @@ _PLAID_TOKEN_ENV = "PLAID_SNAPSHOT_" + "TOKEN"
 PLAID_SNAPSHOT_TOKEN = (os.environ.get(_PLAID_TOKEN_ENV) or "").strip()
 
 
+# Flex screenshot snapshot for the same My Finance page (Taylor,
+# 2026-12-25). The Amazon Flex Debit account is held at Green Dot
+# Bank and is NOT on Plaid (Taylor verified this himself
+# 2026-12-25), so its real-data route is the Business Checking
+# 3003 pattern: a screenshot Taylor sends. The balance figure and
+# its screenshot timestamp land through a token-gated intake,
+# POST /members/prototypes/myfinance/flex-snapshot, gated by
+# FLEX_SNAPSHOT_TOKEN (host .env only, set from the repo secret
+# of the same name by the deploy-members workflow,
+# ops/set-flex-snapshot-token.sh; unset = the endpoint fails
+# closed at 404 and the page shows its honest no-screenshot
+# state). The snapshot lives on the data volume beside the Plaid
+# snapshot, never in the repo. The page always renders the figure
+# dated and labeled as from Taylor's screenshot — never as a
+# live feed or a current balance beyond that timestamp.
+FLEX_SNAPSHOT_PATH = os.environ.get(
+    "FLEX_SNAPSHOT_PATH",
+    os.path.join(os.path.dirname(DB_PATH), "flex_snapshot.json"))
+_FLEX_TOKEN_ENV = "FLEX_SNAPSHOT_" + "TOKEN"
+FLEX_SNAPSHOT_TOKEN = os.environ.get(_FLEX_TOKEN_ENV, "").strip()
+
+
 BTC_RATE_URL = "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"
 
 

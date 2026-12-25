@@ -200,6 +200,26 @@ jobs:
           printf 'PLAID_SNAPSHOT_TOKEN=%s\n' "$PLAID_SNAPSHOT_TOKEN_VALUE" | ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
               'bash /home/deploy/live-servers/ops/set-plaid-snapshot-token.sh'
 
+      # Flex screenshot snapshot intake token: runs on EVERY
+      # deploy-members run (Taylor, 2026-12-25). Upserts
+      # FLEX_SNAPSHOT_TOKEN from the repo secret into the host
+      # .env before the build, arming the token-gated intake the
+      # Amazon Flex Debit screenshot figures land through. The
+      # value travels via an environment variable, never
+      # interpolated into the shell script text, and an empty
+      # secret leaves the host value untouched. See
+      # ops/set-flex-snapshot-token.sh.
+      - name: Upsert Flex snapshot token into host .env
+        env:
+          FLEX_SNAPSHOT_TOKEN_VALUE: ${{ secrets.FLEX_SNAPSHOT_TOKEN }}
+        run: |
+          if [ -z "$FLEX_SNAPSHOT_TOKEN_VALUE" ]; then
+            echo "FLEX_SNAPSHOT_TOKEN repo secret is not set; host .env left untouched."
+            exit 0
+          fi
+          printf 'FLEX_SNAPSHOT_TOKEN=%s\n' "$FLEX_SNAPSHOT_TOKEN_VALUE" | ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+              'bash /home/deploy/live-servers/ops/set-flex-snapshot-token.sh'
+
       # Auth0 callback host switch: runs ONLY when the dispatcher
       # set the auth0_callback_training_site input true. Writes
       # AUTH0_CALLBACK_URL=https://911transedu.net/members/auth0/callback

@@ -61,6 +61,7 @@ from .store import (
     _pacific_iso,
     apps_data,
     db_stats,
+    flex_snapshot_load,
     plaid_snapshot_load,
     sales_rows,
     sales_rows_db_only,
@@ -1404,6 +1405,11 @@ _MYFINANCE_CSS = """
   .in { color: #2ee6a8; } .out { color: #eef1fa; }
   .note { background: #12172e; border: 1px solid #1f2748; border-radius: 16px; padding: 22px; margin-top: 18px; line-height: 1.6; color: #c6cee6; }
   footer { margin-top: 22px; color: #5f6a8f; font-size: .82rem; }
+  .flex-card { border: 1px dashed #2ee6a8; background: #0d1f1a; margin-top: 18px; }
+  .flex-card .flex-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .flex-card .flex-bal { font-size: 2rem; font-weight: 800; margin: 8px 0 2px; font-variant-numeric: tabular-nums; }
+  .flex-card .src { display: inline-block; font-size: .76rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #2ee6a8; border: 1px solid #2ee6a8; border-radius: 999px; padding: 3px 10px; }
+  .flex-card table { margin-top: 8px; }
 """
 
 _CAT_COLORS = ["#f6c453", "#5b8cff", "#2ee6a8", "#ff7a90", "#b07bff", "#3ec6e0", "#8d97b8"]
@@ -1497,6 +1503,59 @@ _MYFINANCE_JS = """  function money(v) { return (v < 0 ? '-$' : '$') + Math.abs(
 """
 
 
+def _flex_section():
+    """The Amazon Flex Debit section of My Finance — visually
+    distinct from the Plaid section above it. The Flex Debit
+    account (Green Dot Bank) is not on Plaid (Taylor verified
+    this himself, 2026-12-25), so its figures come from a
+    screenshot Taylor sends — the Business Checking 3003
+    pattern. Taylor designated this account his account for
+    deposit (2026-12-25), and the section is labeled so. The
+    figure always renders with the screenshot's own date and
+    the source label; with no screenshot on file the section
+    says so and shows no figure. Only the masked card label
+    ever appears — never the account number."""
+    doc = flex_snapshot_load()
+    if doc is None:
+        return """    <section class="card flex-card">
+      <div class="flex-head"><h2>Amazon Flex Debit — account for deposit</h2>
+      <span class="src">From Taylor's screenshot — not a live feed.</span></div>
+      <p class="hint">Amazon Flex Card ····3638 · Green Dot Bank — Taylor's
+      designated account for deposit. This account is not on Plaid; a
+      screenshot Taylor sends is its data route.</p>
+      <p><b>No Flex screenshot on file yet</b> — send one and it lands here
+      with its date.</p>
+    </section>"""
+    rows = ""
+    for t in doc.get("transactions") or []:
+        amt = float(t.get("amount") or 0)
+        rows += (
+            f'<tr><td>{esc(t.get("date") or "")}</td>'
+            f'<td><b>{esc(t.get("name") or "")}</b></td>'
+            f'<td>{esc(t.get("kind") or "")}</td>'
+            f'<td class="amt {"in" if amt >= 0 else "out"}">'
+            f'{"+" if amt >= 0 else "−"}{_usd(abs(amt))}</td></tr>')
+    tx_table = ""
+    if rows:
+        tx_table = f"""
+      <table>
+        <thead><tr><th>Date</th><th>Transaction</th><th>Type</th><th style="text-align:right">Amount</th></tr></thead>
+        <tbody>{rows}</tbody>
+      </table>
+      <p class="hint">The recent transactions visible in that screenshot.</p>"""
+    return f"""    <section class="card flex-card">
+      <div class="flex-head"><h2>Amazon Flex Debit — account for deposit</h2>
+      <span class="src">From Taylor's screenshot — not a live feed.</span></div>
+      <p class="hint">Amazon Flex Card ····3638 · Green Dot Bank — Taylor's
+      designated account for deposit. This account is not on Plaid; a
+      screenshot Taylor sends is its data route.</p>
+      <div class="flex-bal">{_usd(float(doc.get("balance") or 0))}</div>
+      <div>Available balance as shown in the screenshot of
+      {esc(str(doc.get("screenshot_at") or ""))}. That figure is the
+      screenshot's, as of that moment — not a live balance.</div>{tx_table}
+    </section>"""
+
+
 def myfinance_page(member):
     """My Finance — owner-only, from Taylor's real Plaid
     snapshot (the owner's Plaid feed: Navy Federal EveryDay
@@ -1504,7 +1563,9 @@ def myfinance_page(member):
     not in Plaid and never appears. With no snapshot on file
     the page says so and shows no figures — the invented
     balances, transactions and savings goals from the sample
-    build are gone (goals had no real source at all)."""
+    build are gone (goals had no real source at all). Below
+    the Plaid section, the Amazon Flex Debit section renders
+    from Taylor's screenshot snapshots (see _flex_section)."""
     snap = plaid_snapshot_load()
     initials = esc((member["email"][:2] or "TS").upper())
     if snap is None:
@@ -1534,6 +1595,7 @@ def myfinance_page(member):
     server. Until the first snapshot lands it shows no balances and no
     transactions, rather than invented ones. As of {esc(_pt_now())} PT no
     snapshot is on file.</div>
+{_flex_section()}
     <footer>My Finance · Source: Plaid snapshot (none on file yet) · Owner-only page.</footer>
   </main>
 </div>
@@ -1635,6 +1697,7 @@ def myfinance_page(member):
     <header class="top"><div><h1>My Dashboard</h1>
     <p class="sub">Balances and transactions from the owner's Plaid feed.</p></div>
     <span class="avatar">{initials}</span></header>
+{_flex_section()}
 
     <div class="cols">
       <section class="card balance-card">

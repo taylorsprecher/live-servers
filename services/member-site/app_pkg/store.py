@@ -32,6 +32,7 @@ from .config import (
     OWNER_EMAIL,
     PAYLEDGER_ADMIN_TOKEN,
     PAYLEDGER_SALES_URL,
+    FLEX_SNAPSHOT_PATH,
     PLAID_SNAPSHOT_PATH,
     UPLOADS_DIR,
     ZIP_MAGICS,
@@ -750,6 +751,40 @@ def plaid_snapshot_save(doc):
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(doc, fh)
     os.replace(tmp, PLAID_SNAPSHOT_PATH)
+
+
+def flex_snapshot_load():
+    """Taylor's Flex Debit screenshot snapshot, or None when no
+    screenshot has landed yet. The Amazon Flex Debit account
+    (Green Dot Bank) is not on Plaid, so a screenshot Taylor
+    sends is its real-data route — the Business Checking 3003
+    pattern. Written only by flex_snapshot_save() from the
+    token-gated flex-snapshot endpoint; read by the owner-only
+    My Finance page, which renders the figure dated and labeled
+    as from his screenshot, never as a live feed. A corrupt file
+    reads as no snapshot — the page shows its honest empty
+    state rather than errors."""
+    try:
+        with open(FLEX_SNAPSHOT_PATH, encoding="utf-8") as fh:
+            doc = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(doc, dict) or "balance" not in doc \
+            or "screenshot_at" not in doc:
+        return None
+    return doc
+
+
+def flex_snapshot_save(doc):
+    """Persist a Flex screenshot snapshot atomically (temp file +
+    rename on the same volume). The doc carries exactly what the
+    screenshot showed: balance, screenshot_at (the screenshot's
+    own timestamp), and optionally the recent transactions
+    visible in it."""
+    tmp = FLEX_SNAPSHOT_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh)
+    os.replace(tmp, FLEX_SNAPSHOT_PATH)
 
 
 def normalize_phone_number(raw):

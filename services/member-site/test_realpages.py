@@ -24,6 +24,12 @@ test_storefront.py pattern) and proves:
     state, rejects snapshot POSTs without/with a wrong token,
     accepts one with the token, and then renders the delivered
     snapshot's real balance.
+  * the myfinance Flex section (the Amazon Flex Debit account
+    is not on Plaid; Taylor's screenshots are its data route)
+    shows its honest no-screenshot state, is gated by its own
+    intake token, and then renders the seeded screenshot's
+    exact balance, date, source label and transactions —
+    labeled as Taylor's designated account for deposit.
 """
 
 import http.cookiejar
@@ -45,6 +51,9 @@ os.environ["UPLOADS_DIR"] = os.path.join(_TMP, "uploads")
 os.environ["PLAID_SNAPSHOT_PATH"] = os.path.join(_TMP, "plaid_snapshot.json")
 _TOKEN_ENV = "PLAID_SNAPSHOT_" + "TOKEN"
 os.environ[_TOKEN_ENV] = "test-token-123"
+os.environ["FLEX_SNAPSHOT_PATH"] = os.path.join(_TMP, "flex_snapshot.json")
+_FLEX_TOKEN_ENV = "FLEX_SNAPSHOT_" + "TOKEN"
+os.environ[_FLEX_TOKEN_ENV] = "test-flex-token-456"
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from app_pkg.routes import Handler  # noqa: E402
@@ -202,6 +211,10 @@ def main():
     check("myfinance serves the owner", status == 200)
     check("myfinance shows its honest no-snapshot state",
           "No Plaid snapshot has landed yet" in page)
+    check("flex section shows its honest no-screenshot state",
+          "No Flex screenshot on file yet" in page
+          and "Amazon Flex Debit — account for deposit" in page
+          and "From Taylor's screenshot — not a live feed." in page)
 
     snap = {"retrieved_at": "2026-12-25 12:00 PT",
             "institution": "Navy Federal Credit Union",
@@ -233,6 +246,56 @@ def main():
     check("myfinance renders the delivered snapshot",
           "$23.07" in page and "EveryDay Checking" in page
           and "VA PAYMENT" in page)
+
+    # -- flex section: its own token-gated screenshot intake ---
+    flex = {"balance": 28.59,
+            "screenshot_at": "Dec 25, 2026, 1404 PST",
+            "account_label": "Amazon Flex Card ····3638 · Green Dot Bank",
+            "source": "Taylor's screenshot",
+            "transactions": [
+                {"date": "December 25, 2026", "name": "MPS CORPORATION",
+                 "amount": -54.90, "kind": "Purchase"},
+                {"date": "December 25, 2026",
+                 "name": "SQ *TAYLOR SPRECHER",
+                 "amount": -0.01, "kind": "Purchase"},
+                {"date": "December 22, 2026", "name": "MPS CORPORATION",
+                 "amount": -50.70, "kind": "Purchase"},
+                {"date": "December 22, 2026",
+                 "name": "Out of Network ATM Withdrawal Fee",
+                 "amount": -3.00, "kind": "ATM withdrawal fee"}]}
+    raw = json.dumps(flex).encode()
+    status, _ = req(anon, "POST", "/prototypes/myfinance/flex-snapshot",
+                    raw=raw, headers={"Content-Type": "application/json"})
+    check("flex POST without the token is refused",
+          status in (403, 404))
+    status, _ = req(anon, "POST", "/prototypes/myfinance/flex-snapshot",
+                    raw=raw, headers={
+                        "Content-Type": "application/json",
+                        "X-Snapshot-Token": "test-token-123"})
+    check("flex POST with the Plaid token is refused", status == 403)
+    bad = json.dumps({"balance": 28.59}).encode()
+    status, _ = req(anon, "POST", "/prototypes/myfinance/flex-snapshot",
+                    raw=bad, headers={
+                        "Content-Type": "application/json",
+                        "X-Snapshot-Token": "test-flex-token-456"})
+    check("flex POST without a screenshot date is refused",
+          status == 400)
+    status, body = req(anon, "POST", "/prototypes/myfinance/flex-snapshot",
+                       raw=raw, headers={
+                           "Content-Type": "application/json",
+                           "X-Snapshot-Token": "test-flex-token-456"})
+    check("flex POST with its token lands",
+          status == 200 and json.loads(body).get("ok") is True)
+    status, page = text(owner, "GET", "/prototypes/myfinance")
+    check("flex section renders the seeded screenshot exactly",
+          "$28.59" in page
+          and "Dec 25, 2026, 1404 PST" in page
+          and "Amazon Flex Debit — account for deposit" in page
+          and "From Taylor's screenshot — not a live feed." in page
+          and "MPS CORPORATION" in page and "$54.90" in page
+          and "SQ *TAYLOR SPRECHER" in page
+          and "Out of Network ATM Withdrawal Fee" in page
+          and "not a live balance" in page)
 
     # -- the index card tells the real story --------------------
     status, page = text(anon, "GET", "/prototypes")

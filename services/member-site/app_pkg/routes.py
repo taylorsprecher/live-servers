@@ -46,6 +46,7 @@ from .config import (
     MEMBER_UPLOAD_CONTENT_TYPES,
     MEMBER_UPLOAD_EXTS,
     MEMBER_UPLOAD_MAX_BYTES,
+    FLEX_SNAPSHOT_TOKEN,
     OWNER_EMAIL,
     PLAID_SNAPSHOT_TOKEN,
     SESSION_DAYS,
@@ -186,6 +187,7 @@ from .store import (
     member_upload_dir,
     member_upload_magic_ok,
     parse_multipart,
+    flex_snapshot_save,
     plaid_snapshot_save,
     place_manual_order,
     product_dir,
@@ -2176,6 +2178,41 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                 return self.send_json(
                     {"error": "bad snapshot"}, status=400)
             plaid_snapshot_save(doc)
+            return self.send_json({"ok": True})
+        if path == BASE + "/prototypes/myfinance/flex-snapshot":
+            # Flex screenshot snapshot intake (2026-12-25): the
+            # Amazon Flex Debit account (Green Dot Bank) is not
+            # on Plaid, so when Taylor sends a balance screenshot
+            # the figure it shows is POSTed here as JSON — the
+            # Business Checking 3003 screenshot pattern. Its own
+            # token (FLEX_SNAPSHOT_TOKEN) is the only credential,
+            # separate from the Plaid intake's; an unset token
+            # fails closed at 404. The document carries exactly
+            # what the screenshot showed (balance, the
+            # screenshot's own timestamp, the visible recent
+            # transactions); the owner-only My Finance page
+            # renders it dated and labeled as a screenshot, never
+            # as a live feed. Raw JSON body, not a form.
+            if not FLEX_SNAPSHOT_TOKEN:
+                return self.send_html("<h1>Not found</h1>", status=404)
+            supplied = self.headers.get("X-Snapshot-Token") or ""
+            if not secrets.compare_digest(supplied, FLEX_SNAPSHOT_TOKEN):
+                return self.send_json({"error": "forbidden"}, status=403)
+            try:
+                doc = json.loads(self.raw_body() or b"{}")
+            except Exception:
+                return self.send_json({"error": "bad json"}, status=400)
+            balance = doc.get("balance") if isinstance(doc, dict) \
+                else None
+            if not isinstance(doc, dict) \
+                    or isinstance(balance, bool) \
+                    or not isinstance(balance, (int, float)) \
+                    or not str(doc.get("screenshot_at") or "").strip() \
+                    or ("transactions" in doc
+                        and not isinstance(doc["transactions"], list)):
+                return self.send_json(
+                    {"error": "bad snapshot"}, status=400)
+            flex_snapshot_save(doc)
             return self.send_json({"ok": True})
         if path == BASE + "/sso/acs":
             return self._sso_acs()
