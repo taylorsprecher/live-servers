@@ -1065,6 +1065,79 @@ Original format: {esc(entry["format"])} &middot; Original size: {size_kb:,} KB</
     return PAGE.format(base=BASE, title=f"Screenshots — {entry['name']}", body=body)
 
 
+def instagram_page():
+    """Instagram Photos — the gallery of Taylor's own Instagram
+    photo posts (@taylor.sprecher), installed December 25, 2026
+    at Taylor's direction ("Install all Instagram data in
+    photos"). The full photo-post set harvested December 25,
+    2026 with instagram-cli (514 posts: 316 single images and
+    198 carousels, for which the connector exposes only the
+    cover photo): the grid page (instagram.html, generated with
+    the gallery) shows a thumbnail per post, newest first, and
+    every entry opens its item page with the post's date,
+    caption, location and description. Images are served only
+    through this page's authenticated media routes, exactly
+    like the Screenshots gallery — anonymous requests get the
+    sign-in redirect, never the image bytes. The repo carries
+    web-sized copies only (thumbnails and 1200px views); the
+    originals stay in Taylor's files. Sign-in only.
+    Presentation only: no order, grant, or payment logic lives
+    here."""
+    return _bundle_page("instagram.html", "Instagram Photos")
+
+
+def instagram_item_page(entry, prev_id, next_id):
+    """One Instagram Photos entry's page: the larger view, the
+    post's date, caption, location, description, like/comment
+    counts and the link back to the original Instagram post,
+    with prev/next navigation through the gallery. Built from
+    app_pkg/instagram_data.py (generated with the gallery).
+    Sign-in only — the route checks the member before calling
+    this."""
+    date_line = esc(entry["date_label"])
+    media = (
+        f'<img src="{BASE}/instagram/view/{entry["id"]}.jpg" '
+        f'alt="{esc(entry["caption"] or entry["date_label"])}" '
+        f'style="max-width:100%;height:auto" />'
+    )
+    lines = [f"Date: {date_line}"]
+    if entry["media_type"] == "carousel":
+        lines.append("Carousel post — cover photo shown")
+    if entry["location"]:
+        lines.append(f"Location: {esc(entry['location'])}")
+    lines.append(
+        f"Likes: {entry['likes']} &middot; Comments: {entry['comments']}")
+    caption_html = ""
+    if entry["caption"]:
+        caption_html = f"<p>{esc(entry['caption'])}</p>"
+    desc_html = ""
+    if entry["description"]:
+        desc_html = f"<p>{esc(entry['description'])}</p>"
+    orig_html = ""
+    if entry["url"]:
+        orig_html = (
+            f'<p class="small">Original post: '
+            f'<a href="{esc(entry["url"])}">{esc(entry["url"])}</a></p>')
+    nav = []
+    if prev_id:
+        nav.append(f'<a class="btn secondary" href="{BASE}/instagram/item/{prev_id}">&larr; Newer</a>')
+    nav.append(f'<a class="btn" href="{BASE}/instagram">Gallery</a>')
+    if next_id:
+        nav.append(f'<a class="btn secondary" href="{BASE}/instagram/item/{next_id}">Older &rarr;</a>')
+    body = f"""
+<h1>{esc(entry["date_label"])}</h1>
+<div class="card">
+{media}
+{caption_html}
+{desc_html}
+<p class="small">{'<br>'.join(lines)}</p>
+{orig_html}
+<p>{' '.join(nav)}</p>
+</div>
+"""
+    return PAGE.format(base=BASE, title=f"Instagram Photos — {entry['date_label']}", body=body)
+
+
 def accountscenter_page():
     """Accounts Center — the wrapper for Taylor's Meta Accounts
     Center, installed December 11, 2026 at Taylor's direction

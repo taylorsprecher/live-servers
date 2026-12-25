@@ -129,6 +129,8 @@ from .pages import (
     spiritconfirmed_page,
     screenshots_page,
     screenshot_item_page,
+    instagram_page,
+    instagram_item_page,
     teachbacks_page,
     accountscenter_page,
     vault_page,
@@ -1016,6 +1018,65 @@ class Handler(BaseHTTPRequestHandler):
                     _fname,
                 ),
                 "video/mp4" if _ext == "mp4" else "image/jpeg",
+            )
+        if path in (BASE + "/instagram", BASE + "/instagram/"):
+            # Instagram Photos gallery (2026-12-25, Taylor:
+            # "Install all Instagram data in photos"): Taylor's
+            # own Instagram photo posts (@taylor.sprecher),
+            # harvested 2026-12-25 (514 posts: 316 single
+            # images, 198 carousels shown by their cover
+            # photo), browsable newest first. Signed-in members
+            # only, like /screenshots; the trailing-slash form
+            # serves the same page.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(instagram_page())
+        if path.startswith(BASE + "/instagram/item/"):
+            # One gallery entry: the larger view with the
+            # post's date, caption, location and description,
+            # and prev-next navigation. Sign-in only, exactly
+            # like the gallery page.
+            from .instagram_data import BY_ID, ENTRIES
+            _item_id = path[len(BASE + "/instagram/item/"):]
+            _entry = BY_ID.get(_item_id)
+            if _entry is None:
+                return self.send_html("<h1>Not found</h1>", status=404)
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            _idx = ENTRIES.index(_entry)
+            _prev = ENTRIES[_idx - 1]["id"] if _idx > 0 else None
+            _next = ENTRIES[_idx + 1]["id"] if _idx + 1 < len(ENTRIES) else None
+            return self.send_html(instagram_item_page(_entry, _prev, _next))
+        if path.startswith(BASE + "/instagram/thumb/") or path.startswith(
+            BASE + "/instagram/view/"
+        ):
+            # Gallery media (2026-12-25): web-sized thumbnails
+            # and views generated from Taylor's Instagram
+            # photos. Sign-in only, exactly like the Screenshots
+            # gallery — anonymous requests get the sign-in
+            # redirect, never the bytes. Only generated asset
+            # names resolve; the data module's entry set is the
+            # allowlist, so no other path on disk is reachable
+            # through here.
+            from .instagram_data import BY_ID
+            _kind, _, _fname = path[len(BASE + "/instagram/"):].partition("/")
+            _stem, _, _ext = _fname.rpartition(".")
+            _entry = BY_ID.get(_stem)
+            if _entry is None or _ext != "jpg" or _kind not in ("thumb", "view"):
+                return self.send_html("<h1>Not found</h1>", status=404)
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.stream_asset(
+                os.path.join(
+                    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                    "instagram",
+                    _kind,
+                    _fname,
+                ),
+                "image/jpeg",
             )
         if path in (BASE + "/teachbacks", BASE + "/teachbacks/"):
             # Teachbacks (2026-12-14, Taylor: "Those teachbacks
