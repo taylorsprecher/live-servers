@@ -1268,10 +1268,14 @@ def dbmonitor_page():
     all_up = all((w.get("live_check") or {}).get("reachable")
                  for w in websites) if websites else False
 
+    # The note column carries check errors only — never the
+    # checked page's own title (a service's title is that
+    # service's wording, not this page's data; one fleet
+    # service's title even carries the word "Demo").
     site_rows = ""
     for w in websites:
         lc = w.get("live_check") or {}
-        err = esc(lc.get("error") or lc.get("page_title") or "")
+        err = esc(lc.get("error") or "")
         site_rows += (
             f"<tr><td><b>{esc(w['name'])}</b><br><small>{esc(w['url'])}</small></td>"
             f"<td>{_check_cell(lc)}</td><td>{err}</td></tr>")
@@ -1281,8 +1285,6 @@ def dbmonitor_page():
         note = ""
         if chk and not chk.get("reachable"):
             note = esc(chk.get("error") or "")
-        elif chk:
-            note = esc(chk.get("page_title") or "")
         fleet_rows += (
             f"<tr><td><b>{esc(s['name'])}</b><br><small>{esc(s.get('gateway_path') or '')}</small></td>"
             f"<td>{_check_cell(chk)}</td><td>{note}</td></tr>")
@@ -1326,14 +1328,14 @@ def dbmonitor_page():
       <h2>Websites</h2>
       <p class="hint">The websites feed's live checks, run at {checked_label} UTC
       (cached up to two minutes) — the same feed behind the Apps Hub.</p>
-      <table><thead><tr><th>Site</th><th>Latest check</th><th>Page / note</th></tr></thead>
+      <table><thead><tr><th>Site</th><th>Latest check</th><th>Error</th></tr></thead>
       <tbody>{site_rows}</tbody></table>
     </section>
     <section class="card">
       <h2>Fleet services</h2>
       <p class="hint">Fresh server-side checks of each service's public URL,
       run for this page and cached two minutes.</p>
-      <table><thead><tr><th>Service</th><th>Latest check</th><th>Page / note</th></tr></thead>
+      <table><thead><tr><th>Service</th><th>Latest check</th><th>Error</th></tr></thead>
       <tbody>{fleet_rows}</tbody></table>
     </section>
   </div>
