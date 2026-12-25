@@ -72,8 +72,10 @@ class World:
             return R(200, "Member Desk Upload MacLAN")
         if url.endswith("/members/attack-watch") or \
                 url.endswith("/members/aws-feed"):
-            date = "2026-12-01" if self.data_stale else TODAY
-            return R(200, f'<script>{{"updated": "{date}"}}</script>')
+            # Member-gated: the standing answer is the 303 gate;
+            # the data date is read from the container file by
+            # FakeFiles below.
+            return R(303, "", location="/members/")
         if any(url == pf.MEMBERS + c for c in pf.GALLERY_CANDIDATES):
             if self.gallery is None:
                 return R(404, "nope")
@@ -126,6 +128,18 @@ class FakeRecreate:
         return "new-container-id"
 
 
+class FakeFiles:
+    """The Docker archive read: page files inside live-members."""
+
+    def __init__(self, world):
+        self.world = world
+
+    def read_file(self, name, path):
+        assert name == pf.MEMBERS_CONTAINER
+        date = "2026-12-01" if self.world.data_stale else TODAY
+        return f'<script>{{"updated": "{date}"}}</script>'
+
+
 def fresh_state(tmp, last_good=True):
     state = pf.load_state(os.path.join(tmp, "no-such-state.json"))
     if last_good:
@@ -138,6 +152,7 @@ def fresh_state(tmp, last_good=True):
 def run_pass(world, docker, recreate, state, tmp, enabled=True,
              fleet_state=None):
     return pf.one_pass(http=world, docker=docker, recreate=recreate,
+                       archive=FakeFiles(world),
                        state=state, fleet_state=fleet_state or {},
                        now=NOW, sleep=lambda _s: None,
                        log_path=os.path.join(tmp, "log.jsonl"),

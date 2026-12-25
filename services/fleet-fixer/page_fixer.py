@@ -51,10 +51,16 @@ anywhere is data in the line, never a crash):
   apps_hub (both hosts): GET /members/apps -> 200 AND no buy
       tiles ("Buy CCCE" / "Buy EMSPR" absent — buys live on
       the training site only since 2026-12-25).
-  attack_watch, aws_feed (both hosts): GET the page -> 200
-      AND its embedded data block's "updated" date is fresh:
-      today's America/Los_Angeles date, or yesterday's while
-      the local time is before 09:30 (the refresh jobs land
+  attack_watch, aws_feed (both hosts): the pages are
+      member-gated, so signed-out they must answer the 303
+      sign-in gate (a 200 would mean the gate fell open; the
+      date is then read from that body instead). The data
+      block's "updated" date itself is read from the page
+      files inside the live-members container via the Docker
+      archive API (a pure read — the gated page cannot show
+      it to an anonymous probe) and must be fresh: today's
+      America/Los_Angeles date, or yesterday's while the
+      local time is before 09:30 (the refresh jobs land
       ~0858-0901 PST; a guard that demanded today's date at
       0600 would cry wolf every morning).
   auth0_callback_config: the Auth0 return must land members
@@ -368,22 +374,38 @@ def expected_data_date(now_utc):
     return local_date - timedelta(days=1)
 
 
-def check_data_page(http, host, path, now_utc):
-    r = http(host + path, follow=True)
+def check_data_page(http, host, path, file_path, file_of, now_utc):
+    """Gate standing over HTTP + data-date freshness from the
+    page file inside the members container (the pages are
+    member-gated, so an anonymous probe never sees the data
+    block). file_of: (container path) -> text, or None."""
+    r = http(host + path, follow=False)
     if r["status"] is None:
         return _fail(f"unreachable: {r.get('error')}", implicated=True)
-    if r["status"] != 200:
-        return _fail(f"HTTP {r['status']}", http=r["status"], implicated=True)
-    m = _UPDATED_RE.search(r["body"])
+    body = None
+    if r["status"] == 200:
+        body = r["body"]  # gate unexpectedly open: date from here
+    elif r["status"] != 303:
+        return _fail(f"HTTP {r['status']} (want the 303 sign-in gate)",
+                     http=r["status"], implicated=True)
+    if body is None:
+        try:
+            body = file_of(file_path)
+        except Exception as exc:
+            return _fail(f"page file unreadable: "
+                         f"{type(exc).__name__}: {exc}", http=303)
+        if body is None:
+            return _fail("page file not found in the container", http=303)
+    m = _UPDATED_RE.search(body)
     if not m:
-        return _fail("no updated date in the data block", http=200)
+        return _fail("no updated date in the data block", http=r["status"])
     want = expected_data_date(now_utc).isoformat()
     if m.group(1) >= want:
-        return _ok(http=200, updated=m.group(1))
-    # A live page with a stale date is the refresh jobs' problem,
-    # not the app's: report-only (implicated stays False).
+        return _ok(http=r["status"], updated=m.group(1))
+    # A gated page with a stale date is the refresh jobs'
+    # problem, not the app's: report-only (implicated False).
     return _fail(f"data date {m.group(1)} is stale (want >= {want})",
-                 http=200, updated=m.group(1))
+                 http=r["status"], updated=m.group(1))
 
 
 def check_auth0_callback(env_of):
@@ -429,7 +451,7 @@ def check_gallery(http, state):
                  route=route)
 
 
-def run_checks(http, env_of, state, now_utc):
+def run_checks(http, env_of, file_of, state, now_utc):
     """Every check, as {name: result}. Never raises."""
     checks = {}
 
@@ -462,10 +484,12 @@ def run_checks(http, env_of, state, now_utc):
         add(f"apps_hub_{label}", lambda h=host: check_apps_hub(http, h))
         add(f"attack_watch_{label}",
             lambda h=host: check_data_page(http, h, "/members/attack-watch",
-                                           now_utc))
+                                           "/app/attackwatch.html",
+                                           file_of, now_utc))
         add(f"aws_feed_{label}",
             lambda h=host: check_data_page(http, h, "/members/aws-feed",
-                                           now_utc))
+                                           "/app/awsfeed.html",
+                                           file_of, now_utc))
     for slug in PROTOTYPE_SLUGS:
         add(f"prototype_{slug}", lambda s=slug: check_prototype(http, s))
     add("auth0_callback_config", lambda: check_auth0_callback(env_of))
@@ -578,6 +602,40 @@ class RecreateClient:
         return new_id
 
 
+class ArchiveClient:
+    """Read one file out of live-members via the Docker archive
+    API (GET /containers/{name}/archive) — a pure read, used
+    for the member-gated data pages' files, whose data block
+    an anonymous probe cannot see. live-members only."""
+
+    def __init__(self, socket_path=fx.SOCKET_PATH):
+        self._socket_path = socket_path
+
+    def read_file(self, name, path):
+        if name != MEMBERS_CONTAINER:
+            raise ValueError(f"refusing to read from non-members {name}")
+        import io
+        import tarfile
+        import urllib.parse
+        conn = fx._UnixHTTPConnection(self._socket_path)
+        try:
+            conn.request("GET", "/containers/" + name +
+                         "/archive?path=" + urllib.parse.quote(path))
+            resp = conn.getresponse()
+            raw = resp.read()
+            if resp.status != 200:
+                raise RuntimeError(f"archive {path}: HTTP {resp.status}")
+        finally:
+            conn.close()
+        with tarfile.open(fileobj=io.BytesIO(raw)) as tar:
+            for member in tar.getmembers():
+                if member.isfile():
+                    fh = tar.extractfile(member)
+                    if fh is not None:
+                        return fh.read().decode("utf-8", "replace")
+        return None
+
+
 # ------------------------------------------------------------------
 # State (beside the fleet fixer's, same volume, same pattern)
 # ------------------------------------------------------------------
@@ -620,9 +678,9 @@ def _signature(checks):
 # One pass: checks -> re-check -> restart -> redeploy -> log
 # ------------------------------------------------------------------
 
-def one_pass(http=None, docker=None, recreate=None, state=None,
-             fleet_state=None, now=None, sleep=None, log_path=LOG,
-             state_path=STATE_PATH, enabled=ENABLED):
+def one_pass(http=None, docker=None, recreate=None, archive=None,
+             state=None, fleet_state=None, now=None, sleep=None,
+             log_path=LOG, state_path=STATE_PATH, enabled=ENABLED):
     """One check (+fix) pass. Returns the log record. All
     collaborators are injectable for the simulated-failure
     tests. A failure anywhere is recorded as data, never
@@ -630,6 +688,7 @@ def one_pass(http=None, docker=None, recreate=None, state=None,
     http = http if http is not None else fetch
     docker = docker if docker is not None else fx.DockerClient()
     recreate = recreate if recreate is not None else RecreateClient()
+    archive = archive if archive is not None else ArchiveClient()
     state = state if state is not None else load_state(state_path)
     fleet_state = (fleet_state if fleet_state is not None
                    else load_fleet_state())
@@ -643,7 +702,10 @@ def one_pass(http=None, docker=None, recreate=None, state=None,
     def env_of():
         return members_env(docker)
 
-    checks = run_checks(http, env_of, state, now_utc)
+    def file_of(path):
+        return archive.read_file(MEMBERS_CONTAINER, path)
+
+    checks = run_checks(http, env_of, file_of, state, now_utc)
     fixes = []
 
     def failing():
@@ -654,7 +716,7 @@ def one_pass(http=None, docker=None, recreate=None, state=None,
     if failing():
         sleep(RECHECK_DELAY)
         try:
-            fresh = run_checks(http, env_of, state, now_utc)
+            fresh = run_checks(http, env_of, file_of, state, now_utc)
             for name in list(failing()):
                 checks[name] = fresh[name]
                 if checks[name]["ok"]:
@@ -663,7 +725,7 @@ def one_pass(http=None, docker=None, recreate=None, state=None,
             pass  # the original failures stand as the record
 
     def recheck(names):
-        fresh = run_checks(http, env_of, state, now_utc)
+        fresh = run_checks(http, env_of, file_of, state, now_utc)
         for name in names:
             checks[name] = fresh[name]
 

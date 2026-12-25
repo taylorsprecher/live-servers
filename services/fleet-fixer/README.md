@@ -56,9 +56,13 @@ hosts (members.911transedu.net and 911transedu.net):
   shopadmin, dbmonitor, myfinance): 200 or the owner-gate
   answer, never a 5xx;
 - `/members/apps`: 200 with no buy tiles;
-- `/members/attack-watch` and `/members/aws-feed`: 200 with
-  a fresh data date (today, Los Angeles; yesterday before
-  09:30 local, ahead of the ~0901 refresh);
+- `/members/attack-watch` and `/members/aws-feed`: the 303
+  sign-in gate standing (they are member-gated), and a fresh
+  data date — read from the page files inside the members
+  container via the Docker archive API, a pure read, since
+  an anonymous probe never sees the gated data block
+  (today, Los Angeles; yesterday before 09:30 local, ahead
+  of the ~0901 refresh);
 - the Auth0 callback configuration: read from the
   live-members container's own config (never by starting a
   sign-in — that would mint a member's email code), the
