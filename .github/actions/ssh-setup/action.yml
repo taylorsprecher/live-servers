@@ -1,0 +1,54 @@
+name: Set up SSH (dual wire)
+description: >-
+  Shared SSH setup for fleet workflows: writes the deploy key, then
+  establishes one of three wires to the audited host — wire 1 direct
+  public, wire 3 tailnet (auto-detected, armed once the host joins),
+  wire 2 bastion ProxyJump — and records the choice in ~/.ssh/config
+  so later steps' plain ssh/scp/rsync ride it unchanged. The logic
+  lives in ops/ssh-setup.sh; this action only passes secrets through
+  as environment variables (never as command-line arguments).
+inputs:
+  deploy_host:
+    description: "Audited host public address (secrets.DEPLOY_HOST)"
+    required: true
+  deploy_user:
+    description: "SSH user on the audited host (secrets.DEPLOY_USER)"
+    required: true
+  deploy_key:
+    description: "Private key for the audited host (secrets.DEPLOY_SSH_KEY)"
+    required: true
+  bastion_key:
+    description: "Private key for the bastion host (secrets.BASTION_SSH_KEY); empty = try the deploy key on the bastion"
+    required: false
+    default: ""
+  tailscale_auth_key:
+    description: "Tailnet auth key (secrets.TAILSCALE_AUTH_LEY); empty = wire 3 skipped"
+    required: false
+    default: ""
+  bastion_host:
+    description: "Bastion public address (default: the jasmine EC2 host)"
+    required: false
+    default: "35.91.106.170"
+  bastion_user:
+    description: "SSH user on the bastion"
+    required: false
+    default: "deploy"
+  host_override:
+    description: "Test hook: probe this address for wire 1 instead of the real host (wire-test workflow only)"
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Establish an SSH wire to the audited host
+      shell: bash
+      env:
+        DEPLOY_HOST: ${{ inputs.deploy_host }}
+        DEPLOY_USER: ${{ inputs.deploy_user }}
+        DEPLOY_SSH_KEY: ${{ inputs.deploy_key }}
+        BASTION_SSH_KEY: ${{ inputs.bastion_key }}
+        TAILSCALE_AUTH_LEY: ${{ inputs.tailscale_auth_key }}
+        BASTION_HOST: ${{ inputs.bastion_host }}
+        BASTION_USER: ${{ inputs.bastion_user }}
+        SSH_SETUP_HOST_OVERRIDE: ${{ inputs.host_override }}
+      run: bash "${{ github.workspace }}/ops/ssh-setup.sh"

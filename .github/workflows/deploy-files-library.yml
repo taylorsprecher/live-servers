@@ -24,12 +24,18 @@ jobs:
       - name: Check out repo
         uses: actions/checkout@v4
 
-      - name: Set up SSH key
-        run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
-          chmod 600 ~/.ssh/id_deploy
-          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+      # Dual-wire SSH setup (Dec 25 2026): wire 1 direct, wire 3
+      # tailnet (auto-detected), wire 2 bastion — see
+      # ops/ssh-setup.sh. Replaces the old single-path keyscan step;
+      # later steps use the same ssh/scp/rsync commands as before.
+      - name: Set up SSH (dual wire)
+        uses: ./.github/actions/ssh-setup
+        with:
+          deploy_host: ${{ secrets.DEPLOY_HOST }}
+          deploy_user: ${{ secrets.DEPLOY_USER }}
+          deploy_key: ${{ secrets.DEPLOY_SSH_KEY }}
+          bastion_key: ${{ secrets.BASTION_SSH_KEY }}
+          tailscale_auth_key: ${{ secrets.TAILSCALE_AUTH_LEY }}
 
       - name: Fetch staged bytes archive parts and verify checksum
         env:

@@ -1,0 +1,46 @@
+name: SSH wire test (dual-wire diagnostic)
+
+# Diagnostic for the dual-wire SSH setup (ops/ssh-setup.sh). Two modes:
+#   normal         run the shared setup against the real host and
+#                  report which wire carried it, then run one harmless
+#                  `true` on the host over the chosen wire.
+#   force_fallback re-run the setup with wire 1 pointed at an
+#                  unresponsive address (192.0.2.1, TEST-NET-1) so the
+#                  fallback wires must engage; the setup's config still
+#                  targets the real host, and the probe step then
+#                  proves the fallback wire end-to-end with `true`.
+# Nothing here deploys or changes the host; the only remote command
+# is `true`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      force_fallback:
+        description: "Point wire 1 at an unresponsive address to force (and prove) a fallback wire"
+        type: boolean
+        default: false
+
+jobs:
+  wire-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH (dual wire)
+        uses: ./.github/actions/ssh-setup
+        with:
+          deploy_host: ${{ secrets.DEPLOY_HOST }}
+          deploy_user: ${{ secrets.DEPLOY_USER }}
+          deploy_key: ${{ secrets.DEPLOY_SSH_KEY }}
+          bastion_key: ${{ secrets.BASTION_SSH_KEY }}
+          tailscale_auth_key: ${{ secrets.TAILSCALE_AUTH_LEY }}
+          host_override: ${{ inputs.force_fallback && '192.0.2.1' || '' }}
+
+      - name: Prove the chosen wire end-to-end (true on the host)
+        run: |
+          timeout 60 ssh -o BatchMode=yes -o ConnectTimeout=30 \
+            -i ~/.ssh/id_deploy \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" true
+          echo "WIRE_TEST_OK: the wire named above carried a real SSH session to the host"
