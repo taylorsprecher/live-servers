@@ -34,6 +34,70 @@ state, `all_ok`, the `fixes` taken, the `unresolved` list) to
 read-only ops-guards-log export and the 24-hour protection
 report cover the fleet with no new pipeline.
 
+## Page fixer (added 2026-12-25, Taylor: "Make all working")
+
+`page_fixer.py` runs right after `fleet_fixer.py` in the same
+loop: the page/flow-level half. Where the fleet fixer watches
+whether the services are UP, the page fixer watches whether
+the pages and flows Taylor uses are RIGHT, on both public
+hosts (members.911transedu.net and 911transedu.net):
+
+- `/buy` and each product buy page (ccce, emspr, packet,
+  emspackage): 200 with the card-payment section AND the
+  "Card payment is live" wording; the Phonolium add-on
+  pointer page standing;
+- `/ledger/health` on both hosts: status ok, Authorize.net
+  enabled + configured, env production;
+- `/members/buy[/<key>]` on the members host: still 301ing
+  to the training site (the member site stopped selling
+  2026-12-25);
+- `/members/teachbacks` on both hosts: the 303 sign-in gate;
+- the six reality prototypes (glasslogin, glassui, reviveai,
+  shopadmin, dbmonitor, myfinance): 200 or the owner-gate
+  answer, never a 5xx;
+- `/members/apps`: 200 with no buy tiles;
+- `/members/attack-watch` and `/members/aws-feed`: 200 with
+  a fresh data date (today, Los Angeles; yesterday before
+  09:30 local, ahead of the ~0901 refresh);
+- the Auth0 callback configuration: read from the
+  live-members container's own config (never by starting a
+  sign-in — that would mint a member's email code), the
+  effective callback must be the training-site URL;
+- the Instagram gallery: a route-exists probe over the
+  candidate paths, dormant until the page lands, then the
+  standing 200/303 check.
+
+Fix ladder for a failure that survives a 15-second re-check,
+established safe fixes only, one incident at a time:
+
+1. **Restart** live-members (the fleet fixer's own
+   allowlist-enforced client) for members-implicated checks —
+   at most one restart per 30 minutes (a restart by EITHER
+   fixer starts the shared cooldown; both state files are
+   consulted) and at most 3 per rolling 24 hours from this
+   module, persisted in `/data/page-fixer-state.json`.
+2. **Redeploy the last-good state**: recreate live-members
+   from the members image recorded the last time a full
+   pass was green, with the container's inspected
+   configuration carried over verbatim (host .env switches,
+   including the card switch, ride along) — at most one per
+   rolling 24 hours, only after a restart failed to verify.
+   The fleet host holds no GitHub credentials, so no host
+   process can dispatch the deploy-members workflow; this
+   recreate is its on-host equivalent. If the recorded
+   image was pruned, the step is suppressed.
+3. **Report-only** beyond that: the ledger (another
+   service), the buy redirects (gateway config — never
+   touched), stale data dates (the refresh jobs' domain),
+   and the Auth0 callback value (configuration data).
+   Payments, grants, accounts, and data are never touched.
+
+Each pass appends one JSON line (a `pages` key: per-check
+results, `all_ok`, `fixes`, `unresolved`, a failure
+`signature`) to the same guards log; `PAGE_FIX_ENABLED=0`
+makes the passes detection-only. Simulated-failure tests:
+`test_page_fixer.py` (16 scenarios).
+
 ## Boundaries
 
 - The allowlist is enforced twice: the pass logic and the

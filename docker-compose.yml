@@ -702,6 +702,20 @@ services:
   # gateway, the guards, itself, or the audited stack). No
   # deploys, no rebuilds, no credentials. FLEET_FIX_ENABLED=0
   # makes it detection-only. See services/fleet-fixer/README.md.
+  #
+  # Page fixer (added 2026-12-25, Taylor: "Make all working.
+  # Build automation to fix"): the same container's run.sh also
+  # loops page_fixer.py after every fleet pass — page/flow-level
+  # checks on both public hosts (buy pages + card section +
+  # enforcement wording, ledger health, the members buy
+  # redirects, the teachbacks gate, the six reality prototypes,
+  # the Apps Hub, attack-watch / aws-feed freshness, the Auth0
+  # callback configuration, the Instagram gallery route probe)
+  # with its own capped ladder (re-check -> restart members ->
+  # recreate members from the last-good recorded image), one
+  # "pages" line per pass in the same guards log, state in
+  # /data/page-fixer-state.json. PAGE_FIX_ENABLED=0 makes those
+  # passes detection-only.
   fixer:
     build:
       context: ./services/fleet-fixer

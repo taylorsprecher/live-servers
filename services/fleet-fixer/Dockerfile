@@ -6,6 +6,6 @@ FROM python:3.12-slim
 # fleet_fixer.py refuses to write to any container outside its
 # allowlist.
 WORKDIR /app
-COPY fleet_fixer.py run.sh /app/
+COPY fleet_fixer.py page_fixer.py run.sh /app/
 RUN chmod +x /app/run.sh
 ENTRYPOINT ["/app/run.sh"]
