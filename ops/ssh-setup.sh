@@ -54,8 +54,15 @@
 #                         DEPLOY_HOST; only use in the wire-test
 #                         workflow, whose later steps are probes.
 #
-# Bastion default: the jasmine EC2 host (35.91.106.170, user deploy)
-# — a different AWS account and public IP from the audited host.
+# Bastion default: Taylor's Google Cloud VM taylor-vm-1
+# (8.229.75.177, user "bastion") — a different cloud provider and
+# network from the audited host, so its path shares no failure mode
+# with the direct one. The first candidate, the jasmine EC2 host
+# (35.91.106.170), was probed from a GitHub runner on Dec 25 2026
+# (ops-ssh-bastion-probe run 51865927022): its sshd did not answer a
+# keyscan at all, so it cannot carry the wire today; it can become
+# the bastion later by changing only these two defaults (plus
+# installing a key there — see tools/ssh-keys/carry_keys.py).
 # Override with BASTION_HOST / BASTION_USER (workflow inputs or repo
 # variables) to move the bastion without editing this script.
 set -u
@@ -63,8 +70,8 @@ set -u
 DEPLOY_HOST="${DEPLOY_HOST:?DEPLOY_HOST is required}"
 DEPLOY_USER="${DEPLOY_USER:?DEPLOY_USER is required}"
 : "${DEPLOY_SSH_KEY:?DEPLOY_SSH_KEY is required}"
-BASTION_HOST="${BASTION_HOST:-35.91.106.170}"
-BASTION_USER="${BASTION_USER:-deploy}"
+BASTION_HOST="${BASTION_HOST:-8.229.75.177}"
+BASTION_USER="${BASTION_USER:-bastion}"
 TAILNET_PEER_NAME="${TAILNET_PEER_NAME:-audited-host}"
 PROBE_HOST="${SSH_SETUP_HOST_OVERRIDE:-$DEPLOY_HOST}"
 

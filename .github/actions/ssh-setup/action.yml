@@ -26,13 +26,13 @@ inputs:
     required: false
     default: ""
   bastion_host:
-    description: "Bastion public address (default: the jasmine EC2 host)"
+    description: "Bastion public address (default: Taylor's Google Cloud VM taylor-vm-1; the jasmine EC2 host did not answer SSH from runners when probed Dec 25 2026)"
     required: false
-    default: "35.91.106.170"
+    default: "8.229.75.177"
   bastion_user:
     description: "SSH user on the bastion"
     required: false
-    default: "deploy"
+    default: "bastion"
   host_override:
     description: "Test hook: probe this address for wire 1 instead of the real host (wire-test workflow only)"
     required: false
