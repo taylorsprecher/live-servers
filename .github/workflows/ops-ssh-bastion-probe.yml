@@ -1,0 +1,50 @@
+name: Probe bastion candidates (one-off diagnostic)
+
+# One-off diagnostic for the dual-wire SSH build (Taylor, Dec 25 2026):
+# can a GitHub runner SSH to the jasmine EC2 host with the existing
+# DEPLOY_SSH_KEY, and if so, can jasmine reach the audited host's SSH
+# port? Prints only success/failure per candidate user — no key
+# material, no command output from the hosts beyond reachability
+# markers. Safe to delete after the bastion is chosen.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+
+      - name: Keyscan jasmine
+        run: |
+          if ssh-keyscan -T 20 -H 35.91.106.170 >> ~/.ssh/known_hosts 2>/dev/null; then
+            echo "keyscan jasmine: OK"
+          else
+            echo "keyscan jasmine: FAILED"
+          fi
+
+      - name: Try candidate users on jasmine with the deploy key
+        run: |
+          for u in deploy ubuntu ec2-user; do
+            if timeout 30 ssh -o BatchMode=yes -o ConnectTimeout=15 \
+                 -i ~/.ssh/id_deploy "${u}@35.91.106.170" true 2>/dev/null; then
+              echo "jasmine user ${u}: AUTH OK"
+              echo "WINNER=${u}" >> "$GITHUB_ENV"
+              break
+            else
+              echo "jasmine user ${u}: auth failed/unreachable"
+            fi
+          done
+
+      - name: If in, test jasmine -> audited host TCP 22
+        if: ${{ env.WINNER != '' }}
+        run: |
+          timeout 30 ssh -o BatchMode=yes -o ConnectTimeout=15 \
+            -i ~/.ssh/id_deploy "${WINNER}@35.91.106.170" \
+            'timeout 10 bash -c "cat < /dev/null > /dev/tcp/52.41.84.116/22" && echo JASMINE_TO_HOST_TCP22_OK || echo JASMINE_TO_HOST_TCP22_FAIL'
