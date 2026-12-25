@@ -444,9 +444,9 @@ def apps_page(member=None):
             "<p>The apps page is missing on the server.</p>"
         )
     pay_note = (
-        "Card payment is live on each product's buy page — pay "
-        "by card right on this site and access opens at "
-        "approval."
+        "Card payment is live on the training site's buy pages "
+        "(911transedu.net/buy) — pay by card there and access "
+        "opens at approval."
     )
     return page.replace(
         "<!-- ACCOUNT-CARD -->", apps_account_card(member)

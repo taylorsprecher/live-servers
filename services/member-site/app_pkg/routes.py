@@ -295,17 +295,37 @@ class Handler(BaseHTTPRequestHandler):
         headers = [("Location", path)] + (extra_headers or [])
         self.send_html("", status=303, extra_headers=headers)
 
+    def _cookie_domain(self):
+        # Domain=911transedu.net (Taylor, 2026-12-25 — the checkout
+        # moved to the training site): on the site's own names the
+        # session cookie is shared across the apex and every
+        # subdomain, so a member who signs in on
+        # members.911transedu.net is signed in on 911transedu.net
+        # too, where the buy pages now live. The Auth0 callback
+        # stays on the members host (its registered URL); this
+        # cookie is what carries that session over to the training
+        # site. Off-domain requests (loopback health checks, the
+        # in-process tests) keep a host-only cookie — a Domain
+        # attribute the request host cannot match would be dropped
+        # by the client. Existing host-only cookies simply age
+        # out — nobody's access (a database grant) is touched.
+        host = (self.headers.get("Host") or "").split(":")[0].lower()
+        if host == "911transedu.net" or host.endswith(".911transedu.net"):
+            return "; Domain=911transedu.net"
+        return ""
+
     def session_cookie(self, token):
         return (
             "Set-Cookie",
-            f"members_session={token}; Path={BASE}/; HttpOnly; SameSite=Lax; "
-            f"Max-Age={SESSION_DAYS * 86400}",
+            f"members_session={token}; Path={BASE}/{self._cookie_domain()}; "
+            f"HttpOnly; SameSite=Lax; Max-Age={SESSION_DAYS * 86400}",
         )
 
     def clear_cookie(self):
         return (
             "Set-Cookie",
-            f"members_session=; Path={BASE}/; HttpOnly; SameSite=Lax; Max-Age=0",
+            f"members_session=; Path={BASE}/{self._cookie_domain()}; "
+            "HttpOnly; SameSite=Lax; Max-Age=0",
         )
 
     def current_member(self):

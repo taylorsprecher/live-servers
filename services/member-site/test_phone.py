@@ -617,7 +617,7 @@ def main():
           and "$6,000 per year" in text
           and "January 6, 2020" in text
           and "/members/payments" in text
-          and "/members/buy/emspr" in text)
+          and "https://911transedu.net/buy/emspr" in text)
     try:
         noredir.open(BASE + "/funds", timeout=10)
         anon_funds = (None, "")
