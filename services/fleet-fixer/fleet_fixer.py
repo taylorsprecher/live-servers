@@ -189,7 +189,14 @@ def load_state(path=STATE_PATH):
 
 
 def save_state(state, path=STATE_PATH):
-    tmp = path + ".tmp"
+    # PID-unique tmp name: the deploy workflow runs a one-shot pass
+    # against the same /data volume while this container's loop is
+    # live, and two writers sharing one tmp path raced on
+    # os.replace (deploy run 51854407782, 2026-12-25: the one-shot
+    # pass died with FileNotFoundError after the loop's pass renamed
+    # the shared tmp first). Unique tmp names make the replace
+    # last-writer-wins instead of fatal.
+    tmp = f"{path}.{os.getpid()}.tmp"
     with open(tmp, "w") as fh:
         json.dump(state, fh, sort_keys=True)
     os.replace(tmp, path)

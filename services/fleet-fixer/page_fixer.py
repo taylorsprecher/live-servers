@@ -654,7 +654,10 @@ def load_state(path=STATE_PATH):
 
 
 def save_state(state, path=STATE_PATH):
-    tmp = path + ".tmp"
+    # PID-unique tmp name, same reasoning as fleet_fixer.save_state:
+    # concurrent writers (loop + a one-shot pass) must not share one
+    # tmp path — os.replace on a renamed-away tmp is fatal.
+    tmp = f"{path}.{os.getpid()}.tmp"
     with open(tmp, "w") as fh:
         json.dump(state, fh, sort_keys=True)
     os.replace(tmp, path)
