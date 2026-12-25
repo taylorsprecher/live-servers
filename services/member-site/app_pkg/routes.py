@@ -1464,6 +1464,20 @@ class Handler(BaseHTTPRequestHandler):
             # a new in-house build in the same self-contained
             # style, not one of the seven uploaded originals.
             "solarsystem": "solarsystem.html",
+            # UI Portfolio — Built to Reality (built 2026-12-25
+            # at Taylor's "Build to reality" direction): the six
+            # interface designs from his Oct 8, 2026 Instagram
+            # portfolio carousel, rebuilt in-house as working
+            # self-contained pages in the same style — frosted
+            # glass sign-in, glass component shelf, ReviveAI
+            # revival analytics, e-commerce admin, database
+            # monitoring, and a dark-mode finance dashboard.
+            "glasslogin": "glasslogin.html",
+            "glassui": "glassui.html",
+            "reviveai": "reviveai.html",
+            "shopadmin": "shopadmin.html",
+            "dbmonitor": "dbmonitor.html",
+            "myfinance": "myfinance.html",
         }
         if path.startswith(BASE + "/prototypes/"):
             _proto_slug = path[len(BASE + "/prototypes/"):]

@@ -1475,7 +1475,12 @@ def prototypes_page():
     entry, the Solar System Explorer, was built in-house from
     Taylor's design image and added 2026-12-20 at his
     "Install" direction; it is linked from its own card on
-    the index page and is not part of the Apple Air set."""
+    the index page and is not part of the Apple Air set. A
+    further six UI Portfolio pages (glasslogin, glassui,
+    reviveai, shopadmin, dbmonitor, myfinance) were built
+    in-house from his Oct 8, 2026 Instagram portfolio
+    carousel and added 2026-12-25 at his "Build to reality"
+    direction, linked from their own card on the index."""
     return _bundle_page("prototypes.html", "Apple Air Prototypes")
 
 
