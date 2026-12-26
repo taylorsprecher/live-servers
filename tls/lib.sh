@@ -11,14 +11,14 @@
 # All subdomain short names, members first. "root" (added 2026-11-25
 # for the one-site move) is the apex itself — see tls_fqdn.
 tls_names() {
-  echo "members maclan xbox wyze usb aircore fmp celltower specmatrix root ems prototypes"
+  echo "members maclan xbox wyze usb aircore fmp celltower specmatrix root ems prototypes key"
 }
 
 # The service subdomains added 2026-11-12 (everything except members),
 # plus "root" (2026-11-25): setup.sh installs placeholder certs and
 # battery-checks every name on this list.
 tls_new_names() {
-  echo "maclan xbox wyze usb aircore fmp celltower specmatrix root ems prototypes"
+  echo "maclan xbox wyze usb aircore fmp celltower specmatrix root ems prototypes key"
 }
 
 tls_fqdn() { # $1 = short name
@@ -59,6 +59,9 @@ tls_health_path() { # $1 = short name
     # The microsite serves at its vhost root (no path prefix),
     # so its health path is the bare /health.
     prototypes) echo "/health" ;;
+    # The phone-view service serves its (password-gated) login
+    # page at its root; that page's 200 is this vhost's health.
+    key)       echo "/" ;;
     *)         echo "/$1/health" ;;
   esac
 }
