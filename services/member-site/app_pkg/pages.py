@@ -1259,6 +1259,28 @@ def records_page():
     return _bundle_page("records.html", "Records")
 
 
+def vaidme_page():
+    """VA & ID.me — the link-out page for VA.gov sign-in with
+    ID.me, installed December 26, 2026 at Taylor's direction.
+    Verified against primary sources the same day: there is NO
+    ID.me-hosted deep link for VA verification — per ID.me's
+    own VA help article, verification happens inside VA.gov's
+    sign-in flow. The page therefore explains that VA.gov
+    accounts now sign in with Login.gov or ID.me, carries one
+    prominent button ("Continue to VA.gov sign-in") to
+    https://www.va.gov/sign-in/ (where the member selects
+    ID.me), two help links (VA's creating-an-account resource
+    and ID.me's VA sign-in walkthrough), and the plain
+    statement that ID.me verification happens on VA.gov and
+    this site does not receive the member's ID.me information.
+    No ID.me OAuth integration and no ID.me developer account:
+    production ID.me integration runs through ID.me's
+    partner/consultant process, which Taylor has not started.
+    Sign-in only, like the Records page. Presentation only:
+    no order, grant, or payment logic lives here."""
+    return _bundle_page("vaidme.html", "VA & ID.me")
+
+
 def ziltbphone_page():
     """1ZilTB Phone & Air iOS — the wrapper for the 1ZilTB Phone
     project and the Air iOS material, installed December 11, 2026

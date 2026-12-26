@@ -138,6 +138,7 @@ from .pages import (
     vault_page,
     attackwatch_page,
     records_page,
+    vaidme_page,
     ziltbphone_page,
     airecosystem_page,
     airecosystem_watch_page,
@@ -1234,6 +1235,23 @@ class Handler(BaseHTTPRequestHandler):
                     ),
                     _records_type,
                 )
+        if path in (BASE + "/va-idme", BASE + "/va-idme/"):
+            # VA & ID.me (2026-12-26, Taylor's direction): the
+            # link-out page for VA.gov sign-in with ID.me.
+            # There is no ID.me-hosted deep link for VA
+            # verification (per ID.me's own VA help article,
+            # verification happens inside VA.gov's sign-in
+            # flow), so the page explains the Login.gov / ID.me
+            # sign-in, buttons out to va.gov/sign-in, carries
+            # the VA and ID.me help links, and states plainly
+            # that this site does not receive the member's
+            # ID.me information. No ID.me integration of any
+            # kind. Signed-in members only, like /records;
+            # trailing-slash form serves the same page.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(vaidme_page())
         if path in (BASE + "/ziltb-phone", BASE + "/ziltb-phone/"):
             # 1ZilTB Phone & Air iOS (2026-12-11, Taylor:
             # "Install" / "Add to all 3"): the wrapper for the
