@@ -53,46 +53,40 @@
       <!-- ATTACK-WATCH-DATA:BEGIN — AUTOMATION HOOK: every figure in this card lives inside this one marked block (the JSON data script, the headline table, the new-activity list, and the caption). The daily fleet attacks graph rebuild refreshes ONLY inside these BEGIN/END markers via ~/workspace/tools/attack_watch_refresh/refresh_attack_watch.py, fed by ~/workspace/tools/fleet_attacks_graph/attack_watch_data.json; it must not touch anything outside them. -->
         <script type="application/json" id="attack-watch-data">
 {
-  "caption": "Fleet Attacks — On Record. Dec 25, 2026: 5,276 requests from 889 IPs against the 911transedu.net fleet; 80.1% returned 404. New today: config/API scans from 136.66.54.171 (68 requests) and 34.32.104.28 (62), a PHP webshell sweep from 172.212.177.52 (60), root-path requests from 91.92.40.12 (28), an admin/dashboard scan from 102.220.162.200 (21), and GeoServer/WebUI probes from 74.82.47.5 (6). No probe succeeded. — Taylor Sprecher, Taylor's Transgender Patient Awareness, LLC",
-  "date_label": "December 25, 2026",
-  "ips": 889,
+  "caption": "Fleet Attacks — On Record. Dec 26, 2026: 4,703 requests from 789 IPs against the 911transedu.net fleet; 78.9% returned 404. New today: a PHP webshell sweep from 20.119.216.55 (100 requests) and MCP endpoint probes from 69.5.169.110 (4). Totals run lower: the host was offline Dec 25 evening to Dec 26 0940 PST, and the logs hold no traffic for those hours. No probe succeeded. — Taylor Sprecher, Taylor's Transgender Patient Awareness, LLC",
+  "date_label": "December 26, 2026",
+  "ips": 789,
   "new_activity": [
-    "<strong>Config/API scan</strong> — new source 136.66.54.171 sent 68 requests, December 24, 2146 UTC onward, against the new paths /swagger-ui, /graphql, /api/auth/.env, /api/auth/.git/config and /api/auth/appsettings.json; its only 200s were public static assets and the /login page.",
-    "<strong>Config/API scan</strong> — new source 34.32.104.28 sent 62 requests, December 25, 0800 UTC onward, against /api/config, /api/v1/config, /api/settings and /graphql; its only 200s were public static assets and the /login page.",
-    "<strong>PHP webshell sweep</strong> — new source 172.212.177.52 sent 60 requests, December 25, 0747 UTC onward (hellopress wp_filemanager.php, this_is_a_new_hello_world.php, /tempe.php, /cwclass.php, /atomlib.php, /xml-filecr.php, /s.php and more new .php paths) — the same family as the December 21–24 sweeps, from a new source. All 404.",
-    "<strong>Root-path requests</strong> — new source 91.92.40.12 sent 28 requests, December 24, 1718 UTC onward, all to / and all 404; the same 91.92.40.x range as the December 23 .env cluster.",
-    "<strong>Admin/dashboard scan</strong> — new source 102.220.162.200 sent 21 requests, December 25, 1219 UTC onward, against the new path /az/dashboard, /admin and /dashboard; its only 200s were the /login page.",
-    "<strong>GeoServer/WebUI probes</strong> — new source 74.82.47.5 sent 6 requests, December 25, 0002 UTC, against /webui/ and /geoserver/web/. 404/308/400.",
-    "No SSH logins or attempts. WireGuard: the three directed peers (Taylor, Eva, Jasper) plus the iPad and Apple TV peers added December 21 at Taylor's direction."
+    "<strong>PHP webshell sweep</strong> — new source 20.119.216.55 sent 100 requests, December 25, 1902 UTC, against 100 distinct .php paths (hellopress wp_filemanager.php, this_is_a_new_hello_world.php, congeree.php, multirole.php, wpas.php and more) — the same family as the December 21–25 sweeps, from a new source. 99 answered 404, 1 the standing 308 redirect.",
+    "<strong>MCP endpoint probes</strong> — new source 69.5.169.110 probed /api/mcp, /mcp/, /mcp and /sse on December 25, 2048 UTC. All answered 404 or 308.",
+    "<strong>Host outage</strong> — the fleet host was offline from December 25, ~2257 UTC until its December 26, 1740 UTC reboot, so the logs hold no traffic for those hours and this rolling 168-hour window's totals run lower than December 25's. ACME validation retries during the failure drew 502 responses, which serve no content; one WordPress readme probe also drew a 502.",
+    "No SSH logins were recorded in the collected auth log."
   ],
-  "pct_404": 80.1,
+  "pct_404": 78.9,
   "probes_succeeded": "None — no probe got a 2xx",
-  "requests": 5276,
-  "updated": "2026-12-25"
+  "requests": 4703,
+  "updated": "2026-12-26"
 }
         </script>
         <p class="note">Kept current automatically: the daily fleet attacks graph rebuild refreshes the figures, the new-activity lines, and the graph in this card.</p>
-        <h2>Fleet attacks — December 25, 2026</h2>
+        <h2>Fleet attacks — December 26, 2026</h2>
         <table>
           <tbody>
-            <tr><th>Requests</th><td>5,276</td></tr>
-            <tr><th>Distinct IPs</th><td>889</td></tr>
-            <tr><th>Returned 404</th><td>80.1%</td></tr>
+            <tr><th>Requests</th><td>4,703</td></tr>
+            <tr><th>Distinct IPs</th><td>789</td></tr>
+            <tr><th>Returned 404</th><td>78.9%</td></tr>
             <tr><th>Probes succeeded</th><td>None — no probe got a 2xx</td></tr>
           </tbody>
         </table>
         <p>New today:</p>
         <ul>
-          <li><strong>Config/API scan</strong> — new source 136.66.54.171 sent 68 requests, December 24, 2146 UTC onward, against the new paths /swagger-ui, /graphql, /api/auth/.env, /api/auth/.git/config and /api/auth/appsettings.json; its only 200s were public static assets and the /login page.</li>
-          <li><strong>Config/API scan</strong> — new source 34.32.104.28 sent 62 requests, December 25, 0800 UTC onward, against /api/config, /api/v1/config, /api/settings and /graphql; its only 200s were public static assets and the /login page.</li>
-          <li><strong>PHP webshell sweep</strong> — new source 172.212.177.52 sent 60 requests, December 25, 0747 UTC onward (hellopress wp_filemanager.php, this_is_a_new_hello_world.php, /tempe.php, /cwclass.php, /atomlib.php, /xml-filecr.php, /s.php and more new .php paths) — the same family as the December 21–24 sweeps, from a new source. All 404.</li>
-          <li><strong>Root-path requests</strong> — new source 91.92.40.12 sent 28 requests, December 24, 1718 UTC onward, all to / and all 404; the same 91.92.40.x range as the December 23 .env cluster.</li>
-          <li><strong>Admin/dashboard scan</strong> — new source 102.220.162.200 sent 21 requests, December 25, 1219 UTC onward, against the new path /az/dashboard, /admin and /dashboard; its only 200s were the /login page.</li>
-          <li><strong>GeoServer/WebUI probes</strong> — new source 74.82.47.5 sent 6 requests, December 25, 0002 UTC, against /webui/ and /geoserver/web/. 404/308/400.</li>
-          <li>No SSH logins or attempts. WireGuard: the three directed peers (Taylor, Eva, Jasper) plus the iPad and Apple TV peers added December 21 at Taylor's direction.</li>
+          <li><strong>PHP webshell sweep</strong> — new source 20.119.216.55 sent 100 requests, December 25, 1902 UTC, against 100 distinct .php paths (hellopress wp_filemanager.php, this_is_a_new_hello_world.php, congeree.php, multirole.php, wpas.php and more) — the same family as the December 21–25 sweeps, from a new source. 99 answered 404, 1 the standing 308 redirect.</li>
+          <li><strong>MCP endpoint probes</strong> — new source 69.5.169.110 probed /api/mcp, /mcp/, /mcp and /sse on December 25, 2048 UTC. All answered 404 or 308.</li>
+          <li><strong>Host outage</strong> — the fleet host was offline from December 25, ~2257 UTC until its December 26, 1740 UTC reboot, so the logs hold no traffic for those hours and this rolling 168-hour window's totals run lower than December 25's. ACME validation retries during the failure drew 502 responses, which serve no content; one WordPress readme probe also drew a 502.</li>
+          <li>No SSH logins were recorded in the collected auth log.</li>
         </ul>
-        <p><img class="graph" src="/members/attack-watch/fleet-graph.png" alt="Fleet Attacks graph — December 25, 2026" /></p>
-        <p class="note">Fleet Attacks — On Record. Dec 25, 2026: 5,276 requests from 889 IPs against the 911transedu.net fleet; 80.1% returned 404. New today: config/API scans from 136.66.54.171 (68 requests) and 34.32.104.28 (62), a PHP webshell sweep from 172.212.177.52 (60), root-path requests from 91.92.40.12 (28), an admin/dashboard scan from 102.220.162.200 (21), and GeoServer/WebUI probes from 74.82.47.5 (6). No probe succeeded. — Taylor Sprecher, Taylor's Transgender Patient Awareness, LLC</p>
+        <p><img class="graph" src="/members/attack-watch/fleet-graph.png" alt="Fleet Attacks graph — December 26, 2026" /></p>
+        <p class="note">Fleet Attacks — On Record. Dec 26, 2026: 4,703 requests from 789 IPs against the 911transedu.net fleet; 78.9% returned 404. New today: a PHP webshell sweep from 20.119.216.55 (100 requests) and MCP endpoint probes from 69.5.169.110 (4). Totals run lower: the host was offline Dec 25 evening to Dec 26 0940 PST, and the logs hold no traffic for those hours. No probe succeeded. — Taylor Sprecher, Taylor's Transgender Patient Awareness, LLC</p>
 
       <!-- ATTACK-WATCH-DATA:END -->
       </div>
