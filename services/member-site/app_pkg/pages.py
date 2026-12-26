@@ -1213,6 +1213,32 @@ def attackwatch_page():
     return _bundle_page("attackwatch.html", "Attack Watch")
 
 
+def records_page():
+    """Records — the page carrying the records Taylor directed
+    posted to the board on December 26, 2026 ("Post records to
+    board" / "All 3" / "Build a records page on the member site
+    and republish the Dash with both records"). Two records:
+    (1) the county records baseline established December 26,
+    2026 (first run of the Clackamas + Multnomah name check) —
+    12 recordings, 8 Clackamas and 4 Multnomah, all under the
+    former name "Sprecher, Jeannie (N)", dated 2006-2013, none
+    under any Taylor name form in either county, none flagged
+    fraudulent on this evidence — with the full 12-row table
+    and the baseline chart; and (2) the Navy Federal record of
+    December 26, 2026, 1017 PST — Taylor's screenshot of the app
+    signed in as MR TAYLOR SPRECHER showing "We're unable to
+    complete your request. Please contact us or visit your
+    nearest branch to discuss your accounts.", with the
+    reactivation case at Member Resolution since December
+    22-23, 2026, no reply yet, and the standing fact that the
+    bank has never said the accounts are closed. Both images
+    are served only through this page's authenticated image
+    routes, like the Attack Watch graphs. Sign-in only, like
+    the Attack Watch page. Presentation only: no order, grant,
+    or payment logic lives here."""
+    return _bundle_page("records.html", "Records")
+
+
 def ziltbphone_page():
     """1ZilTB Phone & Air iOS — the wrapper for the 1ZilTB Phone
     project and the Air iOS material, installed December 11, 2026

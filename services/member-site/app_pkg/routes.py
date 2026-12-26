@@ -137,6 +137,7 @@ from .pages import (
     accountscenter_page,
     vault_page,
     attackwatch_page,
+    records_page,
     ziltbphone_page,
     airecosystem_page,
     airecosystem_watch_page,
@@ -1192,6 +1193,46 @@ class Handler(BaseHTTPRequestHandler):
                         _attackwatch_files[_attackwatch_name],
                     ),
                     "image/png",
+                )
+        if path in (BASE + "/records", BASE + "/records/"):
+            # Records (2026-12-26, Taylor: "Post records to
+            # board" / "Build a records page on the member
+            # site"): the page carrying both records Taylor
+            # directed posted — the county records baseline of
+            # December 26, 2026 (12 recordings, 8 Clackamas +
+            # 4 Multnomah, all under the former name, none
+            # under Taylor name forms) with its chart, and the
+            # Navy Federal account-access record of December
+            # 26, 2026, 1017 PST with Taylor's screenshot.
+            # Signed-in members only, like /attack-watch;
+            # trailing-slash form serves the same page.
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            return self.send_html(records_page())
+        # Records images (2026-12-26): the county baseline
+        # chart and the Navy Federal screenshot shown on the
+        # Records page. Sign-in only, exactly like the page
+        # itself — anonymous requests get the sign-in
+        # redirect, never the image bytes — the same pattern
+        # as the Attack Watch graphs.
+        _records_files = {
+            "county-baseline.png": ("records-county-baseline.png", "image/png"),
+            "navy-federal.jpg": ("records-navy-federal.jpg", "image/jpeg"),
+        }
+        if path.startswith(BASE + "/records/"):
+            _records_name = path[len(BASE + "/records/"):]
+            if _records_name in _records_files:
+                member, _ = self.current_member()
+                if not member:
+                    return self.redirect(BASE + "/")
+                _records_file, _records_type = _records_files[_records_name]
+                return self.stream_file(
+                    os.path.join(
+                        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        _records_file,
+                    ),
+                    _records_type,
                 )
         if path in (BASE + "/ziltb-phone", BASE + "/ziltb-phone/"):
             # 1ZilTB Phone & Air iOS (2026-12-11, Taylor:
