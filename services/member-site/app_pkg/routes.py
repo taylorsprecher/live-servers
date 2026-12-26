@@ -1197,7 +1197,7 @@ class Handler(BaseHTTPRequestHandler):
         if path in (BASE + "/records", BASE + "/records/"):
             # Records (2026-12-26, Taylor: "Post records to
             # board" / "Build a records page on the member
-            # site"): the page carrying both records Taylor
+            # site"): the page carrying the records Taylor
             # directed posted — the county records baseline of
             # December 26, 2026 (12 recordings, 8 Clackamas +
             # 4 Multnomah, all under the former name, none

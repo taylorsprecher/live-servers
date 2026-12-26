@@ -1217,14 +1217,34 @@ def records_page():
     """Records — the page carrying the records Taylor directed
     posted to the board on December 26, 2026 ("Post records to
     board" / "All 3" / "Build a records page on the member site
-    and republish the Dash with both records"). Two records:
+    and republish the Dash with both records"). Five records:
     (1) the county records baseline established December 26,
     2026 (first run of the Clackamas + Multnomah name check) —
     12 recordings, 8 Clackamas and 4 Multnomah, all under the
     former name "Sprecher, Jeannie (N)", dated 2006-2013, none
     under any Taylor name form in either county, none flagged
     fraudulent on this evidence — with the full 12-row table
-    and the baseline chart; and (2) the Navy Federal record of
+    and the baseline chart; (2) the legal name change —
+    Jeannie Nicole Sprecher to Taylor Jean Sprecher, on file
+    with the County Clerk's Office (stated by Taylor November
+    3, 2026; a text record, no image); (3) the death
+    certificate of Thomas Wayne Sprecher (born June 26, 1952,
+    Newberg, Oregon; died June 1, 2019, Legacy Hopewell House
+    Hospice, Portland; cause interstitial lung disease,
+    contributing adenocarcinoma of the lung metastatic to
+    lymph nodes; manner natural; certifier Dr. Craig Tanner;
+    certificate on file in Taylor's records — text only, no
+    certificate image, no SSN, address, or file number); (4)
+    the estate of Thomas Wayne Sprecher (Clackamas County
+    Circuit Court, Probate Case No. 19PB04860; General
+    Judgment approving the verified statement in lieu of final
+    account and ordering final distribution — Daniel Erik
+    Sprecher 33.33%, Taylor Jean Sprecher 33.34%, Lisa Marie
+    Davis 33.33%; Personal Representative received the 2001
+    Ford F-250 crew cab plus $5,030.00 compensation and
+    attorney fees; attorney of record Wendell L. Belknap, OSB
+    851476; estate closed — text only); and (5) the Navy
+    Federal record of
     December 26, 2026, 1017 PST — Taylor's screenshot of the app
     signed in as MR TAYLOR SPRECHER showing "We're unable to
     complete your request. Please contact us or visit your
