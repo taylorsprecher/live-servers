@@ -9,6 +9,14 @@
 const BASE = location.pathname.replace(/[^/]*$/, "");
 const $ = (id) => document.getElementById(id);
 
+function escHtml(value) {
+  return String(value == null ? "" : value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 function fmtBytes(n) {
   if (n < 1024) return n + " B";
   if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
@@ -25,11 +33,11 @@ const SOURCE_ORDER = ["CELL", "ZILTB", "LAN", "WIFI", "BT", "LH", "FSH", "COM1",
 function renderPairs(pairs) {
   $("pairs").innerHTML = pairs.map(p => `
     <div class="pair-card">
-      <div class="pair-title">${p.a} <span>&harr;</span> ${p.b}</div>
-      ${p.device ? `<div class="flow"><span class="dir">device</span> <strong>${p.device}</strong></div>` : ""}
-      <div class="flow"><span class="dir">${p.a} &rarr; ${p.b}</span>
+      <div class="pair-title">${escHtml(p.a)} <span>&harr;</span> ${escHtml(p.b)}</div>
+      ${p.device ? `<div class="flow"><span class="dir">device</span> <strong>${escHtml(p.device)}</strong></div>` : ""}
+      <div class="flow"><span class="dir">${escHtml(p.a)} &rarr; ${escHtml(p.b)}</span>
         <strong>${fmtBytes(p.a_to_b_bytes)} · ${fmtRate(p.a_bytes_per_s)}</strong></div>
-      <div class="flow"><span class="dir">${p.b} &rarr; ${p.a}</span>
+      <div class="flow"><span class="dir">${escHtml(p.b)} &rarr; ${escHtml(p.a)}</span>
         <strong>${fmtBytes(p.b_to_a_bytes)} · ${fmtRate(p.b_bytes_per_s)}</strong></div>
     </div>`).join("");
 }
@@ -45,17 +53,17 @@ function renderSources(sources, ziltbActive) {
     const last = s.last_activity_s_ago === null ? "never" : s.last_activity_s_ago.toFixed(1) + " s ago";
     return `
     <div class="${cls}">
-      <div class="name"><span class="${dot}"></span>${name}</div>
+      <div class="name"><span class="${dot}"></span>${escHtml(name)}</div>
       <div class="rate">${fmtRate(s.bytes_per_s)}</div>
-      <div class="small">${fmtBytes(s.bytes_in)} in · ${s.frames} frames<br>
-      last activity ${last} · ${s.baudrate} baud</div>
+      <div class="small">${fmtBytes(s.bytes_in)} in · ${escHtml(s.frames)} frames<br>
+      last activity ${escHtml(last)} · ${escHtml(s.baudrate)} baud</div>
     </div>`;
   }).join("");
 }
 
 function renderEvents(events) {
   $("events").innerHTML = events.slice(-30).reverse().map(e =>
-    `<li><span class="t">${fmtTime(e.ts)}</span><span class="lvl ${e.level}">${e.level}</span><span>${e.message}</span></li>`
+    `<li><span class="t">${fmtTime(e.ts)}</span><span class="lvl ${escHtml(e.level)}">${escHtml(e.level)}</span><span>${escHtml(e.message)}</span></li>`
   ).join("");
 }
 

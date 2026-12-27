@@ -1028,13 +1028,13 @@ function viewMatrix() {
       '<th class="rowlabel">Specification Field</th>';
     devs.forEach((dev) => {
       h += '<th class="devhead">' +
-        '<button class="dev-x" title="Remove from comparison" onclick="toggleCompare(\'' + dev.id + '\')">' + icon('x') + '</button>' +
+        '<button class="dev-x" title="Remove from comparison" onclick="toggleCompare(\'' + esc(dev.id) + '\')">' + icon('x') + '</button>' +
         '<div class="dev-emoji">' + esc(dev.image) + '</div>' +
         '<span class="brand-badge">' + esc(dev.brand) + '</span>' +
         '<div class="dev-name">' + esc(dev.name) + '</div>' +
         '<div class="dev-pricerow"><span class="dev-price">' + money(dev.price) + '</span>' +
-        '<span class="rate-badge">★ ' + dev.rating + ' / 10</span></div>' +
-        '<button class="btn-quick" onclick="openModal(\'' + dev.id + '\')">' + icon('eye') + ' Quick View</button>' +
+        '<span class="rate-badge">★ ' + esc(dev.rating) + ' / 10</span></div>' +
+        '<button class="btn-quick" onclick="openModal(\'' + esc(dev.id) + '\')">' + icon('eye') + ' Quick View</button>' +
         '</th>';
     });
     h += '</tr></thead><tbody>';
@@ -1054,7 +1054,7 @@ function viewMatrix() {
     h += '<tr class="scorerow"><td class="rowlabel">Spec Performance Score</td>';
     devs.forEach((dev) => {
       const avg = Math.round((dev.scores.imaging + dev.scores.build + dev.scores.video + dev.scores.portability + dev.scores.value) / 5);
-      h += '<td class="cell"><div class="score-flex"><span class="sl">Score:</span><span class="sv">' + avg + ' / 100</span></div>' +
+      h += '<td class="cell"><div class="score-flex"><span class="sl">Score:</span><span class="sv">' + esc(avg) + ' / 100</span></div>' +
         '<div class="bar"><div style="width:' + avg + '%;background:linear-gradient(to right,#06b6d4,#3b82f6);"></div></div></td>';
     });
     h += '</tr></tbody></table></div>';
@@ -1067,7 +1067,7 @@ function viewGrid() {
   const devs = filteredDevices();
   let h = '<div class="space-y">';
   h += '<div class="viewhead"><div>' +
-    '<h2 class="vt">Hardware Catalog (' + devs.length + ')</h2>' +
+    '<h2 class="vt">Hardware Catalog (' + esc(devs.length) + ')</h2>' +
     '<p class="vsub">Select devices to inspect detailed specs or add to side-by-side comparison matrix.</p>' +
     '</div></div>';
   if (devs.length === 0) {
@@ -1084,7 +1084,7 @@ function viewGrid() {
         '<span class="card-price">' + money(dev.price) + '</span></div>' +
         '<div class="card-title"><div class="card-emoji">' + esc(dev.image) + '</div><div>' +
         '<h3 class="card-name">' + esc(dev.name) + '</h3>' +
-        '<p class="card-meta">Released ' + dev.releaseYear + ' • Rated ' + dev.rating + '/10</p>' +
+        '<p class="card-meta">Released ' + esc(dev.releaseYear) + ' • Rated ' + esc(dev.rating) + '/10</p>' +
         '</div></div>' +
         '<div class="spec-preview">' +
         '<div class="spr"><span class="k">Sensor/Chip:</span><span class="v">' + esc(dev.specs.sensor || dev.specs.chipset) + '</span></div>' +
@@ -1092,8 +1092,8 @@ function viewGrid() {
         '<div class="spr"><span class="k">Weight:</span><span class="v">' + esc(dev.specs.weight) + '</span></div>' +
         '</div></div>' +
         '<div class="card-actions">' +
-        '<button class="btn-full" onclick="openModal(\'' + dev.id + '\')">' + icon('eye') + '<span>Full Specs</span></button>' +
-        '<button class="btn-cmp' + (isPinned ? ' on' : '') + '" onclick="toggleCompare(\'' + dev.id + '\')">' +
+        '<button class="btn-full" onclick="openModal(\'' + esc(dev.id) + '\')">' + icon('eye') + '<span>Full Specs</span></button>' +
+        '<button class="btn-cmp' + (isPinned ? ' on' : '') + '" onclick="toggleCompare(\'' + esc(dev.id) + '\')">' +
         icon(isPinned ? 'check' : 'plus') + '<span>' + (isPinned ? 'Pinned' : 'Compare') + '</span></button>' +
         '</div></div>';
     });
@@ -1118,11 +1118,11 @@ function viewAnalytics() {
         '<h3 class="acard-name">' + esc(dev.name) + '</h3>' +
         '<span class="acard-sub">' + esc(dev.brand) + ' • ' + money(dev.price) + '</span>' +
         '</div></div>' +
-        '<span class="acard-rate">Rating ' + dev.rating + '/10</span></div>';
+        '<span class="acard-rate">Rating ' + esc(dev.rating) + '/10</span></div>';
       ANALYTICS_METRICS.forEach((m) => {
         const score = dev.scores[m.key];
         h += '<div class="metric"><div class="mr"><span class="ml">' + esc(m.label) + '</span>' +
-          '<span class="mv">' + score + ' / 100</span></div>' +
+          '<span class="mv">' + esc(score) + ' / 100</span></div>' +
           '<div class="abar"><div style="width:' + score + '%;background:' + m.grad + ';"></div></div></div>';
       });
       h += '</div>';
@@ -1150,7 +1150,7 @@ function viewScanner() {
       '<td class="sspec">' + esc(dev.specs.sensor || dev.specs.chipset) + '</td>' +
       '<td class="sres">' + esc(dev.specs.maxResolution) + '</td>' +
       '<td class="sw">' + esc(dev.specs.weight) + '</td>' +
-      '<td class="right"><button class="btn-inspect" onclick="openModal(\'' + dev.id + '\')">Inspect</button></td>' +
+      '<td class="right"><button class="btn-inspect" onclick="openModal(\'' + esc(dev.id) + '\')">Inspect</button></td>' +
       '</tr>';
   });
   h += '</tbody></table></div></div>';
@@ -1172,7 +1172,7 @@ function renderModal() {
     '<div class="modal-head"><div class="modal-emoji">' + esc(dev.image) + '</div><div>' +
     '<span class="brand-badge">' + esc(dev.brand) + '</span>' +
     '<h2>' + esc(dev.name) + '</h2>' +
-    '<p class="modal-meta">Released ' + dev.releaseYear + ' • Price: ' + money(dev.price) + '</p>' +
+    '<p class="modal-meta">Released ' + esc(dev.releaseYear) + ' • Price: ' + money(dev.price) + '</p>' +
     '</div></div>' +
     '<h3>Deep Technical Specifications</h3>' +
     '<div class="specgrid">' + items + '</div>' +

@@ -19,6 +19,16 @@ from s3compat import ceph_backend, gcs_backend
 FLEET_CSS = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                          "..", "assets", "fleet.css")
 
+
+def safe_object_path(root, name):
+    """Resolve an object name only when it remains inside a configured backend."""
+    root_real = os.path.realpath(root)
+    path_real = os.path.realpath(os.path.join(root_real, name))
+    if os.path.commonpath((root_real, path_real)) != root_real:
+        return None
+    return path_real
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -85,7 +95,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(400, {"error": "bad object name"})
                 return
             for b in BACKENDS:
-                path = os.path.join(b["path"], name)
+                path = safe_object_path(b["path"], name)
+                if path is None:
+                    continue
                 if os.path.exists(path):
                     size = os.path.getsize(path)
                     self.send_response(200)
@@ -161,7 +173,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         removed = []
         for b in BACKENDS:
-            path = os.path.join(b["path"], name)
+            path = safe_object_path(b["path"], name)
+            if path is None:
+                continue
             if os.path.exists(path):
                 os.unlink(path)
                 removed.append(b["name"])
