@@ -157,7 +157,9 @@ def run_pass(world, docker, recreate, state, tmp, enabled=True,
                        now=NOW, sleep=lambda _s: None,
                        log_path=os.path.join(tmp, "log.jsonl"),
                        state_path=os.path.join(tmp, "state.json"),
-                       enabled=enabled)
+                       enabled=enabled,
+                       refresh_path=os.path.join(
+                           tmp, "refresh-requests.jsonl"))
 
 
 def main():
@@ -241,13 +243,73 @@ def main():
           docker.writes == [] and not rec["pages"]["fixes"]
           and rec["pages"]["unresolved"] == ["auth0_callback_config"])
 
-    # 8. Stale data page (200, old date): report-only.
+    # 8. Stale data pages: the attack-watch pair draws the
+    #    step-4 refresh request (no container action); the
+    #    aws_feed pair stays report-only.
     world = World(); world.data_stale = True
     docker = FakeDocker(world, heal_on_restart=True)
-    rec = run_pass(world, docker, FakeRecreate(world), fresh_state(tmp), tmp)
-    check("stale attack-watch date: report-only, no restart",
-          docker.writes == [] and not rec["pages"]["fixes"]
-          and "attack_watch_apex" in rec["pages"]["unresolved"])
+    state = fresh_state(tmp)
+    rec = run_pass(world, docker, FakeRecreate(world), state, tmp)
+    fix = rec["pages"]["fixes"][0] if rec["pages"]["fixes"] else {}
+    req_path = os.path.join(tmp, "refresh-requests.jsonl")
+    requests = ([json.loads(ln) for ln in open(req_path)]
+                if os.path.exists(req_path) else [])
+    check("stale attack-watch date: refresh requested, no restart",
+          docker.writes == []
+          and len(rec["pages"]["fixes"]) == 1
+          and fix.get("action") == "refresh"
+          and fix.get("requested") is True
+          and sorted(fix.get("reason", []))
+              == ["attack_watch_apex", "attack_watch_members"]
+          and len(requests) == 1
+          and requests[0]["seen"] == {"attack_watch_apex": "2026-12-01",
+                                      "attack_watch_members": "2026-12-01"}
+          and requests[0]["want"] == TODAY
+          and "attack_watch_apex" in rec["pages"]["unresolved"]
+          and "aws_feed_apex" in rec["pages"]["unresolved"])
+
+    # 8b. A second stale pass inside the cooldown: the refresh
+    #     request is suppressed, and no second line is written.
+    rec = run_pass(world, docker, FakeRecreate(world), state, tmp)
+    check("stale again within cooldown: refresh suppressed",
+          len(rec["pages"]["fixes"]) == 1
+          and rec["pages"]["fixes"][0].get("suppressed") == "cooldown"
+          and len([ln for ln in open(req_path) if ln.strip()]) == 1)
+
+    # 8c. Fixes disabled + stale: refresh suppressed, no request.
+    world = World(); world.data_stale = True
+    req_path_c = os.path.join(tmp, "refresh-requests-c.jsonl")
+    rec = pf.one_pass(http=world, docker=FakeDocker(world),
+                      recreate=FakeRecreate(world),
+                      archive=FakeFiles(world), state=fresh_state(tmp),
+                      fleet_state={}, now=NOW, sleep=lambda _s: None,
+                      log_path=os.path.join(tmp, "log.jsonl"),
+                      state_path=os.path.join(tmp, "state.json"),
+                      enabled=False, refresh_path=req_path_c)
+    check("fix disabled + stale: refresh suppressed, nothing written",
+          rec["pages"]["fixes"]
+          and rec["pages"]["fixes"][-1].get("suppressed")
+              == "fix_disabled"
+          and not os.path.exists(req_path_c))
+
+    # 8d. Daily cap reached (3 refreshes in the last 24h, the
+    #     last one outside the cooldown): suppressed.
+    world = World(); world.data_stale = True
+    state = fresh_state(tmp)
+    state["fixes"]["refreshes"] = [NOW - 7200, NOW - 7000, NOW - 6800]
+    state["fixes"]["last_refresh"] = NOW - 6800
+    req_path_d = os.path.join(tmp, "refresh-requests-d.jsonl")
+    rec = pf.one_pass(http=world, docker=FakeDocker(world),
+                      recreate=FakeRecreate(world),
+                      archive=FakeFiles(world), state=state,
+                      fleet_state={}, now=NOW, sleep=lambda _s: None,
+                      log_path=os.path.join(tmp, "log.jsonl"),
+                      state_path=os.path.join(tmp, "state.json"),
+                      enabled=True, refresh_path=req_path_d)
+    check("refresh daily cap: suppressed, nothing written",
+          rec["pages"]["fixes"]
+          and rec["pages"]["fixes"][-1].get("suppressed") == "daily_cap"
+          and not os.path.exists(req_path_d))
 
     # 9. Ledger in the wrong env: report-only.
     world = World(); world.ledger_ok = False

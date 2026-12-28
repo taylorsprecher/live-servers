@@ -62,7 +62,10 @@ anywhere is data in the line, never a crash):
       America/Los_Angeles date, or yesterday's while the
       local time is before 09:30 (the refresh jobs land
       ~0858-0901 PST; a guard that demanded today's date at
-      0600 would cry wolf every morning).
+      0600 would cry wolf every morning). A stale ATTACK-WATCH
+      date is freshness-tagged and has the ladder's step-4
+      refresh rung; a stale AWS-FEED date stays report-only
+      (its own daily refresh job owns that page's date).
   auth0_callback_config: the Auth0 return must land members
       on the training site (Taylor, 2026-12-25). The flow's
       /authorize redirect is issued only after a member's
@@ -119,14 +122,34 @@ established safe fixes only, in this order:
      equivalent of redeploying the last-good state. If the
      recorded image has been pruned from the host, the step
      is suppressed and the failure is report-only.
-  4. REPORT-ONLY beyond the ladder: the ledger checks (a
+  4. REFRESH the attack-watch page's data (added 2026-12-28,
+     Taylor: "Set page guard to auto fix"). A stale
+     attack-watch date is not an app failure — the page is
+     fine, its daily refresh job missed — so no container
+     action applies. The refresh itself (rebuild the day's
+     figures, rewrite the page's data block, commit, push,
+     dispatch deploy-members) runs off-host: the fleet host
+     holds no GitHub credentials by design (step 3's note),
+     so no process here can run it. The on-host rung is the
+     request: this module appends one JSON line to
+     /data/attack-watch-refresh-requests.jsonl in the shared
+     guards-data volume naming the stale checks, the date
+     seen and the date wanted, and records the fix in the
+     pass line; the off-host consumer that tails the guards
+     log (consume_page_guard_refresh.py, beside
+     refresh_attack_watch.py) executes the refresh path and
+     the page heals on a later pass, which is where the
+     verification shows. Caps, persisted in the same state
+     file: at most one refresh request per hour, at most 3
+     per rolling 24 hours; a suppressed request is recorded
+     with its reason (cooldown / daily_cap), never silent.
+  5. REPORT-ONLY beyond the ladder: the ledger checks (a
      different service, not the members app), the members
      buy-redirect checks (gateway configuration — the
-     gateway is never touched), the data pages' freshness
-     failures (a 200 page with a stale date is the refresh
-     jobs' domain, not the app's), and the Auth0 callback
-     check (a configuration value — restarting or
-     recreating the container cannot change it). Data
+     gateway is never touched), the aws_feed page's freshness
+     failures (its own daily refresh job's domain), and the
+     Auth0 callback check (a configuration value — restarting
+     or recreating the container cannot change it). Data
      problems, Auth0 tenant issues, and payment-processor
      problems are never improvised on: no fix here touches
      payments, grants, accounts, or any data.
@@ -158,6 +181,12 @@ import fleet_fixer as fx  # noqa: E402  (DockerClient, allowlist, caps kin)
 
 LOG = os.environ.get("GUARDS_LOG", "/data/guards.log.jsonl")
 STATE_PATH = os.environ.get("PAGE_FIXER_STATE", "/data/page-fixer-state.json")
+# Ladder step 4's request channel: one JSON line per refresh
+# request, in the same guards-data volume, tailed off-host by
+# consume_page_guard_refresh.py (beside refresh_attack_watch.py).
+REFRESH_REQUEST_PATH = os.environ.get(
+    "PAGE_FIXER_REFRESH_REQUESTS",
+    "/data/attack-watch-refresh-requests.jsonl")
 FLEET_STATE_PATH = os.environ.get("FIXER_STATE", "/data/fixer-state.json")
 ENABLED = (os.environ.get(
     "PAGE_FIX_ENABLED",
@@ -170,6 +199,8 @@ REDEPLOY_SETTLE_SECONDS = 30     # after a recreate
 COOLDOWN_SECONDS = 1800          # >= 30 min between members restarts
 RESTART_DAILY_CAP = 3            # restarts per rolling 24h (this module)
 REDEPLOY_DAILY_CAP = 1           # redeploys per rolling 24h
+REFRESH_COOLDOWN_SECONDS = 3600  # >= 1 h between refresh requests
+REFRESH_DAILY_CAP = 3            # refresh requests per rolling 24h
 DAY_SECONDS = 86400
 
 APEX = "https://911transedu.net"
@@ -403,9 +434,12 @@ def check_data_page(http, host, path, file_path, file_of, now_utc):
     if m.group(1) >= want:
         return _ok(http=r["status"], updated=m.group(1))
     # A gated page with a stale date is the refresh jobs'
-    # problem, not the app's: report-only (implicated False).
+    # problem, not the app's (implicated False) — but it is
+    # tagged freshness=True so the ladder's step-4 refresh
+    # rung can pick out the attack-watch failures (the
+    # aws_feed failures stay report-only).
     return _fail(f"data date {m.group(1)} is stale (want >= {want})",
-                 http=r["status"], updated=m.group(1))
+                 http=r["status"], updated=m.group(1), freshness=True)
 
 
 def check_auth0_callback(env_of):
@@ -649,7 +683,8 @@ def load_state(path=STATE_PATH):
     except Exception:
         pass
     return {"fixes": {"restarts": [], "last_restart": None,
-                      "redeploys": [], "last_redeploy": None},
+                      "redeploys": [], "last_redeploy": None,
+                      "refreshes": [], "last_refresh": None},
             "last_good": None, "gallery_route": None}
 
 
@@ -683,7 +718,8 @@ def _signature(checks):
 
 def one_pass(http=None, docker=None, recreate=None, archive=None,
              state=None, fleet_state=None, now=None, sleep=None,
-             log_path=LOG, state_path=STATE_PATH, enabled=ENABLED):
+             log_path=LOG, state_path=STATE_PATH, enabled=ENABLED,
+             refresh_path=REFRESH_REQUEST_PATH):
     """One check (+fix) pass. Returns the log record. All
     collaborators are injectable for the simulated-failure
     tests. A failure anywhere is recorded as data, never
@@ -700,7 +736,12 @@ def one_pass(http=None, docker=None, recreate=None, archive=None,
     now_utc = datetime.fromtimestamp(now, timezone.utc)
     fixes_state = state.setdefault(
         "fixes", {"restarts": [], "last_restart": None,
-                  "redeploys": [], "last_redeploy": None})
+                  "redeploys": [], "last_redeploy": None,
+                  "refreshes": [], "last_refresh": None})
+    # States written before the step-4 refresh rung existed
+    # lack its keys; fill them in rather than fail the pass.
+    fixes_state.setdefault("refreshes", [])
+    fixes_state.setdefault("last_refresh", None)
 
     def env_of():
         return members_env(docker)
@@ -798,6 +839,49 @@ def one_pass(http=None, docker=None, recreate=None, archive=None,
     elif implicated and not enabled:
         fixes.append({"action": "none", "target": "members",
                       "reason": implicated, "suppressed": "fix_disabled"})
+
+    # Ladder step 4: attack-watch freshness. The page is fine,
+    # its data is stale — the fix is the off-host refresh path
+    # (rebuild figures -> rewrite data block -> commit/push ->
+    # deploy-members), which no process on this host can run
+    # (no GitHub credentials here by design). The rung's act
+    # is the capped, recorded request the off-host consumer
+    # executes; recovery shows in a later pass's checks.
+    stale_watch = [n for n, c in failing().items()
+                   if c.get("freshness") and n.startswith("attack_watch")]
+    if stale_watch:
+        refresh_fix = {"action": "refresh", "target": "attack_watch",
+                       "reason": stale_watch}
+        recent_refreshes = [t for t in fixes_state.get("refreshes", [])
+                            if now - t < DAY_SECONDS]
+        last_refresh = fixes_state.get("last_refresh")
+        if not enabled:
+            refresh_fix["suppressed"] = "fix_disabled"
+        elif (last_refresh is not None
+              and now - last_refresh < REFRESH_COOLDOWN_SECONDS):
+            refresh_fix["suppressed"] = "cooldown"
+        elif len(recent_refreshes) >= REFRESH_DAILY_CAP:
+            refresh_fix["suppressed"] = "daily_cap"
+        else:
+            request = {
+                "ts": now_utc.isoformat(),
+                "checks": stale_watch,
+                "seen": {n: checks[n].get("updated")
+                         for n in stale_watch},
+                "want": expected_data_date(now_utc).isoformat(),
+            }
+            try:
+                with open(refresh_path, "a") as fh:
+                    fh.write(json.dumps(request, sort_keys=True) + "\n")
+                fixes_state["refreshes"] = recent_refreshes + [now]
+                fixes_state["last_refresh"] = now
+                refresh_fix["requested"] = True
+                refresh_fix["seen"] = request["seen"]
+                refresh_fix["want"] = request["want"]
+            except Exception as exc:
+                refresh_fix["requested"] = False
+                refresh_fix["error"] = f"{type(exc).__name__}: {exc}"
+        fixes.append(refresh_fix)
 
     # A fully green pass defines the last-good image.
     if not failing():
