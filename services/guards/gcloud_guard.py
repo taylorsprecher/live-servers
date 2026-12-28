@@ -48,6 +48,21 @@ Checks (pass criteria in parentheses):
   socket connect and close — no login attempt, no credentials,
   no bytes sent.
 
+  Triple wire (added 2026-12-28, Taylor: "Making wrapper triple
+  wire"): the two proxied services that hang when a single route
+  dies — /vm/ and /lambda/ — are ALSO judged as services over
+  three independent wires each: via Gateway 1, via Gateway 2,
+  and direct to the backend (the VM's /health; the Lambda
+  Function URL, where a fast 403 is the healthy answer — the
+  URL is IAM-auth, so unsigned gets 403 by design). A service
+  is ok when at least one wire carries it, and the output names
+  the carrying wire. The per-wire results stay in the gateways /
+  direct sections exactly as before, so a dead wire is still
+  recorded and reportable — it just no longer takes the whole
+  service's check down while another wire carries it. all_ok
+  follows the service verdicts for these two services; every
+  other check still gates all_ok directly.
+
 Every check returns a status dict; a failed or unreachable target
 is recorded as data, never raised. gcloud_checks() itself also
 never raises: fleet_runner treats this whole section the way it
@@ -93,6 +108,9 @@ DIRECT_CHECKS = (
 SQL_HOST = "35.247.53.170"
 SQL_PORT = 5432
 
+LAMBDA_URL = ("https://kwqbzhqlptaicqpmjpusfr4zqu0ableq"
+              ".lambda-url.us-west-2.on.aws/")
+
 
 def http_check(url, contains=None, min_len=None, max_len=None):
     """One HTTP GET reduced to a status dict. Never raises."""
@@ -123,6 +141,45 @@ def http_check(url, contains=None, min_len=None, max_len=None):
             "detail": "ok"}
 
 
+def lambda_direct_check():
+    """Wire 3 for the lambda service: the Function URL direct.
+
+    The URL is IAM-auth (Taylor's equal-protections rule), so an
+    unsigned GET gets a fast 403 by design — any HTTP response at
+    all proves the wire is alive; a hang or a connection error is
+    the failure. Never raises."""
+    try:
+        req = urllib.request.Request(LAMBDA_URL,
+                                     headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+            return {"ok": True, "http": resp.status,
+                    "detail": f"lambda answered HTTP {resp.status} direct"}
+    except urllib.error.HTTPError as exc:
+        return {"ok": True, "http": exc.code,
+                "detail": f"lambda answered HTTP {exc.code} direct "
+                          f"(403 = IAM auth holding, wire alive)"}
+    except Exception as exc:
+        return {"ok": False, "http": None,
+                "error": f"{type(exc).__name__}: {exc}"}
+
+
+def _wire(name, result):
+    return {"wire": name, "ok": bool(result.get("ok"))}
+
+
+def _service_verdict(wires):
+    """wires: [(name, result), ...] in preference order. The
+    service is ok when at least one wire carries it; carrying
+    names the first live wire."""
+    carrying = None
+    for name, result in wires:
+        if result.get("ok"):
+            carrying = name
+            break
+    return {"ok": carrying is not None, "carrying": carrying,
+            "wires": [_wire(name, result) for name, result in wires]}
+
+
 def sql_tcp_check():
     """Bare TCP connect to Cloud SQL's public IP. Never raises,
     never sends a byte, never attempts a login."""
@@ -139,24 +196,45 @@ def gcloud_checks():
     """All Google Cloud checks as one log-ready dict. Never raises."""
     try:
         gateways = {}
-        all_ok = True
         for ip in GATEWAY_IPS:
             routes = {}
             for path, contains, min_len, max_len in GATEWAY_ROUTES:
-                result = http_check(f"http://{ip}{path}", contains,
-                                    min_len, max_len)
-                routes[path] = result
-                all_ok = all_ok and result["ok"]
+                routes[path] = http_check(f"http://{ip}{path}", contains,
+                                          min_len, max_len)
             gateways[ip] = routes
         direct = {}
         for name, url, contains in DIRECT_CHECKS:
-            result = http_check(url, contains)
-            direct[name] = result
-            all_ok = all_ok and result["ok"]
+            direct[name] = http_check(url, contains)
         sql = sql_tcp_check()
-        all_ok = all_ok and sql["ok"]
+        gw1, gw2 = GATEWAY_IPS
+        triple_wire = {
+            "vm": _service_verdict([
+                ("gateway-1", gateways[gw1]["/vm/"]),
+                ("gateway-2", gateways[gw2]["/vm/"]),
+                ("direct", direct["vm_health"]),
+            ]),
+            "lambda": _service_verdict([
+                ("gateway-1", gateways[gw1]["/lambda/"]),
+                ("gateway-2", gateways[gw2]["/lambda/"]),
+                ("direct", lambda_direct_check()),
+            ]),
+        }
+        # all_ok: every check gates it directly EXCEPT the six
+        # triple-wired wire entries, which gate it through their
+        # service verdicts instead (one dead wire no longer takes
+        # the service down while another wire carries it).
+        all_ok = sql["ok"] and triple_wire["vm"]["ok"] \
+            and triple_wire["lambda"]["ok"]
+        for ip in GATEWAY_IPS:
+            for path, result in gateways[ip].items():
+                if path not in ("/vm/", "/lambda/"):
+                    all_ok = all_ok and result["ok"]
+        for name, result in direct.items():
+            if name != "vm_health":
+                all_ok = all_ok and result["ok"]
         return {"gateways": gateways, "direct": direct,
-                "cloud_sql_tcp": sql, "all_ok": all_ok}
+                "cloud_sql_tcp": sql, "triple_wire": triple_wire,
+                "all_ok": all_ok}
     except Exception as exc:  # a guard bug is data too, not a crash
         return {"all_ok": False,
                 "error": f"{type(exc).__name__}: {exc}"}
