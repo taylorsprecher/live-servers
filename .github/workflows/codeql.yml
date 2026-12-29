@@ -51,8 +51,11 @@ jobs:
           build-mode: none
         - language: python
           build-mode: none
-        - language: swift
-          build-mode: autobuild
+        # swift removed 2026-12-29: the repo's Swift sources (ios-app/,
+        # services/maclan/native/) are loose files with no Package.swift or
+        # Xcode project in the repo, so CodeQL cannot build them in CI
+        # (autobuild fails "no-project-found"; swift has no "none" mode).
+        # Swift scanning returns when a buildable project lands in the repo.
         # CodeQL supports the following values keywords for 'language': 'actions', 'c-cpp', 'csharp', 'go', 'java-kotlin', 'javascript-typescript', 'python', 'ruby', 'rust', 'swift'
         # Use `c-cpp` to analyze code written in C, C++ or both
         # Use 'java-kotlin' to analyze code written in Java, Kotlin or both
