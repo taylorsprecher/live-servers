@@ -870,13 +870,26 @@ def product_dir(course_key):
     return os.path.join(CONTENT_DIR, course_key)
 
 
+def safe_join(root, *parts):
+    """Join path components and require the resolved result to stay under root."""
+    root_real = os.path.realpath(root)
+    path_real = os.path.realpath(os.path.join(root_real, *parts))
+    if os.path.commonpath((root_real, path_real)) != root_real:
+        return None
+    return path_real
+
+
 def staged_files(course_key):
     """Zip files staged for a product: [(filename, size, mtime), ...]."""
     out = []
-    d = product_dir(course_key)
+    d = safe_join(CONTENT_DIR, course_key)
+    if d is None:
+        return out
     if os.path.isdir(d):
         for name in sorted(os.listdir(d)):
-            path = os.path.join(d, name)
+            path = safe_join(d, name)
+            if path is None:
+                continue
             if os.path.isfile(path) and name.lower().endswith(".zip"):
                 out.append((name, os.path.getsize(path), int(os.path.getmtime(path))))
     return out
@@ -892,11 +905,13 @@ def resolve_content_path(course):
     files = staged_files(course["key"])
     for name, _size, _mtime in files:
         if name == course["file"]:
-            return os.path.join(product_dir(course["key"]), name)
+            return safe_join(product_dir(course["key"]), name)
     if files:
         newest = max(files, key=lambda f: f[2])
-        return os.path.join(product_dir(course["key"]), newest[0])
-    legacy = os.path.join(CONTENT_DIR, course["file"])
+        return safe_join(product_dir(course["key"]), newest[0])
+    legacy = safe_join(CONTENT_DIR, course["file"])
+    if legacy is None:
+        return None
     if os.path.isfile(legacy):
         return legacy
     return None
@@ -923,10 +938,14 @@ def sanitize_filename(name, allowed_exts=(".zip",)):
 def collection_files(collection_key):
     """All files staged in a collection: [(filename, size, mtime), ...]."""
     out = []
-    d = product_dir(collection_key)
+    d = safe_join(CONTENT_DIR, collection_key)
+    if d is None:
+        return out
     if os.path.isdir(d):
         for name in sorted(os.listdir(d)):
-            path = os.path.join(d, name)
+            path = safe_join(d, name)
+            if path is None:
+                continue
             if os.path.isfile(path) and not name.startswith("."):
                 out.append((name, os.path.getsize(path), int(os.path.getmtime(path))))
     return out

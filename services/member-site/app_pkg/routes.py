@@ -194,6 +194,7 @@ from .store import (
     place_manual_order,
     product_dir,
     resolve_content_path,
+    safe_join,
     sales_csv_text,
     sanitize_filename,
     save_air_answers,
@@ -1962,8 +1963,11 @@ class Handler(BaseHTTPRequestHandler):
             if name is None or name not in staged:
                 return self.send_html("<h1>Not found</h1>", status=404)
             ext = os.path.splitext(name)[1].lower()
+            path = safe_join(product_dir(key), name)
+            if path is None:
+                return self.send_html("<h1>Not found</h1>", status=404)
             return self.stream_file(
-                os.path.join(product_dir(key), name),
+                path,
                 COLLECTION_CONTENT_TYPES.get(ext, "application/octet-stream"),
             )
         if not files:
