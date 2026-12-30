@@ -53,50 +53,46 @@
       <!-- ATTACK-WATCH-DATA:BEGIN — AUTOMATION HOOK: every figure in this card lives inside this one marked block (the JSON data script, the headline table, the new-activity list, and the caption). The daily fleet attacks graph rebuild refreshes ONLY inside these BEGIN/END markers via ~/workspace/tools/attack_watch_refresh/refresh_attack_watch.py, fed by ~/workspace/tools/fleet_attacks_graph/attack_watch_data.json; it must not touch anything outside them. -->
         <script type="application/json" id="attack-watch-data">
 {
-  "caption": "Fleet Attacks — On Record. Dec 29, 2026: 4,187 requests from 744 IPs against the 911transedu.net fleet; 81.7% returned 404. New today: 147.93.135.75, 77-request Asterisk/VoIP provisioning sweep in ~5 seconds 29 Dec 01:13 UTC; 45.138.12.48 and 45.138.12.168, new NemesIIS-R/Vite sweeps. No probe succeeded. — Taylor Sprecher, Taylor's Transgender Patient Awareness, LLC",
-  "date_label": "December 29, 2026",
-  "ips": 744,
+  "updated": "2026-12-30",
+  "date_label": "December 30, 2026",
+  "requests": 3703,
+  "ips": 730,
+  "pct_404": 85.9,
+  "probes_succeeded": "None — no probe got a 2xx",
   "new_activity": [
-    "147.93.135.75 — NEW: 77-request Asterisk/VoIP provisioning sweep in ~5 seconds 29 Dec 01:13 UTC (/asterisk.conf/, /etc/asterisk/sip.conf/, /autoprovision/, /firmware/, /SPA112/, /aastra/ and similar); 76×308 standing redirect, 1×404. No content success.",
-    "45.138.12.48 — NEW: 69 requests, NemesIIS-R ASP.NET (X(A))/WinSxS marker probes plus Vite probes (/@vite/client, /@id/__vite-*), 28 Dec 17:56 – 29 Dec 05:39 UTC, all 404. New sibling in the 45.138.12.x NemesIIS cluster (.37/.47 seen Dec 28).",
-    "45.138.12.168 — NEW: 52 requests, same NemesIIS-R/Vite pattern, 29 Dec 01:11–01:12 UTC, all 404.",
-    "188.166.182.92, 178.128.99.155, 178.128.28.132 (×2) — NEW sources: /cgi-bin/luci/;stok=/locale router probes, 29 Dec 04:19–12:35 UTC, all 404.",
-    "216.180.246.212 — NEW: 10 requests, login-variant probes (/manage/account/login, /admin/index.html), all 404 except its single 200 for /login (the site's normal login page, not a probe success).",
-    "146.190.145.217 — NEW: 9 probes incl. /HNAP1, /dana-cached/hc/HostCheckerInstaller.osx, /onvif/device_service, /PSIA/index, all 404.",
-    "217.146.80.112 — NEW source for MCP probes (/mcp, /api/mcp, /sse), 404/308.",
-    "151.247.209.246 — NEW: 17 requests to /, all 404.",
+    "45.138.12.42 — NEW: 69 requests, NemesIIS-R ASP.NET (X(A))/WinSxS marker probes plus Vite probes (/@vite/client, /@id/__vite-*), 29 Dec 22:18 UTC – 30 Dec 08:57 UTC, all 404. New sibling in the 45.138.12.x NemesIIS cluster (.37/.47/.48/.168 seen earlier).",
+    "172.204.17.224 — NEW: 47 requests, PHP webshell filename sweep in ~10 seconds 30 Dec 01:49 UTC (/wp-content/plugins/hellopress/wp_filemanager.php, /this_is_a_new_hello_world.php, /load-styles.php, /0pkx.php, /a29.php, /f.php, /filefuns.php, /wp-content/moddofuns.php and similar random .php names), all 404.",
+    "216.180.246.21 — NEW: 10 requests, login-variant probes (/manage/account/login, /admin/index.html, /+CSCOE+/logon.html), 30 Dec 09:26–09:35 UTC, all 404 except its single 200 for /login (the site's normal login page, not a probe success). New sibling of 216.180.246.212/.237 seen earlier.",
+    "35.210.162.204 — NEW: 8 probes incl. /phpmyadmin/, /sitecore/login, /weblogin.cgi, /cgi-bin/home.tcl, 30 Dec 04:39 UTC, 404/308.",
+    "187.33.9.100 — NEW: /cgi-bin/account_mgr.cgi?cmd=cgi_user_add command-injection probe (expr arithmetic marker), 29 Dec 17:08 UTC, 404.",
+    "106.36.197.238 / 31.97.49.229 — NEW sources: /nms_probe_*.aspx Nmap-style probes, 404.",
     "No SSH logins were recorded in the collected auth log."
   ],
-  "pct_404": 81.7,
-  "probes_succeeded": "None — no probe got a 2xx",
-  "requests": 4187,
-  "updated": "2026-12-29"
+  "caption": "Fleet Attacks — On Record. Dec 30, 2026: 3,703 requests from 730 IPs against the 911transedu.net fleet; 85.9% returned 404. New today: 45.138.12.42, 69-request NemesIIS-R/Vite sweep; 172.204.17.224, 47-request PHP webshell sweep in ~10 seconds; new login, phpmyadmin/cgi and command-injection probes. No probe succeeded. — Taylor Sprecher, Taylor's Transgender Patient Awareness, LLC"
 }
         </script>
         <p class="note">Kept current automatically: the daily fleet attacks graph rebuild refreshes the figures, the new-activity lines, and the graph in this card.</p>
-        <h2>Fleet attacks — December 29, 2026</h2>
+        <h2>Fleet attacks — December 30, 2026</h2>
         <table>
           <tbody>
-            <tr><th>Requests</th><td>4,187</td></tr>
-            <tr><th>Distinct IPs</th><td>744</td></tr>
-            <tr><th>Returned 404</th><td>81.7%</td></tr>
+            <tr><th>Requests</th><td>3,703</td></tr>
+            <tr><th>Distinct IPs</th><td>730</td></tr>
+            <tr><th>Returned 404</th><td>85.9%</td></tr>
             <tr><th>Probes succeeded</th><td>None — no probe got a 2xx</td></tr>
           </tbody>
         </table>
         <p>New today:</p>
         <ul>
-          <li>147.93.135.75 — NEW: 77-request Asterisk/VoIP provisioning sweep in ~5 seconds 29 Dec 01:13 UTC (/asterisk.conf/, /etc/asterisk/sip.conf/, /autoprovision/, /firmware/, /SPA112/, /aastra/ and similar); 76×308 standing redirect, 1×404. No content success.</li>
-          <li>45.138.12.48 — NEW: 69 requests, NemesIIS-R ASP.NET (X(A))/WinSxS marker probes plus Vite probes (/@vite/client, /@id/__vite-*), 28 Dec 17:56 – 29 Dec 05:39 UTC, all 404. New sibling in the 45.138.12.x NemesIIS cluster (.37/.47 seen Dec 28).</li>
-          <li>45.138.12.168 — NEW: 52 requests, same NemesIIS-R/Vite pattern, 29 Dec 01:11–01:12 UTC, all 404.</li>
-          <li>188.166.182.92, 178.128.99.155, 178.128.28.132 (×2) — NEW sources: /cgi-bin/luci/;stok=/locale router probes, 29 Dec 04:19–12:35 UTC, all 404.</li>
-          <li>216.180.246.212 — NEW: 10 requests, login-variant probes (/manage/account/login, /admin/index.html), all 404 except its single 200 for /login (the site's normal login page, not a probe success).</li>
-          <li>146.190.145.217 — NEW: 9 probes incl. /HNAP1, /dana-cached/hc/HostCheckerInstaller.osx, /onvif/device_service, /PSIA/index, all 404.</li>
-          <li>217.146.80.112 — NEW source for MCP probes (/mcp, /api/mcp, /sse), 404/308.</li>
-          <li>151.247.209.246 — NEW: 17 requests to /, all 404.</li>
+          <li>45.138.12.42 — NEW: 69 requests, NemesIIS-R ASP.NET (X(A))/WinSxS marker probes plus Vite probes (/@vite/client, /@id/__vite-*), 29 Dec 22:18 UTC – 30 Dec 08:57 UTC, all 404. New sibling in the 45.138.12.x NemesIIS cluster (.37/.47/.48/.168 seen earlier).</li>
+          <li>172.204.17.224 — NEW: 47 requests, PHP webshell filename sweep in ~10 seconds 30 Dec 01:49 UTC (/wp-content/plugins/hellopress/wp_filemanager.php, /this_is_a_new_hello_world.php, /load-styles.php, /0pkx.php, /a29.php, /f.php, /filefuns.php, /wp-content/moddofuns.php and similar random .php names), all 404.</li>
+          <li>216.180.246.21 — NEW: 10 requests, login-variant probes (/manage/account/login, /admin/index.html, /+CSCOE+/logon.html), 30 Dec 09:26–09:35 UTC, all 404 except its single 200 for /login (the site's normal login page, not a probe success). New sibling of 216.180.246.212/.237 seen earlier.</li>
+          <li>35.210.162.204 — NEW: 8 probes incl. /phpmyadmin/, /sitecore/login, /weblogin.cgi, /cgi-bin/home.tcl, 30 Dec 04:39 UTC, 404/308.</li>
+          <li>187.33.9.100 — NEW: /cgi-bin/account_mgr.cgi?cmd=cgi_user_add command-injection probe (expr arithmetic marker), 29 Dec 17:08 UTC, 404.</li>
+          <li>106.36.197.238 / 31.97.49.229 — NEW sources: /nms_probe_*.aspx Nmap-style probes, 404.</li>
           <li>No SSH logins were recorded in the collected auth log.</li>
         </ul>
-        <p><img class="graph" src="/members/attack-watch/fleet-graph.png" alt="Fleet Attacks graph — December 29, 2026" /></p>
-        <p class="note">Fleet Attacks — On Record. Dec 29, 2026: 4,187 requests from 744 IPs against the 911transedu.net fleet; 81.7% returned 404. New today: 147.93.135.75, 77-request Asterisk/VoIP provisioning sweep in ~5 seconds 29 Dec 01:13 UTC; 45.138.12.48 and 45.138.12.168, new NemesIIS-R/Vite sweeps. No probe succeeded. — Taylor Sprecher, Taylor's Transgender Patient Awareness, LLC</p>
+        <p><img class="graph" src="/members/attack-watch/fleet-graph.png" alt="Fleet Attacks graph — December 30, 2026" /></p>
+        <p class="note">Fleet Attacks — On Record. Dec 30, 2026: 3,703 requests from 730 IPs against the 911transedu.net fleet; 85.9% returned 404. New today: 45.138.12.42, 69-request NemesIIS-R/Vite sweep; 172.204.17.224, 47-request PHP webshell sweep in ~10 seconds; new login, phpmyadmin/cgi and command-injection probes. No probe succeeded. — Taylor Sprecher, Taylor's Transgender Patient Awareness, LLC</p>
 
       <!-- ATTACK-WATCH-DATA:END -->
       </div>
