@@ -11,6 +11,27 @@ jobs:
       - name: Check out repo
         uses: actions/checkout@v4
 
+      # The full deploy's `docker compose up --build` on the host builds
+      # the flutter service, whose Dockerfile COPYs the prebuilt Web
+      # bundle (services/flutter-app/build/web). Compile the bundle HERE
+      # on the runner — same as deploy-flutter.yml — so it rides the
+      # repo rsync below into the build context. The host has neither
+      # the RAM nor the headroom for a Flutter build (deploy.sh's RAM
+      # gate is 700 MB). Without this step the flutter build fails with
+      # `COPY build/web … "/build/web": not found`.
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Build the Flutter Web bundle (on the runner, never on the host)
+        working-directory: services/flutter-app
+        run: |
+          flutter pub get
+          flutter build web --release --base-href /flutter/
+          test -f build/web/index.html
+          test -f build/web/main.dart.js
+          du -sh build/web
+
       - name: Set up SSH key
         run: |
           mkdir -p ~/.ssh
