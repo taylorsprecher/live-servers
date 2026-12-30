@@ -1,0 +1,58 @@
+name: Deploy Ceph backend (Zillion Storage)
+
+# Targeted deploy: rsync the repo (same as deploy.yml), then run
+# ops/deploy-ceph.sh on the host, which brings up ONLY the
+# single-node Ceph cluster (compose service `ceph`, profile-gated
+# so no other deploy path starts it), creates the RGW user, stores
+# its S3 keys in the host .env, and recreates ONLY zillion +
+# zillion2 so the design's ceph backend activates. No other service
+# is rebuilt; the audited production stack is untouched.
+#
+# No GitHub secrets are delivered by this workflow beyond the SSH
+# deploy key: unlike the AWS/GCS backends, the Ceph credentials are
+# generated ON the host (radosgw-admin user create) and never leave
+# it — see ops/deploy-ceph.sh and ops/ceph_rgw_keys.py.
+#
+# The deploy script opens with a capacity gate (>= 4 GiB RAM total,
+# >= 20 GiB free disk) and refuses, changing nothing, on a host
+# below it. Measured 2026-12-29, the audited host (1905 MB RAM,
+# ~1.4 GB free disk) is below the gate — dispatch this only for a
+# host that meets the footprint.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy-ceph:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Rsync repo to host
+        run: |
+          rsync -az --delete \
+            --exclude '.git/' \
+            --exclude '.env' \
+            --exclude 'secrets/' \
+            --exclude 'tls-state/' \
+            --exclude '.venv' \
+            --exclude 'venv' \
+            --exclude 'node_modules' \
+            --exclude '__pycache__' \
+            --exclude 'demo/' \
+            -e "ssh -i ~/.ssh/id_deploy" \
+            ./ "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/live-servers/"
+
+      - name: Build + up ceph on host (capacity-gated)
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/live-servers/ops/deploy-ceph.sh'

@@ -536,6 +536,20 @@ services:
       ZILLION_MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-}
       ZILLION_MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-}
       ZILLION_MINIO_BUCKET: ${ZILLION_MINIO_BUCKET:-zillion-objects}
+      # Ceph backend (single-node Ceph RGW, service `ceph` below;
+      # package built 2026-12-29 at Taylor's direction "Build the
+      # Ceph backend to complete the design"): the RGW user's S3
+      # keys are generated on the host by ops/deploy-ceph.sh into
+      # the host .env (CEPH_RGW_*), never in git; the endpoint is
+      # the ceph service on the compose network. Empty keys = the
+      # ceph backend is reported not configured and the other
+      # backends carry on. The SigV4 region is the RGW zonegroup's
+      # region name — "default" on this single-realm cluster.
+      ZILLION_CEPH_ENDPOINT: ${ZILLION_CEPH_ENDPOINT:-http://ceph:7480}
+      ZILLION_CEPH_ACCESS_KEY: ${CEPH_RGW_ACCESS_KEY:-}
+      ZILLION_CEPH_SECRET_KEY: ${CEPH_RGW_SECRET_KEY:-}
+      ZILLION_CEPH_BUCKET: ${ZILLION_CEPH_BUCKET:-zillion-objects}
+      ZILLION_CEPH_REGION: ${ZILLION_CEPH_REGION:-default}
       # GCS backend (Google Cloud Storage XML API, bucket
       # zillion-tb-gcs-bucket in us-west1; wired 2026-12-21 at
       # Taylor's direction "Wire Google Cloud Storage in as a ZilTB
@@ -579,6 +593,11 @@ services:
       ZILLION_MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-}
       ZILLION_MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-}
       ZILLION_MINIO_BUCKET: ${ZILLION_MINIO_BUCKET:-zillion-objects}
+      ZILLION_CEPH_ENDPOINT: ${ZILLION_CEPH_ENDPOINT:-http://ceph:7480}
+      ZILLION_CEPH_ACCESS_KEY: ${CEPH_RGW_ACCESS_KEY:-}
+      ZILLION_CEPH_SECRET_KEY: ${CEPH_RGW_SECRET_KEY:-}
+      ZILLION_CEPH_BUCKET: ${ZILLION_CEPH_BUCKET:-zillion-objects}
+      ZILLION_CEPH_REGION: ${ZILLION_CEPH_REGION:-default}
       ZILLION_GCS_BUCKET: ${ZILLION_GCS_BUCKET:-zillion-tb-gcs-bucket}
       ZILLION_GCS_REGION: ${ZILLION_GCS_REGION:-us-west1}
       ZILLION_GCS_HMAC_ACCESS_KEY: ${ZILLION_GCS_HMAC_ACCESS_KEY:-}
@@ -610,6 +629,42 @@ services:
     ports:
       - "127.0.0.1:18128:9000"
       - "127.0.0.1:18129:9001"
+
+  # Ceph: single-node Ceph cluster (MON + MGR + one OSD + RGW) in
+  # one container on the pinned upstream image — the store behind
+  # the Zillion Storage service's `ceph` backend (package built
+  # 2026-12-29 at Taylor's direction; config and bootstrap in
+  # services/zillion-storage/ceph/). PROFILE-GATED on purpose: the
+  # default compose set (deploy.sh, deploy-zillion.sh, ...) never
+  # starts it; only ops/deploy-ceph.sh brings it up, via
+  # `docker compose --profile ceph up -d ceph`, after its capacity
+  # gate (>= 4 GiB RAM, >= 20 GiB free disk — the audited host is
+  # below both, measured 2026-12-29). Privileged because the OSD is
+  # a loop-mounted file on the ceph-data volume. Loopback-only: the
+  # RGW S3 API (:7480) is published on host loopback for the deploy
+  # smoke checks and local administration; the zillion containers
+  # reach it over the compose network at http://ceph:7480. Nothing
+  # is exposed publicly and no gateway route exists. The RGW user's
+  # S3 keys are generated on the host by ops/deploy-ceph.sh into the
+  # host .env — never in git, no usable defaults.
+  ceph:
+    image: quay.io/ceph/ceph:v19.2.1
+    container_name: live-ceph
+    restart: unless-stopped
+    profiles:
+      - ceph
+    privileged: true
+    mem_limit: 2560m
+    entrypoint:
+      - bash
+      - /opt/zillion-ceph/bootstrap.sh
+    environment:
+      CEPH_OSD_SIZE: ${CEPH_OSD_SIZE:-20G}
+    volumes:
+      - ceph-data:/var/lib/ceph
+      - ./services/zillion-storage/ceph:/opt/zillion-ceph:ro
+    ports:
+      - "127.0.0.1:18132:7480"
 
   fastapi-app:
     build:
@@ -857,6 +912,7 @@ volumes:
   zillion-data:
   zillion2-data:
   minio-data:
+  ceph-data:
   portcharge-data:
   guards-data:
   attackblock-data:

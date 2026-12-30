@@ -167,6 +167,58 @@ do not exist yet.
 "1 Zillion TB" is the design's name — real capacity is always
 reported as measured.
 
+### Ceph cluster package (built 2026-12-29 — not yet deployed)
+
+Taylor's direction (2026-12-29): "Build the Ceph backend to
+complete the design." The deployment package for the Ceph backend
+above is built and committed; the deploy itself is a separate
+decision, because of the capacity verdict below.
+
+- **What it is** — a single-node Ceph cluster (MON + MGR + one OSD
+  + RGW) in one privileged container on the pinned upstream image
+  `quay.io/ceph/ceph:v19.2.1`, compose service `ceph`
+  (container `live-ceph`). Cluster config and the idempotent
+  bootstrap entrypoint live in `services/zillion-storage/ceph/`
+  (`ceph.conf`, `bootstrap.sh`). The OSD is a loop-mounted file
+  (default 20 GiB, `CEPH_OSD_SIZE`) on the `ceph-data` volume —
+  hence `privileged: true`. Pool replication size is 1: this is a
+  single-node completion of the design's backend set, NOT a
+  production Ceph topology (no redundancy). The RGW S3 API (:7480)
+  is published on host loopback only (`127.0.0.1:18132`) for deploy
+  smoke checks; the zillion services reach it on the compose
+  network at `http://ceph:7480`. No gateway route exists.
+- **Wiring** — the `ceph` compose service is **profile-gated**
+  (`profiles: [ceph]`), so the default compose set and every other
+  deploy leave it down; only the Ceph deploy starts it. Compose
+  passes `ZILLION_CEPH_*` to both zillion instances, with the keys
+  fed from the host `.env` names `CEPH_RGW_ACCESS_KEY` /
+  `CEPH_RGW_SECRET_KEY` (the MinIO pattern). Empty keys = backend
+  reported not configured, exactly as before this package.
+- **Deploy command** — GitHub Actions → **Deploy Ceph backend
+  (Zillion Storage)** (`.github/workflows/deploy-ceph.yml`), which
+  rsyncs the repo and runs `ops/deploy-ceph.sh` on the host. The
+  script: capacity-gates first (below); brings up only `ceph`;
+  creates the RGW user `zillion` and pipes its S3 keys — host-side
+  only, never in argv or logs — through `ops/ceph_rgw_keys.py`
+  into the host `.env`; recreates only `zillion` + `zillion2`;
+  then asserts `/zillion/health` shows ceph configured + ok and a
+  storage smoke round trip shows ceph ok/PASSED. No GitHub secrets
+  are involved beyond the SSH deploy key — the keys are generated
+  on the host and never leave it.
+- **Capacity it needs** — minimum sane single-node footprint:
+  **≥ 4 GiB host RAM total and ≥ 20 GiB free disk** for the OSD.
+  The deploy script enforces both as a hard gate and changes
+  nothing on a host below them.
+- **Capacity verdict for the audited host (measured 2026-12-29)** —
+  the audited host (52.41.84.116) **cannot hold it**: 1,905 MB RAM
+  total with ~745 MB available (deploy-zillion run 52646106905's
+  `free -m`), and the data volume at 19.7 GB total with only
+  ~1.44 GB free (`/zillion/health`, local backends). That is about
+  half the RAM and a fourteenth of the free disk the gate
+  requires. The package is ready to deploy unchanged on a bigger
+  fleet node or a dedicated Ceph node; on the current host the
+  deploy stops at the gate by design.
+
 ## Dual wire (2026-12-17)
 
 Taylor's dual-wire direction applied to Zillion Storage, in two
@@ -206,6 +258,12 @@ parts:
   console, volume `minio-data:/data`) — the MinIO backend's store;
   `ops/deploy-zillion.sh` generates its root credentials into the
   host `.env` and brings it up before the zillion service.
+- Compose service `ceph` (container `live-ceph`, pinned upstream
+  image `quay.io/ceph/ceph:v19.2.1`, mem 2560m, privileged,
+  loopback `127.0.0.1:18132:7480`, volume `ceph-data:/var/lib/ceph`)
+  — the Ceph backend's single-node cluster; **profile-gated**, so
+  only `ops/deploy-ceph.sh` starts it, after its capacity gate
+  (see "Ceph cluster package" above; not yet deployed).
 - Gateway location `/zillion/` in `gateway/locations-common.conf`
   (with `client_max_body_size 64m` for uploads).
 - Targeted deploy: `ops/deploy-zillion.sh` +
