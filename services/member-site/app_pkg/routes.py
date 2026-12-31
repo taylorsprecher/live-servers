@@ -84,6 +84,7 @@ from .pages import (
     all_buy_page,
     buy_page,
     approvals_page,
+    bitcoin_approvals_page,
     desk_page,
     esc,
     home_page,
@@ -1828,6 +1829,15 @@ class Handler(BaseHTTPRequestHandler):
             if member["email"].lower() != OWNER_EMAIL:
                 return self.send_html("<h1>Forbidden</h1>", status=403)
             return self.send_html(approvals_page(member))
+        if path == BASE + "/bitcoin-approvals":
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            # Fail closed: the Bitcoin approvals page exists only
+            # for the owner (same gate as the approvals record).
+            if member["email"].lower() != OWNER_EMAIL:
+                return self.send_html("<h1>Forbidden</h1>", status=403)
+            return self.send_html(bitcoin_approvals_page(member))
         if path == BASE + "/desk/sales.csv":
             member, _ = self.current_member()
             # Fail closed: the sales tracker exists only for the owner.
@@ -2749,6 +2759,11 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                             "INSERT OR IGNORE INTO access (member_id, course_key) VALUES (?, ?)",
                             (row["member_id"], key),
                         )
+            # The Bitcoin approvals page confirms through this
+            # same route and returns to itself (Taylor, 2026-12-31);
+            # every other confirm returns to the Member Desk.
+            if form.get("return", "") == "bitcoin":
+                return self.redirect(BASE + "/bitcoin-approvals")
             return self.redirect(BASE + "/desk")
         if path == BASE + "/owner/reset-password":
             # One-time owner reset (Taylor, 2026-12-13: "Build the

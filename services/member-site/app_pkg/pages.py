@@ -3351,6 +3351,122 @@ by hand, use the roster on the Member Desk.</p>
         base=BASE, title="Approvals — Processed Purchases", body=body)
 
 
+def bitcoin_approvals_page(member):
+    """Owner-only Bitcoin approvals page (/members/bitcoin-approvals).
+
+    Taylor, 2026-12-31: "We need to set up the approval page of
+    bitcoin received, we bunched it into one" — Bitcoin receipts
+    get their own approval page instead of sitting bunched into
+    the Member Desk's combined pending-orders table. Every
+    pending Bitcoin order (inside Cash App and Lightning) is
+    listed here in one place with the same "Confirm receipt —
+    unlock" action the desk uses (POST /manual/confirm, which
+    returns here), and the confirmed Bitcoin orders are listed
+    below as the received record. The standing rules are
+    unchanged: a Bitcoin order grants nothing while pending;
+    an exact-match receipt auto-confirms through the payment
+    watch; this page is the owner's own confirm route. The
+    desk's combined table keeps the other rails.
+    """
+    names = {c["key"]: c["name"] for c in COURSES}
+    names.update(ORDER_KEY_NAMES)
+    with _lock:
+        pend = _db.execute(
+            "SELECT o.*, m.name AS member_name, m.email AS member_email, "
+            "m.phone_number AS member_phone FROM manual_orders o "
+            "JOIN members m ON m.id = o.member_id "
+            "WHERE o.method = 'bitcoin' AND o.status = 'pending' "
+            "ORDER BY o.created_at"
+        ).fetchall()
+        done = _db.execute(
+            "SELECT o.*, m.name AS member_name, m.email AS member_email, "
+            "m.phone_number AS member_phone FROM manual_orders o "
+            "JOIN members m ON m.id = o.member_id "
+            "WHERE o.method = 'bitcoin' AND o.status = 'confirmed' "
+            "ORDER BY o.confirmed_at DESC LIMIT 50"
+        ).fetchall()
+
+    def buyer_cell(o):
+        cell = f'{esc(o["member_name"])} ({esc(o["member_email"])})'
+        if o["member_phone"]:
+            cell += f'<br><span class="small">{esc(o["member_phone"])}</span>'
+        return cell
+
+    if pend:
+        rows = ""
+        for o in pend:
+            when = time.strftime(
+                "%Y-%m-%d %H:%M", time.gmtime(o["created_at"])) + " UTC"
+            rows += (
+                f'<tr><td>#{o["id"]}</td><td>{buyer_cell(o)}</td>'
+                f'<td>{esc(names.get(o["course_key"], o["course_key"]))}</td>'
+                f'<td>{esc(o["amount_text"])}</td><td>{when}</td>'
+                f'<td><form class="inline" method="post" action="{BASE}/manual/confirm">'
+                f'<input type="hidden" name="order_id" value="{o["id"]}">'
+                '<input type="hidden" name="return" value="bitcoin">'
+                '<button type="submit">Confirm receipt — unlock</button>'
+                "</form></td></tr>"
+            )
+        pending_block = (
+            "<table><tr><th>#</th><th>Member</th><th>Product</th>"
+            "<th>Amount</th><th>Recorded</th><th></th></tr>"
+            f"{rows}</table>"
+        )
+    else:
+        pending_block = (
+            '<p class="small">No Bitcoin orders are waiting for '
+            "approval right now.</p>"
+        )
+    if done:
+        rows = ""
+        for o in done:
+            when = "—"
+            if o["confirmed_at"]:
+                when = time.strftime(
+                    "%Y-%m-%d %H:%M",
+                    time.gmtime(o["confirmed_at"])) + " UTC"
+            by = esc(o["confirmed_by"] or "—")
+            rows += (
+                f'<tr><td>#{o["id"]}</td><td>{buyer_cell(o)}</td>'
+                f'<td>{esc(names.get(o["course_key"], o["course_key"]))}</td>'
+                f'<td>{esc(o["amount_text"])}</td><td>{when}</td>'
+                f"<td>{by}</td></tr>"
+            )
+        done_block = (
+            "<table><tr><th>#</th><th>Member</th><th>Product</th>"
+            "<th>Amount</th><th>Confirmed</th><th>By</th></tr>"
+            f"{rows}</table>"
+        )
+    else:
+        done_block = (
+            '<p class="small">No Bitcoin orders have been '
+            "confirmed yet.</p>"
+        )
+    body = f"""
+<h1>Bitcoin approvals — payments received</h1>
+<p class="small">Owner only. Every Bitcoin order — paid inside
+Cash App to <code>{esc(CASHAPP_CASHTAG)}</code>, or sent to the
+Lightning address — waits here in one place until its payment
+is confirmed. Confirming receipt unlocks the buyer's access;
+nothing is granted while an order sits pending. A receipt that
+matches exactly (amount plus the buyer's email or phone)
+confirms itself through the payment watch; this page is your
+own approval route for the rest.</p>
+<div class="card"><h2>Awaiting approval — Bitcoin received</h2>
+{pending_block}</div>
+<div class="card"><h2>Confirmed — Bitcoin received</h2>
+{done_block}</div>
+<div class="card"><h2>All rails</h2>
+<p class="small">Cash App and GoDaddy orders still confirm from
+the combined pending table on the Member Desk, and every
+processed purchase lands in the approvals record.</p>
+<a class="btn secondary" href="{BASE}/desk">Open the Member Desk</a>
+<a class="btn secondary" href="{BASE}/approvals">Open the approvals record</a></div>
+"""
+    return PAGE.format(
+        base=BASE, title="Bitcoin Approvals — Payments Received", body=body)
+
+
 # Owner desk: grant / revoke and manual-confirm without a page reset
 # (Taylor, 2026-12-12: "Fix members page to not rest once I hit
 # grant"). The roster and pending-order forms normally POST and the
@@ -3683,7 +3799,9 @@ is the record of what was processed: manual orders, card
 charges, and ACH purchases, newest first.</p>
 <a class="btn secondary" href="{BASE}/approvals">Open the approvals record</a></div>
 <div class="card"><h2>Pending manual-payment orders (Bitcoin / Cash App)</h2>
-<table><tr><th>#</th><th>Member</th><th>Product</th><th>Method</th><th>Amount</th><th></th></tr>{btc_rows}</table></div>
+<table><tr><th>#</th><th>Member</th><th>Product</th><th>Method</th><th>Amount</th><th></th></tr>{btc_rows}</table>
+<p class="small">Bitcoin receipts have their own approval page:
+<a href="{BASE}/bitcoin-approvals">Bitcoin approvals — payments received</a></p></div>
 <div class="card"><h2>Course files</h2>
 <p class="small">Stage or replace the protected course bundles.</p>
 <a class="btn secondary" href="{BASE}/admin/upload">Open the upload page</a></div>
