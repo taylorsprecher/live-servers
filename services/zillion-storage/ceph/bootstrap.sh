@@ -120,7 +120,13 @@ if [ "${first_boot}" = "1" ]; then
   # symlink, no keyring, and the daemon start looped on it).
   chown ceph:ceph "${OSD_DIR}"
   ln -sf "${LOOP_DEV}" "${OSD_DIR}/block"
-  ceph-osd -i "${OSD_ID}" --mkfs --mkkey \
+  # --no-mon-config: on Squid (v19) ceph-osd fetches the mon config
+  # database at startup using the OSD keyring — which --mkkey has
+  # not created yet — and exits before doing any mkfs work when it
+  # cannot ("failed to fetch mon config"). Verified on the
+  # standalone node 2026-12-31: without the flag mkfs exits 1 and
+  # writes nothing; with it, mkfs completes and the keyring exists.
+  ceph-osd -i "${OSD_ID}" --mkfs --mkkey --no-mon-config \
     --osd-data "${OSD_DIR}" --osd-uuid "$(cat /proc/sys/kernel/random/uuid)"
   ceph auth add "osd.${OSD_ID}" osd 'allow *' mon 'allow rwx' \
     -i "${OSD_DIR}/keyring"
