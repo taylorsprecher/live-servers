@@ -32,10 +32,19 @@ Optional dependencies degrade gracefully:
   prometheus_client — if missing, metrics are tracked internally only.
   paho-mqtt         — if missing (or the broker is unreachable), MQTT status
                       publishing is disabled and the pipeline runs on.
+
+Optional ZilTB Ceph storage (Taylor, 2026-12-31: "Store Cport batches in
+the new ZilTB Ceph storage"): when CPORT_CEPH_ENDPOINT and the
+CPORT_CEPH_* keys are configured, the writer thread also uploads each
+batch file, byte-for-byte, to the Ceph RGW bucket (S3-compatible,
+SigV4-signed with the standard library only) under a key prefix. When
+unconfigured, storage is off and behavior is exactly as before.
 """
 
 import argparse
 import csv
+import hashlib
+import hmac
 import json
 import os
 import queue
@@ -43,7 +52,9 @@ import struct
 import sys
 import threading
 import time
-from datetime import datetime
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
 
 # --------------------------------------------------------------------------
 # Optional dependencies (guarded — see module docstring)
@@ -119,6 +130,20 @@ class PipelineConfig:
         self.mqtt_topic = "pipeline/metrics"
         self.mqtt_interval_seconds = 10       # monitoring doc (every 10 s)
         self.mqtt_enabled = True
+        # ZilTB Ceph batch storage (2026-12-31) — off unless the endpoint
+        # AND both keys are set; see storage_enabled.
+        self.ceph_endpoint = ""
+        self.ceph_access_key = ""
+        self.ceph_secret_key = ""
+        self.ceph_bucket = "zillion-objects"
+        self.ceph_prefix = "cport/"
+
+    @property
+    def storage_enabled(self) -> bool:
+        """Ceph batch storage is on only when the endpoint and both keys
+        are configured; otherwise the pipeline runs exactly as before."""
+        return bool(self.ceph_endpoint and self.ceph_access_key
+                    and self.ceph_secret_key)
 
     @property
     def warn_threshold(self) -> int:
@@ -158,6 +183,11 @@ class PipelineConfig:
         _str("CPORT_MQTT_TOPIC", "mqtt_topic")
         _float("CPORT_MQTT_INTERVAL", "mqtt_interval_seconds")
         _bool("CPORT_MQTT", "mqtt_enabled")
+        _str("CPORT_CEPH_ENDPOINT", "ceph_endpoint")
+        _str("CPORT_CEPH_ACCESS_KEY", "ceph_access_key")
+        _str("CPORT_CEPH_SECRET_KEY", "ceph_secret_key")
+        _str("CPORT_CEPH_BUCKET", "ceph_bucket")
+        _str("CPORT_CEPH_PREFIX", "ceph_prefix")
         return cfg
 
 
@@ -171,6 +201,8 @@ class Metrics:
         self._processed = 0
         self._dropped = 0
         self._batches_dropped = 0
+        self._storage_uploads = 0
+        self._storage_upload_failures = 0
         self._queue_depth = 0
         self._prom = {}  # name -> prometheus metric object
         if enable_prometheus:
@@ -191,6 +223,11 @@ class Metrics:
                                    "Total packets dropped due to CRC or framing errors"),
                 "batches_dropped": Counter("pipeline_batches_dropped_total",
                                            "Total batch flushes dropped due to queue overflow"),
+                "storage_uploads": Counter("pipeline_storage_uploads_total",
+                                           "Total batch files uploaded to Ceph storage"),
+                "storage_upload_failures": Counter(
+                    "pipeline_storage_upload_failures_total",
+                    "Total batch file uploads to Ceph storage that failed"),
             }
             start_http_server(port, addr=os.environ.get("HOST", "0.0.0.0"))
             print(f"[Metrics] Prometheus metrics exposed at "
@@ -222,6 +259,18 @@ class Metrics:
         if "batches_dropped" in self._prom:
             self._prom["batches_dropped"].inc()
 
+    def inc_storage_upload(self):
+        with self._lock:
+            self._storage_uploads += 1
+        if "storage_uploads" in self._prom:
+            self._prom["storage_uploads"].inc()
+
+    def inc_storage_upload_failure(self):
+        with self._lock:
+            self._storage_upload_failures += 1
+        if "storage_upload_failures" in self._prom:
+            self._prom["storage_upload_failures"].inc()
+
     def set_queue_depth(self, depth):
         with self._lock:
             self._queue_depth = depth
@@ -235,6 +284,8 @@ class Metrics:
                 "packets_processed": self._processed,
                 "packets_dropped": self._dropped,
                 "batches_dropped": self._batches_dropped,
+                "storage_uploads": self._storage_uploads,
+                "storage_upload_failures": self._storage_upload_failures,
             }
 
 
@@ -361,10 +412,89 @@ def write_batch(records, filepath, batch_id):
             writer.writerow({k: row.get(k) for k in fieldnames})
 
 
-def writer_worker(write_queue, metrics=None, write_delay=0.0):
+# --------------------------------------------------------------------------
+# ZilTB Ceph batch storage — S3-compatible PUT to the RGW endpoint,
+# SigV4-signed with the standard library only (same signing shape as
+# ops/ceph_s3_check.py: region "default", path-style addressing, signed
+# headers host;x-amz-content-sha256;x-amz-date). Runs on the writer
+# thread only, after the local write succeeds; a failed upload never
+# loses the local file and never stops the pipeline — it is counted.
+# --------------------------------------------------------------------------
+class CephStorageUploader:
+    def __init__(self, endpoint, access_key, secret_key, bucket,
+                 prefix="cport/", region="default", timeout=30):
+        self.endpoint = endpoint.rstrip("/")
+        self.access_key = access_key
+        self.secret_key = secret_key
+        self.bucket = bucket
+        # Keys are prefix + filename; keep exactly one joining slash.
+        self.prefix = prefix.strip("/")
+        if self.prefix:
+            self.prefix += "/"
+        self.region = region
+        self.timeout = timeout
+
+    def key_for(self, filepath):
+        return f"{self.prefix}{os.path.basename(filepath)}"
+
+    @staticmethod
+    def _sign(key, msg):
+        return hmac.new(key, msg.encode("utf-8"), hashlib.sha256).digest()
+
+    def upload_file(self, filepath) -> bool:
+        """PUT the file's exact bytes to bucket/prefix/<basename>.
+        Returns True only on an HTTP 200/204 from the endpoint."""
+        with open(filepath, "rb") as fh:
+            body = fh.read()
+        key = self.key_for(filepath)
+        path = f"/{self.bucket}/{key}"
+        host = urllib.request.urlparse(self.endpoint).netloc
+        now = datetime.now(timezone.utc)
+        amz_date = now.strftime("%Y%m%dT%H%M%SZ")
+        date_stamp = now.strftime("%Y%m%d")
+        payload_hash = hashlib.sha256(body).hexdigest()
+        canonical_headers = (f"host:{host}\n"
+                             f"x-amz-content-sha256:{payload_hash}\n"
+                             f"x-amz-date:{amz_date}\n")
+        signed_headers = "host;x-amz-content-sha256;x-amz-date"
+        canonical_request = "\n".join(
+            ["PUT", path, "", canonical_headers, signed_headers,
+             payload_hash])
+        scope = f"{date_stamp}/{self.region}/s3/aws4_request"
+        string_to_sign = "\n".join([
+            "AWS4-HMAC-SHA256", amz_date, scope,
+            hashlib.sha256(canonical_request.encode("utf-8")).hexdigest()])
+        k_date = self._sign(("AWS4" + self.secret_key).encode("utf-8"),
+                            date_stamp)
+        k_region = self._sign(k_date, self.region)
+        k_service = self._sign(k_region, "s3")
+        k_signing = self._sign(k_service, "aws4_request")
+        signature = hmac.new(k_signing, string_to_sign.encode("utf-8"),
+                             hashlib.sha256).hexdigest()
+        req = urllib.request.Request(self.endpoint + path, data=body,
+                                     method="PUT")
+        req.add_header("x-amz-date", amz_date)
+        req.add_header("x-amz-content-sha256", payload_hash)
+        req.add_header("Authorization",
+                       f"AWS4-HMAC-SHA256 Credential={self.access_key}/{scope}, "
+                       f"SignedHeaders={signed_headers}, Signature={signature}")
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                return resp.status in (200, 204)
+        except urllib.error.HTTPError as ex:
+            print(f"[Storage] Upload of {key} failed: HTTP {ex.code}")
+            return False
+        except Exception as e:
+            print(f"[Storage] Upload of {key} failed: {e}")
+            return False
+
+
+def writer_worker(write_queue, metrics=None, write_delay=0.0, uploader=None):
     """Background consumer thread (async-writer doc): performs all disk I/O
     off the serial loop. A None item is the shutdown sentinel — the worker
-    drains everything queued before it, then exits."""
+    drains everything queued before it, then exits. When an uploader is
+    configured, each successfully written batch is also uploaded to Ceph
+    storage from this thread; upload failures are counted, never fatal."""
     while True:
         item = write_queue.get()
         if item is None:  # Sentinel object to signal thread termination
@@ -377,6 +507,21 @@ def writer_worker(write_queue, metrics=None, write_delay=0.0):
             write_batch(records, filepath, batch_id)
             print(f"\n[{datetime.now().strftime('%H:%M:%S')}] [Worker] "
                   f"Wrote {len(records)} records to {filepath}")
+            if uploader is not None:
+                try:
+                    uploaded = uploader.upload_file(filepath)
+                except Exception as e:
+                    print(f"[Storage] Upload of {filepath} failed: {e}")
+                    uploaded = False
+                if metrics is not None:
+                    if uploaded:
+                        metrics.inc_storage_upload()
+                    else:
+                        metrics.inc_storage_upload_failure()
+                if uploaded:
+                    print(f"[{datetime.now().strftime('%H:%M:%S')}] [Storage] "
+                          f"Uploaded {uploader.key_for(filepath)} "
+                          f"to bucket {uploader.bucket}")
         except Exception as e:
             print(f"\n[{datetime.now().strftime('%H:%M:%S')}] [Worker Error] "
                   f"Failed to write {filepath}: {e}")
@@ -435,6 +580,7 @@ class SerialPipeline:
         self.total_dropped_batches = 0
         self.parser = FrameParser()
         self._used_filenames = set()
+        self.storage_uploader = None  # built in start() when configured
         self.worker_thread = None
         self._stop = threading.Event()
         self._last_flush_time = None
@@ -446,9 +592,20 @@ class SerialPipeline:
         if self._started:
             return
         os.makedirs(self.config.output_dir, exist_ok=True)
+        if self.config.storage_enabled:
+            self.storage_uploader = CephStorageUploader(
+                endpoint=self.config.ceph_endpoint,
+                access_key=self.config.ceph_access_key,
+                secret_key=self.config.ceph_secret_key,
+                bucket=self.config.ceph_bucket,
+                prefix=self.config.ceph_prefix)
+            print(f"[Storage] Ceph batch storage ON — batches also upload "
+                  f"to {self.config.ceph_endpoint}/{self.config.ceph_bucket}/"
+                  f"{self.storage_uploader.prefix}")
         self.worker_thread = threading.Thread(
             target=writer_worker,
-            args=(self.write_queue, self.metrics, self.writer_delay),
+            args=(self.write_queue, self.metrics, self.writer_delay,
+                  self.storage_uploader),
             daemon=True)
         self.worker_thread.start()
         now = time.time()
@@ -717,7 +874,9 @@ def main(argv=None):
     snapshot = pipeline.run(duration=args.duration)
     print(f"[Done] packets_processed={snapshot['packets_processed']} "
           f"packets_dropped={snapshot['packets_dropped']} "
-          f"batches_dropped={snapshot['batches_dropped']}")
+          f"batches_dropped={snapshot['batches_dropped']} "
+          f"storage_uploads={snapshot['storage_uploads']} "
+          f"storage_upload_failures={snapshot['storage_upload_failures']}")
     return 0
 
 

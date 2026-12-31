@@ -102,6 +102,33 @@ CLI flag:
 The high-water warning threshold is derived: `int(max_queue_size * 0.8)`,
 per the backpressure document.
 
+## ZilTB Ceph batch storage (2026-12-31)
+
+Taylor's direction: "Store Cport batches in the new ZilTB Ceph storage."
+When configured, the writer thread — never the serial reader — uploads
+each batch file, byte-for-byte, to the Ceph RGW bucket right after the
+local write succeeds, under the key `<prefix><batch filename>`. Signing
+is AWS SigV4 with the standard library only (region `default`,
+path-style addressing — the same shape as `ops/ceph_s3_check.py`).
+
+| Setting | Default | Env var |
+|---|---|---|
+| RGW endpoint | *(unset — storage off)* | `CPORT_CEPH_ENDPOINT` |
+| Access / secret key | *(unset — storage off)* | `CPORT_CEPH_ACCESS_KEY` / `CPORT_CEPH_SECRET_KEY` |
+| Bucket | `zillion-objects` | `CPORT_CEPH_BUCKET` |
+| Key prefix | `cport/` | `CPORT_CEPH_PREFIX` |
+
+Storage is **off** unless the endpoint and both keys are set; unconfigured,
+behavior is exactly as before. A failed upload never loses the local file
+and never stops the pipeline — it is counted in the new Prometheus
+counters `pipeline_storage_uploads_total` /
+`pipeline_storage_upload_failures_total` (also in the internal metrics
+snapshot as `storage_uploads` / `storage_upload_failures`). In the fleet
+compose file, the `cport` service's keys pass through from the host
+`.env`'s `CEPH_RGW_ACCESS_KEY` / `CEPH_RGW_SECRET_KEY` — no key values
+live in the repo. Tests: `test_storage.py` (stub S3 server; off /
+exact-bytes upload / failure-keeps-file), same plain-runner style.
+
 ## Metrics
 
 - **Prometheus:** `GET http://localhost:8000/metrics` — `pipeline_queue_depth`
