@@ -29,10 +29,11 @@ anywhere is data in the line, never a crash):
       present (the signed-out teaser "Or pay by card" or the
       signed-in form marker id="card-pay" / Accept.dispatchData)
       AND the enforcement wording "Card payment is live".
-  buy_phonolium: the add-on pointer page — HTTP 200 AND its
-      "$5 add-on" pointer text (Phonolium is sold inside the
-      EMS Package section by design, so it has no card section
-      of its own; the pointer standing is what can break).
+  buy_phonolium: the combined-product pointer page — HTTP 200
+      AND its "Included with the EMS Package" pointer text
+      (since 2026-12-31 Phonolium comes with the EMS Package
+      and is not sold on its own, so it has no card section of
+      its own; the pointer standing is what can break).
   ledger_health (both hosts): GET /ledger/health -> JSON
       status "ok" AND authnet enabled AND configured AND
       env "production".
@@ -210,7 +211,7 @@ MEMBERS_CONTAINER = "live-members"
 BUY_KEYS = ("ccce", "emspr", "packet", "emspackage")
 CARD_WORDING = "Card payment is live"
 CARD_MARKERS = ("Or pay by card", 'id="card-pay"', "Accept.dispatchData")
-ADDON_MARKER = "add-on to the EMS Package"
+ADDON_MARKER = "Included with the EMS Package"
 PROTOTYPE_SLUGS = ("glasslogin", "glassui", "reviveai",
                    "shopadmin", "dbmonitor", "myfinance")
 GALLERY_CANDIDATES = ("/members/instagram", "/members/instagram-photos",
@@ -286,7 +287,7 @@ def check_buy_page(http, url, addon=False):
     if addon:
         if ADDON_MARKER in body:
             return _ok(http=200)
-        return _fail("add-on pointer text missing", http=200, implicated=True)
+        return _fail("combined-product pointer text missing", http=200, implicated=True)
     if CARD_WORDING not in body:
         return _fail("card enforcement wording missing", http=200,
                      implicated=True)

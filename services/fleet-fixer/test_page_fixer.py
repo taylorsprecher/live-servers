@@ -23,7 +23,7 @@ TODAY = pf.expected_data_date(
 
 BUY_OK = ("<h2>Card payment is live</h2>"
           "<h2>Or pay by card — right here</h2>")
-ADDON_OK = "<h2>Price: $5 as an add-on to the EMS Package</h2>"
+ADDON_OK = "<h2>Included with the EMS Package — $20</h2>"
 LEDGER_OK = json.dumps({
     "status": "ok", "db": True,
     "authnet": {"enabled": True, "configured": True,
