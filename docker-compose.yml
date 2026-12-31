@@ -120,6 +120,14 @@ services:
     container_name: live-cport
     restart: unless-stopped
     mem_limit: 128m
+    # ZilTB Ceph batch storage (2026-12-31): written batches also upload
+    # to the Ceph RGW bucket under cport/. Keys pass through from the
+    # host .env's CEPH_RGW_* entries — no key values in this file.
+    environment:
+      CPORT_CEPH_ENDPOINT: http://172.31.40.98:18132
+      CPORT_CEPH_ACCESS_KEY: ${CEPH_RGW_ACCESS_KEY}
+      CPORT_CEPH_SECRET_KEY: ${CEPH_RGW_SECRET_KEY}
+      CPORT_CEPH_BUCKET: zillion-objects
     ports:
       - "127.0.0.1:18108:8000"
 
