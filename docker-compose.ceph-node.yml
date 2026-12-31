@@ -5,7 +5,11 @@
 # This is the `ceph` service from docker-compose.yml lifted into its
 # own compose file so a dedicated host runs ONLY the cluster — no
 # fleet services, no gateway. Same pinned image, same bootstrap
-# (services/zillion-storage/ceph/), same loopback-only RGW publish.
+# (services/zillion-storage/ceph/). The RGW publish is loopback
+# plus the node's VPC-private IP only (wired 2026-12-31 so the
+# audited host's zillion services can reach it as their ceph
+# backend; the security group scopes that port to the fleet SG) —
+# never a public interface.
 # The fleet copy in docker-compose.yml stays profile-gated and
 # untouched; ops/deploy-ceph.sh remains the fleet-host path, and
 # ops/deploy-ceph-node.sh is this node's deploy.
@@ -29,6 +33,7 @@ services:
       - ./services/zillion-storage/ceph:/opt/zillion-ceph:ro
     ports:
       - "127.0.0.1:18132:7480"
+      - "172.31.40.98:18132:7480"
 
 volumes:
   ceph-data:
