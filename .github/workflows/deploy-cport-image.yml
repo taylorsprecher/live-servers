@@ -1,0 +1,71 @@
+name: Deploy Cport (off-host image build)
+
+# Targeted deploy for the Cport CRC16 serial pipeline: the image is
+# built HERE on the runner — the audited host has only ~350 MB RAM
+# available, not enough to run a docker build next to the 35 other
+# live containers — then shipped to the host as a tar, loaded, and
+# used to recreate ONLY live-cport with --no-build. Same pattern as
+# deploy-celltower.yml (and the flutter pre-build in deploy.yml).
+# This is the off-host variant of the older deploy-cport.yml, which
+# builds on the host via ops/deploy-cport.sh. The repo rsync is the
+# fleet's standard host sync (the host checkout is not a git clone);
+# the host-side half is ops/deploy-cport-image.sh. This deploy
+# carries the ZilTB Ceph batch-storage wiring (commits 1fef28e +
+# b86923a): the updated docker-compose.yml gives the cport service
+# its CPORT_CEPH_* environment, keys passed through from the host
+# .env. Gateway config, TLS, DNS, all other services and the
+# audited production stack are untouched.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy-cport:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Build the cport image (on the runner, never on the host)
+        run: |
+          docker build -t live-servers-cport:latest services/cport-pipeline
+          docker images live-servers-cport:latest
+
+      - name: Save the image as a tar
+        run: |
+          docker save live-servers-cport:latest | gzip > "$RUNNER_TEMP/cport-image.tar.gz"
+          ls -lh "$RUNNER_TEMP/cport-image.tar.gz"
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Rsync repo to host
+        run: |
+          rsync -az --delete \
+            --exclude '.git/' \
+            --exclude '.env' \
+            --exclude 'secrets/' \
+            --exclude 'tls-state/' \
+            --exclude '.venv' \
+            --exclude 'venv' \
+            --exclude 'node_modules' \
+            --exclude '__pycache__' \
+            --exclude 'demo/' \
+            -e "ssh -i ~/.ssh/id_deploy" \
+            ./ "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/live-servers/"
+
+      - name: Ship the prebuilt image tar to the host
+        run: |
+          rsync -az \
+            -e "ssh -i ~/.ssh/id_deploy" \
+            "$RUNNER_TEMP/cport-image.tar.gz" "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/home/deploy/cport-image.tar.gz"
+
+      - name: Load image + up cport only on host (no build)
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'bash /home/deploy/live-servers/ops/deploy-cport-image.sh'
