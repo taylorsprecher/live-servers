@@ -656,7 +656,7 @@ try:
               False, "no exception")
     except ValueError as exc:
         check("card checkout refuses standalone phonolium",
-              "add-on" in str(exc)
+              "included with the EMS Package" in str(exc)
               and "authnet:card-8" not in cur3.intents)
     check("phonolium entry keeps its invoice prefix (sales history)",
           authnet.ECHECK_PRODUCTS["phonolium"]["invoice_prefix"] == "PHONOLIUM"
@@ -689,7 +689,7 @@ try:
               False, "no exception")
     except ValueError as exc:
         check("eCheck checkout refuses standalone phonolium",
-              "add-on" in str(exc)
+              "included with the EMS Package" in str(exc)
               and "authnet:co-phon" not in cur4.intents)
     from app_pkg import sales as _sales
     check("sales feed resolves the new invoice prefixes",

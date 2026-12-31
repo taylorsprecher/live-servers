@@ -709,10 +709,18 @@ ECHECK_PRODUCTS = {
         "retired": True,
     },
     "emspackage": {
-        "amount_minor": 1500,
+        "amount_minor": 2000,
         "invoice_prefix": "EMSPACKAGE",
-        "description": "EMS Package",
+        "description": "EMS Package — with the Phonolium Package included",
         # Taylor, 2026-11-29: "Install and add to $15."
+        # COMBINED (Taylor, 2026-12-31: "Combine EMS PACKAGE
+        # WITH Phonolium package"): the EMS Package is now the
+        # single $20 product that includes Phonolium — the old
+        # $15 + $5 add-on bundle price, charged under this key.
+        # The member site's grant sweep maps this key to both
+        # products (catalog.ORDER_GRANT_KEYS there). The
+        # emsbundle / phonoliumaddon entries below stay for the
+        # sales recorded under them before the combination.
         # One-time purchase: no "renewal_years" — see packet note.
     },
     "phonolium": {
@@ -860,16 +868,18 @@ def checkout_echeck(cur, data, cfg=None, transport=None):
         # or charge exists.
         raise ValueError(
             f"{product_key} is no longer sold through ACH checkout "
-            "— it moved to its own site (prototypes.911transedu.net); "
+            "— it is no longer sold on this site; "
             "nothing was charged")
     if product.get("addon_only"):
-        # Add-on only (phonolium, 2026-12-11): sold only as the
-        # $5 add-on to the EMS Package — as the emsbundle product
-        # with it, or the phonoliumaddon product for a member who
-        # already owns it. Refused before any intent or charge.
+        # Add-on only (phonolium): not sold standalone through
+        # these checkouts. It was the $5 add-on to the EMS
+        # Package (2026-12-11 – 2026-12-31); since the
+        # combination it is included with the EMS Package, which
+        # is sold under the emspackage product. Refused before
+        # any intent or charge.
         raise ValueError(
             f"{product_key} is no longer sold on its own — it is "
-            "a $5 add-on to the EMS Package (see the EMS Package "
+            "included with the EMS Package (see the EMS Package "
             "buy page); nothing was charged")
     email = (data.get("email") or "").strip()
     if not email or "@" not in email:
@@ -969,13 +979,13 @@ def checkout_card(cur, data, cfg=None, transport=None):
         # or charge exists.
         raise ValueError(
             f"{product_key} is no longer sold through card checkout "
-            "— it moved to its own site (prototypes.911transedu.net); "
+            "— it is no longer sold on this site; "
             "nothing was charged")
     if product.get("addon_only"):
-        # Add-on only (phonolium, 2026-12-11): see checkout_echeck.
+        # Add-on only (phonolium): see checkout_echeck.
         raise ValueError(
             f"{product_key} is no longer sold on its own — it is "
-            "a $5 add-on to the EMS Package (see the EMS Package "
+            "included with the EMS Package (see the EMS Package "
             "buy page); nothing was charged")
     email = (data.get("email") or "").strip()
     if not email or "@" not in email:
