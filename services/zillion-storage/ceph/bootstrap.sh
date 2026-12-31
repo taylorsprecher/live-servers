@@ -114,6 +114,11 @@ if [ "${first_boot}" = "1" ]; then
   echo "${OSD_ID}" > "${OSD_ID_FILE}"
   OSD_DIR="${CEPH_VAR}/osd/ceph-${OSD_ID}"
   mkdir -p "${OSD_DIR}"
+  # ceph-osd setuids to the ceph user; a root-owned data dir makes
+  # --mkfs fail before it writes anything (found on the standalone
+  # node's first boot, 2026-12-31: osd dir held only the block
+  # symlink, no keyring, and the daemon start looped on it).
+  chown ceph:ceph "${OSD_DIR}"
   ln -sf "${LOOP_DEV}" "${OSD_DIR}/block"
   ceph-osd -i "${OSD_ID}" --mkfs --mkkey \
     --osd-data "${OSD_DIR}" --osd-uuid "$(cat /proc/sys/kernel/random/uuid)"
