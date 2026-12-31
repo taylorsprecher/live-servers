@@ -74,10 +74,10 @@ COURSES = [
     },
     {
         "key": "emspackage",
-        "name": "EMS Package",
+        "name": "EMS Package — with the Phonolium Package included",
         "short": "EMS Package",
-        "price": "$15",
-        "cents": 1500,
+        "price": "$20",
+        "cents": 2000,
         "file": "ems-package.zip",
         # One-time purchase (Taylor, 2026-11-29: "Install and
         # add to $15"): the EMS Package document — a composite
@@ -87,6 +87,14 @@ COURSES = [
         # as a zip of the original document, a full text
         # rendering, and a README. A distinct document from the
         # EMS Training Packet above. No auto-renewal.
+        # COMBINED with the Phonolium Package (Taylor,
+        # 2026-12-31: "Combine EMS PACKAGE WITH Phonolium
+        # package"): the EMS Package is now a single $20
+        # product that INCLUDES the Phonolium Package — the
+        # price the $15 + $5 add-on bundle always totaled. A
+        # purchase of this key grants BOTH products (see
+        # ORDER_GRANT_KEYS below); Phonolium is no longer sold
+        # separately or as an add-on.
         "cadence": "one-time purchase",
         "per": "",
     },
@@ -120,6 +128,16 @@ COURSES = [
         # standalone purchases — the storefront listings, the
         # buy page (which points at the EMS Package add-on),
         # and every purchase order rail. See ADDON below.
+        # COMBINED INTO THE EMS PACKAGE (Taylor, 2026-12-31:
+        # "Combine EMS PACKAGE WITH Phonolium package"): the
+        # $5 add-on sale is retired too — Phonolium now comes
+        # WITH the EMS Package at its single $20 price, and a
+        # purchase of the EMS Package grants this product as
+        # well (ORDER_GRANT_KEYS below). "addon_only" stays
+        # set: it remains the gate that keeps this record out
+        # of the standalone storefront and routes its buy page
+        # to the pointer page, which now points at the combined
+        # product. Existing owners are untouched.
         "addon_only": True,
     },
 ]
@@ -130,6 +148,15 @@ COURSES = [
 # The charge is per person: each buyer pays their own $5 on
 # their own account and the grant lands on the paying account
 # only; there is no group or shared purchase.
+#
+# SALE RETIRED (Taylor, 2026-12-31): the add-on is no longer
+# offered anywhere — the EMS Package is one combined $20
+# product that includes Phonolium. This record stays because
+# the order keys below are how purchases recorded before the
+# combination are still named and granted: a recorded
+# "emsbundle" or "phonoliumaddon" order must confirm and grant
+# exactly what it granted when it was sold. Retire the sale
+# surface, not the grant machinery.
 ADDON = {
     "base_key": "emspackage",
     "addon_key": "phonolium",
@@ -149,6 +176,13 @@ ADDON = {
 ORDER_GRANT_KEYS = {
     ADDON["bundle_order_key"]: ("emspackage", "phonolium"),
     ADDON["addon_order_key"]: ("phonolium",),
+    # The combined product (Taylor, 2026-12-31): the EMS
+    # Package IS the bundle now — a purchase recorded under
+    # its own key, on any rail, opens the Phonolium Package
+    # alongside it. (The sweep records each ledger sale once,
+    # by order id, so EMS Package sales completed before the
+    # combination are never re-granted under this mapping.)
+    "emspackage": ("emspackage", "phonolium"),
 }
 
 
@@ -162,7 +196,9 @@ ORDER_KEY_NAMES = {
 def grant_keys_for(order_key):
     """The catalog access keys a purchase recorded under
     order_key grants: the key itself for ordinary products,
-    the mapped set for the add-on order keys above."""
+    the mapped set for the combined/add-on order keys above
+    (the EMS Package key itself maps to both products since
+    the 2026-12-31 combination)."""
     return ORDER_GRANT_KEYS.get(order_key, (order_key,))
 
 
@@ -210,6 +246,17 @@ STOREFRONT_COURSES = [
 # the record lands and the subdomain goes live, flip this one
 # constant to "https://prototypes.911transedu.net/" — every
 # redirect and link follows it.
+#
+# STORE PAGE REMOVED (Taylor, 2026-12-31: "Remove apple air
+# prototypes"): the /members/prototypes-store purchase page
+# came down and now redirects to the free viewing page
+# (/members/prototypes); the buy page renders the retired
+# note, and member listings link the viewing page. Nothing
+# links this constant any more — it stays as the record of
+# where the product was sold in the meantime. The prototypes
+# themselves stay free to view, and existing owners keep
+# their access and their /members/content/prototypes
+# download, exactly as before.
 PROTOTYPES_MICROSITE_URL = (
     "https://members.911transedu.net/members/prototypes-store")
 

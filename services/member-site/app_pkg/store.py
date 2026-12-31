@@ -603,40 +603,30 @@ def manual_order_target(member_id, course, addon_requested=False,
     USD cents to record, or to a refusal.
 
     Returns (order_key, usd_cents, refusal) — refusal is None
-    when the order may be recorded. The Phonolium add-on rules
-    (Taylor, 2026-12-11: Phonolium is a $5 add-on to the EMS
-    Package, and the charge is per person — the grant lands on
-    the paying account only):
+    when the order may be recorded.
 
-    * the add-on-only product (phonolium) can be ordered alone
-      only by a member who already owns the EMS Package, as the
-      $5 add-on order (phonoliumaddon); everyone else is pointed
-      at the EMS Package buy page, where it rides as an add-on;
-    * on the base product (emspackage), a requested add-on from
-      a member who does not already hold Phonolium records the
-      combined order (emsbundle, $15 + $5 = $20);
-    * every other product records as itself at its catalog
-      price.
+    Since the combination (Taylor, 2026-12-31: "Combine EMS
+    PACKAGE WITH Phonolium package") every product records as
+    itself at its catalog price — the EMS Package at its
+    combined $20 — and the add-on-only product (phonolium) is
+    refused for everyone: it is no longer sold on its own or
+    as an add-on, it is included with the EMS Package. The
+    addon_requested / allow_addon_only parameters stay in the
+    signature because the order routes still pass them; they
+    no longer change the resolution.
 
-    allow_addon_only=False refuses the add-on-only product
-    outright (the GoDaddy rail: its Pay Link amount is fixed by
-    the owner-saved link, so a $5 add-on order could not be paid
-    through it at the recorded amount). The bundle is likewise
-    only recorded when the buyer actually requested the add-on
-    on a rail that can carry it — callers pass addon_requested
-    only from forms that offered the checkbox."""
-    access = member_access(member_id)
+    The 2026-12-11 add-on rules this function used to apply
+    (an EMS Package owner could record the $5 phonoliumaddon
+    order; a requested add-on on the EMS Package recorded the
+    $20 emsbundle order) are retired with the sale. Orders
+    already recorded under those keys are untouched: they
+    still confirm and grant through catalog.grant_keys_for,
+    which keeps their mappings."""
     if course.get("addon_only"):
-        if allow_addon_only and ADDON["base_key"] in access:
-            return ADDON["addon_order_key"], ADDON["addon_cents"], None
         return None, None, (
             "The Phonolium Package is no longer sold on its own "
-            "— it is a $5 add-on to the EMS Package. Nothing was "
+            "— it is included with the EMS Package. Nothing was "
             "ordered.")
-    if (course["key"] == ADDON["base_key"] and addon_requested
-            and ADDON["addon_key"] not in access):
-        return (ADDON["bundle_order_key"],
-                course["cents"] + ADDON["addon_cents"], None)
     return course["key"], course["cents"], None
 
 
@@ -1151,18 +1141,18 @@ def websites_data():
             },
             {
                 "name": "EMS Package",
-                "price": "$15",
+                "price": "$20",
                 "cadence": "one-time purchase (no auto-renewal)",
                 "buy_url": "https://911transedu.net/buy/emspackage",
                 "payment": "By credit/debit card through the product's GoDaddy Pay Link when the owner has saved one on the owner Pay Links page (buyer records the order on the site; access opens automatically — no confirmation wait), or Cash App to $taylorsprecher2026 — buyer puts their account email in the payment note; access opens automatically when the order is recorded.",
-                "includes": "ems-package.zip — the EMS Package document (original + full text rendering + README): Phonolium matrix analyses, the EMS/clinical training audit log, the legal/evidentiary audit bundle log, and the ACS + Cyanide word-matrix extractions; a distinct document from the EMS Training Packet",
+                "includes": "ems-package.zip — the EMS Package document (original + full text rendering + README): Phonolium matrix analyses, the EMS/clinical training audit log, the legal/evidentiary audit bundle log, and the ACS + Cyanide word-matrix extractions; a distinct document from the EMS Training Packet. Since 2026-12-31 the Phonolium Package is included: one purchase opens both packages",
             },
             {
                 "name": "Phonolium Package — Complete Reference and Study Guide",
-                "price": "$15",
+                "price": "Included with the EMS Package",
                 "cadence": "one-time purchase (no auto-renewal)",
                 "buy_url": "https://911transedu.net/buy/phonolium",
-                "payment": "By credit/debit card through the product's GoDaddy Pay Link when the owner has saved one on the owner Pay Links page (buyer records the order on the site; access opens automatically — no confirmation wait), or Cash App to $taylorsprecher2026 — buyer puts their account email in the payment note; access opens automatically when the order is recorded.",
+                "payment": "Not sold separately — since 2026-12-31 the Phonolium Package comes with the EMS Package ($20); one EMS Package purchase opens both packages on the buyer's account.",
                 "includes": "phonolium-package.zip — the complete reference and study guide for the Phonolium word-matrix system (original Word document + full text rendering + README): structural evolution, full matrix flowchart, practice problem set, manual reference",
             },
         ],

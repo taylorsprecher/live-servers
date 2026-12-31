@@ -15,7 +15,6 @@ from .catalog import (
     COURSES,
     COURSE_BY_KEY,
     ORDER_KEY_NAMES,
-    PROTOTYPES_MICROSITE_URL,
     STOREFRONT_COURSES,
     course_for_sale,
     price_line,
@@ -130,12 +129,12 @@ def esc(s):
 
 def catalog_cards():
     # Storefront listing: only products still sold on this site,
-    # on their own. A retired product (prototypes — moved to its
-    # own microsite, 2026-11-30) drops out of the cards entirely;
-    # its owners reach it from their profile/desk, not from the
-    # storefront. An add-on-only product (phonolium, 2026-12-11)
-    # drops out the same way — it is bought from the EMS Package
-    # buy page as a $5 add-on, not from a standalone card.
+    # on their own. A retired product (prototypes — its sale was
+    # removed 2026-12-31) drops out of the cards entirely; its
+    # owners reach it from their profile/desk, not from the
+    # storefront. An add-on-only product (phonolium) drops out
+    # the same way — it is not sold standalone: since
+    # 2026-12-31 it is included with the EMS Package.
     out = ""
     for c in STOREFRONT_COURSES:
         out += (
@@ -373,20 +372,21 @@ def apps_account_card(member):
             else:
                 right = "<strong>Access granted</strong>"
         elif c.get("addon_only"):
-            # Add-on only (phonolium, 2026-12-11): bought from
-            # the EMS Package buy page as a $5 add-on.
+            # Add-on only (phonolium): no longer sold on its
+            # own or as an add-on — since 2026-12-31 it is
+            # included with the EMS Package.
             right = (
                 f'<a href="{BASE}/buy/{ADDON["base_key"]}">'
-                "Add-on — $5 with the EMS Package</a>"
+                "Included with the EMS Package</a>"
             )
         elif course_for_sale(c):
             right = f'<a href="{BASE}/buy/{c["key"]}">Buy — {esc(c["price"])}</a>'
         else:
-            # Retired from this storefront (prototypes, 2026-11-30):
-            # the buy link goes to the product's own microsite.
+            # Retired from this storefront (prototypes): the
+            # sale is off (2026-12-31) — the link goes to the
+            # free viewing page.
             right = (
-                f'<a href="{PROTOTYPES_MICROSITE_URL}">Buy — '
-                f'{esc(c["price"])} (its own site)</a>'
+                f'<a href="{BASE}/prototypes">View — free</a>'
             )
         rows += (
             f'<li><span>{esc(c["short"])}</span>{right}</li>'
@@ -1679,7 +1679,14 @@ def prototypes_store_page():
     catalog.PROTOTYPES_MICROSITE_URL flips to the subdomain.
     The page presents the product and the Cash App purchase
     steps; delivery stays the purchase-gated
-    /content/prototypes download."""
+    /content/prototypes download.
+
+    STORE PAGE REMOVED (Taylor, 2026-12-31): the route no
+    longer serves this page — /members/prototypes-store
+    redirects to the free viewing page (/members/prototypes),
+    and the product is no longer sold here or anywhere on this
+    site. The page builder and its template stay in place as
+    the record of the store page; nothing routes to them."""
     return _bundle_page("prototypes-store.html", "Apple Air Prototypes")
 
 
@@ -1958,19 +1965,20 @@ def blocks_page():
     )
 
 
-def _ach_section(course, member, amount, addon=None):
+def _ach_section(course, member, amount):
     """ACH (eCheck) section for the buy page — "" unless the
     checkout is configured (config.ACH_CHECKOUT_READY: the eCheck
     switch plus the Accept.js identifiers) — an
     exists-only-while-configured section.
 
-    addon (the Phonolium add-on, Taylor, 2026-12-11): when the
-    buy page offers the add-on checkbox, the section's amounts
-    carry the .addon-amt marker the checkbox script rewrites,
-    and the checkout posts the bundle product key instead of
-    this product's key while the box is checked — the ledger
-    charges its server-side price for whichever key is posted,
-    so the buyer still never names an amount.
+    The checkout posts this product's own key — the ledger
+    charges its server-side price for the key posted, so the
+    buyer still never names an amount. (Until 2026-12-31 the
+    section also carried the Phonolium add-on treatment — an
+    .addon-amt amount marker and the bundle product key while
+    the add-on checkbox was checked; the add-on sale is
+    retired, and the EMS Package key now buys the combined
+    product on its own.)
 
     The bank fields carry NO name attributes and sit outside any
     form: nothing on this page can submit them to our server. The
@@ -2089,17 +2097,8 @@ def _ach_section(course, member, amount, addon=None):
   });
 })();
 </script>"""
-    if addon:
-        product_js = (
-            '(document.getElementById("phonolium-addon") && '
-            'document.getElementById("phonolium-addon").checked) '
-            f'? {json.dumps(addon["alt_product"])} '
-            f': {json.dumps(course["key"])}'
-        )
-        amt = f'<span class="addon-amt">{amount}</span>'
-    else:
-        product_js = json.dumps(course["key"])
-        amt = amount
+    product_js = json.dumps(course["key"])
+    amt = amount
     script = (
         script.replace("__LOGIN__", json.dumps(AUTHNET_API_LOGIN_ID))
         .replace("__CLIENT_KEY__", json.dumps(AUTHNET_CLIENT_KEY))
@@ -2147,17 +2146,16 @@ settle. Access unlocks as soon as the payment is confirmed.</p>
 {script}"""
 
 
-def _card_section(course, member, amount, addon=None):
+def _card_section(course, member, amount):
     """Card section for the buy page — "" unless card checkout is
     configured (config.CARD_CHECKOUT_READY: the card switch plus
     the Accept.js identifiers), the same exists-only-while-
     configured pattern as the ACH section (Taylor, 2026-11-30:
     "Or Card ACH" — card purchases process and grant
-    automatically, no confirmation, exactly like ACH).
-
-    addon: the Phonolium add-on treatment, as in _ach_section —
-    .addon-amt amount markers plus the bundle product key posted
-    while the add-on checkbox is checked (Taylor, 2026-12-11).
+    automatically, no confirmation, exactly like ACH). The
+    Phonolium add-on treatment this section used to carry is
+    retired with the add-on sale (2026-12-31) — see
+    _ach_section.
 
     The card fields carry NO name attributes and sit outside any
     form: nothing on this page can submit them to our server. The
@@ -2257,17 +2255,8 @@ def _card_section(course, member, amount, addon=None):
   });
 })();
 </script>"""
-    if addon:
-        product_js = (
-            '(document.getElementById("phonolium-addon") && '
-            'document.getElementById("phonolium-addon").checked) '
-            f'? {json.dumps(addon["alt_product"])} '
-            f': {json.dumps(course["key"])}'
-        )
-        amt = f'<span class="addon-amt">{amount}</span>'
-    else:
-        product_js = json.dumps(course["key"])
-        amt = amount
+    product_js = json.dumps(course["key"])
+    amt = amount
     script = (
         script.replace("__LOGIN__", json.dumps(AUTHNET_API_LOGIN_ID))
         .replace("__CLIENT_KEY__", json.dumps(AUTHNET_CLIENT_KEY))
@@ -2303,13 +2292,17 @@ confirmation wait.</p>
 
 
 def _addon_pointer_page(course, member=None, message="", ok=False):
-    """Buy page for an add-on-only product (phonolium — Taylor,
-    2026-12-11: "Make Phonolium package a $5 add on to EMS
-    package" / "Charge becomes per person").
+    """Buy page for the Phonolium Package (phonolium).
 
-    No standalone purchase lives here any more: the page states
-    the add-on terms and points at the EMS Package buy page,
-    where the $5 add-on is sold. Existing owners keep their
+    No standalone purchase lives here: the package is not sold
+    on its own. From 2026-12-11 to 2026-12-31 it was a $5
+    add-on to the EMS Package (Taylor, 2026-12-11: "Make
+    Phonolium package a $5 add on to EMS package"); since the
+    combination (Taylor, 2026-12-31: "Combine EMS PACKAGE WITH
+    Phonolium package") it is INCLUDED with the EMS Package —
+    one $20 purchase of the EMS Package opens both packages on
+    the buyer's account. This page states that and points at
+    the EMS Package buy page. Existing owners keep their
     access note and download here, exactly where they have
     always been — access is never revoked."""
     msg = f'<p class="msg{" ok" if ok else ""}">{esc(message)}</p>' if message else ""
@@ -2323,37 +2316,46 @@ def _addon_pointer_page(course, member=None, message="", ok=False):
     else:
         if member is not None and ADDON["base_key"] in member_access(member["id"]):
             lead = (
-                "<p>You already own the EMS Package — you can add "
-                "the Phonolium Package to your account for $5 from "
-                "the EMS Package buy page.</p>"
+                "<p>You already own the EMS Package. The Phonolium "
+                "Package now comes with the EMS Package — it is no "
+                "longer sold separately, and there is no add-on "
+                "left to buy.</p>"
             )
+            action = f"{lead}"
         elif member is not None:
             lead = (
                 "<p>Get it with the EMS Package on the EMS Package "
-                "buy page — check the add-on box there and both "
-                "open on your account.</p>"
+                "buy page — one purchase opens both packages on "
+                "your account.</p>"
+            )
+            action = (
+                f"{lead}"
+                f'<p><a class="btn" href="{BASE}/buy/{base["key"]}">'
+                "Go to the EMS Package — $20, Phonolium included</a></p>"
             )
         else:
             lead = (
                 "<p>Get it with the EMS Package on the EMS Package "
                 "buy page — your account comes first, because the "
-                "add-on is granted to the account that pays.</p>"
+                "packages are granted to the account that pays.</p>"
             )
-        action = (
-            f"{lead}"
-            f'<p><a class="btn" href="{BASE}/buy/{base["key"]}">'
-            "Go to the EMS Package — $15, Phonolium add-on $5</a></p>"
-        )
+            action = (
+                f"{lead}"
+                f'<p><a class="btn" href="{BASE}/buy/{base["key"]}">'
+                "Go to the EMS Package — $20, Phonolium included</a></p>"
+            )
     body = f"""
 <h1>Buy — {esc(course["name"])}</h1>
 <p class="small">Taylor's Transgender Patient Awareness, LLC · sold only on this site</p>
 {msg}
-<div class="card"><h2>Price: $5 as an add-on to the EMS Package</h2>
-<p>The Phonolium Package is no longer sold on its own. It is a
-<strong>$5 add-on</strong> to the EMS Package ($15) — $20 total
-with the add-on. The charge is <strong>per person</strong>:
-each buyer pays their own $5 on their own account, and the
-add-on is granted to the paying account only.</p>
+<div class="card"><h2>Included with the EMS Package — $20</h2>
+<p>The Phonolium Package is no longer sold on its own, and it
+is no longer a separate add-on: it <strong>comes with the EMS
+Package</strong>. One <strong>$20</strong> purchase of the EMS
+Package opens both packages on the buyer's account. The
+charge is <strong>per person</strong>: each buyer pays on
+their own account, and the packages are granted to the paying
+account only.</p>
 <p class="small">See the <a href="{BASE}/phonolium">Phonolium
 Package page</a> for the summary of what the package holds.</p>
 {action}
@@ -2365,7 +2367,7 @@ Package page</a> for the summary of what the package holds.</p>
 
 
 def _btc_deposit_section(member, course, amount, btc_amount,
-                         addon_offer, ph, pending_keys):
+                         ph, pending_keys):
     """The Bitcoin section in its Cash App form — rendered only
     while BITCOIN_DEPOSIT_ADDRESS is set (Taylor, 2026-12-12:
     "Deploy fix to convert and deposit"; wording fix approved
@@ -2421,21 +2423,10 @@ def _btc_deposit_section(member, course, amount, btc_amount,
                 "when the payment is confirmed.</p>"
             )
         else:
-            addon_box = (
-                '<label style="font-weight:400">'
-                '<input type="checkbox" name="addon" '
-                'value="phonolium" '
-                'style="width:auto;min-height:0;margin-right:8px">'
-                "Add the Phonolium Package — $5 per person "
-                "(the recorded order shows the exact Bitcoin "
-                "amount for the $20.00 total)</label>"
-                if addon_offer else ""
-            )
             action = (
                 f'<form method="post" action="{BASE}/bitcoin/order">'
                 f'<input type="hidden" name="course_key" '
                 f'value="{course["key"]}">'
-                f"{addon_box}"
                 f'<button class="secondary" type="submit">Record my '
                 f"Bitcoin order — {button_amt}</button></form>"
                 '<p class="small">Recording the order reserves '
@@ -2463,6 +2454,46 @@ confirmed. Your download then appears on your Member Desk.</li>
 </ol>
 {action}
 </div>"""
+
+
+def _retired_buy_body(course, member=None, message="", ok=False):
+    """Buy-page body for a product retired from this storefront
+    (today only the Apple Air Prototypes — Taylor, 2026-12-31:
+    "Remove apple air prototypes").
+
+    No purchase form of any rail renders here — no card, ACH,
+    Cash App, Bitcoin, or GoDaddy order can start from this
+    page — only the retired note, in the words the Member
+    Desk's retired card uses, and the way to the free viewing
+    page. Existing owners keep their access note and download
+    here, exactly where they have always been — access is
+    never revoked, and the gated download itself lives under
+    /members/content/ as before."""
+    msg = f'<p class="msg{" ok" if ok else ""}">{esc(message)}</p>' if message else ""
+    if member is not None and course["key"] in member_access(member["id"]):
+        action = (
+            "<p><strong>You already have access to this product.</strong></p>"
+            f'<p><a class="btn" href="{BASE}/content/{course["key"]}">'
+            "Download the full contents</a></p>"
+        )
+    else:
+        action = (
+            "<p>The prototypes are still free to view, right in "
+            "the browser, on the Apple Air Prototypes page.</p>"
+            f'<p><a class="btn" href="{BASE}/prototypes">'
+            "View the Apple Air Prototypes — free</a></p>"
+        )
+    return f"""
+<h1>Buy — {esc(course["name"])}</h1>
+<p class="small">Taylor's Transgender Patient Awareness, LLC · sold only on this site</p>
+{msg}
+<div class="card"><h2>No longer sold here</h2>
+<p>This product is no longer sold on this site.</p>
+{action}
+</div>
+<p><a class="btn secondary" href="{BASE}/preview">Preview the courses</a>
+<a class="btn secondary" href="{BASE}/desk">Member Desk</a></p>
+"""
 
 
 def _buy_page_body(course, member=None, message="", ok=False):
@@ -2505,31 +2536,22 @@ def _buy_page_body(course, member=None, message="", ok=False):
     gets the sign-in/create-account step first (their account
     email is the identity the payment note must carry)."""
     if course.get("addon_only"):
-        # Add-on-only product (phonolium, 2026-12-11): its buy
-        # page is the pointer page — no standalone sale here.
+        # Add-on-only product (phonolium): its buy page is the
+        # pointer page — no standalone sale here. Since the
+        # 2026-12-31 combination the pointer states that
+        # Phonolium is included with the EMS Package.
         return _addon_pointer_page(course, member, message, ok)
+    if not course_for_sale(course):
+        # Retired from this storefront (prototypes): the buy
+        # page renders the retired note — no purchase forms.
+        return _retired_buy_body(course, member, message, ok)
     msg = f'<p class="msg{" ok" if ok else ""}">{esc(message)}</p>' if message else ""
     amount = f"${course['cents'] / 100:,.2f}"
-    # The Phonolium add-on offer on the EMS Package buy page
-    # (Taylor, 2026-12-11): a member who holds neither product
-    # can add Phonolium for $5 (the $20 bundle); a member who
-    # already owns the EMS Package but not Phonolium gets the
-    # $5 add-on section below instead. Members who already hold
-    # Phonolium are offered nothing — their access stands.
-    _access = member_access(member["id"]) if member is not None else set()
-    addon_offer = (
-        course["key"] == ADDON["base_key"]
-        and ADDON["addon_key"] not in _access
-        and ADDON["base_key"] not in _access
-    )
-    addon_owned_base = (
-        course["key"] == ADDON["base_key"]
-        and ADDON["base_key"] in _access
-        and ADDON["addon_key"] not in _access
-    )
-    # A pending bundle order (the EMS Package with the Phonolium
-    # add-on) belongs to the base product's buy page too — it
-    # records under the bundle order key, not the product key.
+    # A pending bundle order recorded before the combination
+    # (the EMS Package with the Phonolium add-on) belongs to
+    # the base product's buy page too — it records under the
+    # bundle order key, not the product key, and it still
+    # confirms and grants both products.
     _pending_keys = [course["key"]]
     if course["key"] == ADDON["base_key"]:
         _pending_keys.append(ADDON["bundle_order_key"])
@@ -2559,18 +2581,9 @@ def _buy_page_body(course, member=None, message="", ok=False):
                 "the payment is confirmed.</p>"
             )
         else:
-            addon_box = (
-                '<label style="font-weight:400">'
-                '<input type="checkbox" name="addon" value="phonolium" '
-                'style="width:auto;min-height:0;margin-right:8px">'
-                "Add the Phonolium Package — $5 per person "
-                "(order total $20.00)</label>"
-                if addon_offer else ""
-            )
             action = (
                 f'<form method="post" action="{BASE}/cashapp/order">'
                 f'<input type="hidden" name="course_key" value="{course["key"]}">'
-                f"{addon_box}"
                 f'<button type="submit">Record my Cash App order — {amount}</button></form>'
                 '<p class="small">Recording the order reserves it — '
                 "your access opens when the payment is confirmed. "
@@ -2610,18 +2623,6 @@ activities, and a self-assessment quiz with answer key.</li>
 </ul>
 <p class="small">Component 3 (Field Simulation and Scenario
 Competency Assessment) is not yet available.</p>"""
-    elif course["key"] == "prototypes":
-        intro = f"""
-<p><strong>What you get:</strong> all seven interactive Apple
-Air prototypes as one zip download, under their original file
-names: Apple Air TV (Spatial Cinema &amp; Entertainment), the
-Apple Air Ecosystem Showcase, Apple Air Watch, the macOS LAN
-Connection prototype, MacBook Air, Apple Air TV 47-inch, and
-iPad Air.</p>
-<p>Every prototype is also free to view, right in the browser,
-on the <a href="{BASE}/prototypes">Apple Air Prototypes
-page</a> — buying the set gets you the files themselves, to
-keep.</p>"""
     elif course["key"] == "emspackage":
         intro = f"""
 <p><strong>What you get:</strong> the EMS Package — Taylor's
@@ -2641,6 +2642,12 @@ Coronary Syndrome (ACS) Word-Matrix and the Cyanide
 Word-Matrix, with their comparisons and consolidated master
 summaries.</li>
 </ul>
+<p><strong>The Phonolium Package is included.</strong> The
+complete Phonolium reference and study guide comes with the
+EMS Package at this one price — this purchase opens both
+packages on your account; Phonolium is no longer sold
+separately. See the <a href="{BASE}/phonolium">Phonolium
+Package page</a> for its summary.</p>
 <p class="small">This is a separate document from the EMS
 Training Packet above. See the <a href="{BASE}/emspackage">EMS
 Package page</a> for the summary.</p>"""
@@ -2691,7 +2698,7 @@ Package page</a> for the summary.</p>"""
         btc_amount, _rate = btc_quote(course["cents"])
         if BITCOIN_DEPOSIT_ADDRESS:
             btc_section = _btc_deposit_section(
-                member, course, amount, btc_amount, addon_offer,
+                member, course, amount, btc_amount,
                 _ph, _pending_keys)
         elif btc_amount is None:
             btc_section = (
@@ -2721,20 +2728,9 @@ Package page</a> for the summary.</p>"""
                         "opens when the payment is confirmed.</p>"
                     )
                 else:
-                    btc_addon_box = (
-                        '<label style="font-weight:400">'
-                        '<input type="checkbox" name="addon" '
-                        'value="phonolium" '
-                        'style="width:auto;min-height:0;margin-right:8px">'
-                        "Add the Phonolium Package — $5 per person "
-                        "(the recorded order shows the exact Bitcoin "
-                        "amount for the $20.00 total)</label>"
-                        if addon_offer else ""
-                    )
                     btc_action = (
                         f'<form method="post" action="{BASE}/bitcoin/order">'
                         f'<input type="hidden" name="course_key" value="{course["key"]}">'
-                        f"{btc_addon_box}"
                         f'<button class="secondary" type="submit">Record my '
                         f"Bitcoin order — {btc_amount} BTC</button></form>"
                         '<p class="small">Recording the order reserves '
@@ -2814,106 +2810,15 @@ Desk. For instant access, pay by card above — card payment is
 live.</li>
 </ol>
 </div>"""
-    # The add-on checkbox card (bundle case): one checkbox the
-    # card, ACH, Cash App, and Bitcoin options on this page all
-    # read. Its script keeps the .addon-amt amounts in the card
-    # and ACH sections in step with the box; the order forms
-    # carry it as the addon field the order routes resolve.
-    addon_card = ""
-    addon_spec = None
-    if addon_offer:
-        base_amt = f"${course['cents'] / 100:,.2f}"
-        total_amt = (
-            f"${(course['cents'] + ADDON['addon_cents']) / 100:,.2f}")
-        addon_spec = {"alt_product": ADDON["bundle_order_key"]}
-        addon_card = f"""
-<div class="card"><h2>Add the Phonolium Package — $5</h2>
-<label style="font-weight:400"><input id="phonolium-addon" type="checkbox" style="width:auto;min-height:0;margin-right:8px">Add the Phonolium Package — <strong>$5 per person</strong></label>
-<p class="small">Check the box and the payment options on this
-page cover both products: {base_amt} for the EMS Package plus
-$5 for the Phonolium Package — {total_amt} total. The charge is
-per person: the add-on is granted to your own account only, the
-account that pays. Leave the box unchecked to buy the EMS
-Package alone for {base_amt}.</p>
-</div>
-<script>
-(function () {{
-  var box = document.getElementById("phonolium-addon");
-  if (!box) {{ return; }}
-  function sync() {{
-    var spans = document.querySelectorAll(".addon-amt");
-    for (var i = 0; i < spans.length; i++) {{
-      spans[i].textContent = box.checked ? "{total_amt}" : "{base_amt}";
-    }}
-  }}
-  box.addEventListener("change", sync);
-}})();
-</script>"""
-    # The $5 add-on section (owner case): a member who already
-    # owns the EMS Package buys Phonolium alone for $5 — its own
-    # card/ACH checkout (the ledger's phonoliumaddon product) and
-    # a Cash App order the order route resolves to the $5 add-on
-    # order. The grant lands on the paying account only.
-    addon_section = ""
-    if addon_owned_base:
-        addon_amount = f"${ADDON['addon_cents'] / 100:,.2f}"
-        addon_course = {"key": ADDON["addon_order_key"]}
-        with _lock:
-            addon_pending = _db.execute(
-                "SELECT * FROM manual_orders WHERE member_id = ? AND "
-                "course_key = ? AND method = 'cashapp' AND "
-                "status = 'pending' ORDER BY created_at",
-                (member["id"], ADDON["addon_order_key"]),
-            ).fetchall()
-        if addon_pending:
-            o = addon_pending[-1]
-            addon_cashapp = (
-                f'<p>Your Cash App add-on order #{o["id"]} is '
-                f"recorded and awaiting payment: send "
-                f"<strong>{esc(o['amount_text'])}</strong> to "
-                f"<code>{esc(CASHAPP_CASHTAG)}</code> in Cash App "
-                "with your account email in the payment note. "
-                "Your Phonolium access opens when the payment is "
-                "confirmed.</p>"
-            )
-        else:
-            addon_cashapp = (
-                f'<form method="post" action="{BASE}/cashapp/order">'
-                '<input type="hidden" name="course_key" '
-                'value="phonolium">'
-                f'<button type="submit">Record my Cash App add-on '
-                f"order — {addon_amount}</button></form>"
-                '<p class="small">Recording the order reserves '
-                "it — your access opens when the payment is "
-                "confirmed. For instant access, pay by card "
-                "above.</p>"
-            )
-        addon_section = (
-            '<div class="card"><h2>Add the Phonolium Package — '
-            "$5 per person</h2>"
-            "<p>You already own the EMS Package. Add the "
-            "Phonolium Package to your account for "
-            f"<strong>{addon_amount}</strong> — the charge is "
-            "per person, and the add-on is granted to your own "
-            "account only, the account that pays.</p></div>"
-            + _card_section(addon_course, member, addon_amount)
-            + _ach_section(addon_course, member, addon_amount)
-            + '<div class="card"><h2>Or add it with Cash App</h2>'
-            "<ol>"
-            f"<li>In Cash App, send exactly "
-            f"<strong>{addon_amount}</strong> to "
-            f"<strong><code>{esc(CASHAPP_CASHTAG)}</code></strong>.</li>"
-            "<li>In the Cash App payment note, put "
-            "<strong>your account email</strong> — that is how "
-            "your payment is matched to your account.</li>"
-            "<li>Record your order, then send the payment — your "
-            "Phonolium access opens when the payment is "
-            "confirmed.</li>"
-            "</ol>"
-            f"{addon_cashapp}</div>"
-        )
-    ach_section = _ach_section(course, member, amount, addon=addon_spec)
-    card_section = _card_section(course, member, amount, addon=addon_spec)
+    # The Phonolium add-on checkbox card and the $5 add-on
+    # section that used to sit here are retired (Taylor,
+    # 2026-12-31): the EMS Package is one combined $20 product
+    # that includes Phonolium, so there is no add-on to offer
+    # on this page any more. Orders recorded under the bundle
+    # and add-on keys before the combination still confirm and
+    # grant through catalog.grant_keys_for.
+    ach_section = _ach_section(course, member, amount)
+    card_section = _card_section(course, member, amount)
     body = f"""
 <h1>Buy — {esc(course["name"])}</h1>
 <p class="small">Taylor's Transgender Patient Awareness, LLC · sold only on this site</p>
@@ -2932,10 +2837,8 @@ App and Bitcoin orders are still recorded, but they open
 access only once the payment itself is confirmed — recording an
 order alone no longer opens anything.</p>
 </div>
-{addon_card}
 {card_section}
 {ach_section}
-{addon_section}
 <p class="small">How your payment is handled:
 <a href="{BASE}/secure-checkout">Secure Checkout</a> ·
 <a href="{BASE}/privacy-policy">Privacy Policy</a></p>
@@ -2975,8 +2878,11 @@ def all_buy_page(member=None):
     """THE one buy page (Taylor, 2026-12-18): every product for
     sale, bought on this single page — one section per product,
     each with its full payment options (card, ACH, Cash App,
-    Bitcoin, Lightning, and the Phonolium add-on on the EMS
-    Package section). The old /buy/<key> URLs redirect here."""
+    Bitcoin, Lightning). The old /buy/<key> URLs redirect here.
+    (The Phonolium add-on that used to ride the EMS Package
+    section is retired — since 2026-12-31 the EMS Package
+    section sells the combined product that includes
+    Phonolium.)"""
     sections = []
     for c in STOREFRONT_COURSES:
         body = _buy_page_body(c, member)
@@ -3019,8 +2925,8 @@ pay by card in the product's section — card payment is live.</p>
 <div class="card"><h2>Everything for sale is on this page</h2>
 <ul>{links}</ul>
 <p>Card payment is live on every section below and is the standing
-way to pay. The Phonolium Package is the $5 add-on inside the
-EMS Package section.</p>
+way to pay. The Phonolium Package is included with the EMS
+Package, inside the EMS Package section.</p>
 {promo}</div>
 {banner}
 {"".join(sections)}
@@ -3205,7 +3111,7 @@ Member Desk. (The standing way to pay is the on-site card payment
 <p class="small">The link's amount should be $15. Leave the box blank to take the card button off this product.</p>
 <input type="url" name="godaddy_link_emspackage" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://…">
 <label>Phonolium Package pay link — no longer used</label>
-<p class="small">Phonolium is a $5 add-on to the EMS Package now (Taylor, 2026-12-11) and is not sold through a Pay Link. Leave this box blank.</p>
+<p class="small">Phonolium is included with the EMS Package now (Taylor, 2026-12-31) and is not sold through a Pay Link. Leave this box blank.</p>
 <input type="url" name="godaddy_link_phonolium" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://…">
 <button type="submit">Save pay links</button></form>
 <p class="small">Pay Links are one-time payments: the cadence
@@ -3599,40 +3505,43 @@ def desk_page(member, message="", ok=False):
                         "confirmed.</p>"
                     )
             if c.get("addon_only"):
-                # Add-on only (phonolium, 2026-12-11): no order
-                # form starts here — it is bought as a $5 add-on
-                # from the EMS Package buy page. A pending add-on
-                # order recorded there still shows above; it
-                # grants at confirmed payment like any other
-                # manual order.
+                # Add-on only (phonolium): no order form starts
+                # here — since the combination (2026-12-31) the
+                # package is included with the EMS Package and
+                # is not sold separately at all. A pending add-on
+                # order recorded before the combination still
+                # shows above; it grants at confirmed payment
+                # like any other manual order.
                 parts.append(
-                    '<p class="small">This package is sold as a '
-                    "<strong>$5 add-on</strong> to the EMS Package "
-                    "— $5 per person, granted to the paying "
-                    "account only. Add it from the "
+                    '<p class="small">This package is '
+                    "<strong>included with the EMS Package</strong> "
+                    "— it is no longer sold separately. One $20 "
+                    "purchase of the "
                     f'<a href="{BASE}/buy/{ADDON["base_key"]}">EMS '
-                    "Package buy page</a>.</p>"
+                    "Package</a> opens both packages on your "
+                    "account.</p>"
                 )
                 rows += (
                     f'<div class="card"><strong>{esc(c["name"])}</strong><br>'
-                    '<span class="small">$5 add-on to the EMS '
+                    '<span class="small">Included with the EMS '
                     "Package — one-time purchase</span><br>"
                     f'{"".join(parts)}</div>'
                 )
                 continue
             if not course_for_sale(c):
-                # Retired from this storefront (prototypes,
-                # 2026-11-30): no new order starts here — the
-                # product is sold on its own microsite now. A
-                # pending order recorded before the move still
-                # shows above; it is an existing obligation, not a
-                # new purchase, and it grants at confirmed payment
+                # Retired from this storefront (prototypes): no
+                # new order starts here — the sale came off this
+                # site entirely (2026-12-31), and the prototypes
+                # stay free to view on their page. A pending
+                # order recorded before the removal still shows
+                # above; it is an existing obligation, not a new
+                # purchase, and it grants at confirmed payment
                 # like any other manual order.
                 parts.append(
                     '<p class="small">This product is no longer sold '
-                    "on this site — it has its own site now: "
-                    f'<a href="{PROTOTYPES_MICROSITE_URL}">'
-                    "prototypes.911transedu.net</a>.</p>"
+                    "on this site. The prototypes are still free "
+                    f'to view: <a href="{BASE}/prototypes">Apple Air '
+                    "Prototypes</a>.</p>"
                 )
                 rows += (
                     f'<div class="card"><strong>{esc(c["name"])}</strong><br>'

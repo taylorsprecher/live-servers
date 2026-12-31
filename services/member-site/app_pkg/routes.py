@@ -25,7 +25,6 @@ from .catalog import (
     COURSE_BY_KEY,
     COURSE_KEYS,
     COURSES,
-    PROTOTYPES_MICROSITE_URL,
     UPLOAD_TARGETS,
     course_for_sale,
     grant_keys_for,
@@ -157,7 +156,6 @@ from .pages import (
     lanicloud_page,
     emspackage_page,
     phonolium_page,
-    prototypes_store_page,
     phone_page,
     bodypalace_shell,
     words_page,
@@ -681,13 +679,21 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_html(emspackage_page())
         if path == BASE + "/phonolium":
             return self.send_html(phonolium_page())
-        # Apple Air Prototypes microsite (2026-11-30): the
-        # product's standalone purchase page, outside the store
-        # catalog — see pages.prototypes_store_page for why it
-        # lives on this path until prototypes.911transedu.net
-        # exists in DNS.
+        # Apple Air Prototypes store page REMOVED (Taylor,
+        # 2026-12-31: "Remove apple air prototypes"): the
+        # product is no longer sold, so the old store path
+        # redirects to the free viewing page, which stays. The
+        # prototypes stay public and free to view, and existing
+        # owners keep the purchase-gated /content/prototypes
+        # download. (The store page served here 2026-11-30 –
+        # 2026-12-31, standing in for the
+        # prototypes.911transedu.net microsite whose Route 53
+        # record never landed; its builder and template stay in
+        # place, unrouted.)
         if path == BASE + "/prototypes-store":
-            return self.send_html(prototypes_store_page())
+            return self.send_html(
+                "", status=301,
+                extra_headers=[("Location", BASE + "/prototypes")])
         # Flex Legal Record (2026-11-30, Taylor: "Post to member
         # site" -> "All in one place"): Taylor's Nov 30 statement
         # chain, the Savas mark record, and the Clackamas
@@ -1778,14 +1784,16 @@ class Handler(BaseHTTPRequestHandler):
             if course is None:
                 return self.send_html("<h1>Not found</h1>", status=404)
             if not course_for_sale(course):
-                # Retired from this storefront (prototypes,
-                # 2026-11-30): the buy page moved permanently to
-                # the product's own microsite. Existing owners are
-                # unaffected — their download lives under
+                # Retired from this storefront (prototypes): the
+                # sale is off entirely (2026-12-31), so the buy
+                # page itself renders the retired note — no
+                # purchase forms, and a link to the free viewing
+                # page. Existing owners are unaffected — their
+                # access note and download render on this page,
+                # and the download itself lives under
                 # /members/content/, not here.
-                return self.send_html(
-                    "", status=301,
-                    extra_headers=[("Location", PROTOTYPES_MICROSITE_URL)])
+                member, _ = self.current_member()
+                return self.send_html(buy_page(course, member))
             member, _ = self.current_member()
             if not course.get("addon_only"):
                 # Reduced to ONE buy page (Taylor, 2026-12-18):
@@ -2572,13 +2580,14 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                 # never reach this line (access check above).
                 return self.send_html(desk_page(
                     member,
-                    "That product is no longer sold on this site — "
-                    "it has its own site now: "
-                    "prototypes.911transedu.net. Nothing was ordered."))
-            # Phonolium add-on resolution (Taylor, 2026-12-11):
-            # a $5 add-on order for an EMS Package owner, a $20
-            # bundle order when the add-on was requested with the
-            # EMS Package, or a refusal pointing at the add-on.
+                    "That product is no longer sold on this site. "
+                    "Nothing was ordered."))
+            # Order resolution (store.manual_order_target):
+            # every product records as itself at its catalog
+            # price — the EMS Package at its combined $20 — and
+            # the Phonolium Package, no longer sold separately
+            # since the 2026-12-31 combination, is refused. A
+            # stale addon form field is ignored.
             order_key, usd_cents, refusal = manual_order_target(
                 member["id"], course,
                 addon_requested=form.get("addon") == "phonolium")
@@ -2663,14 +2672,12 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                 # never reach this line (access check above).
                 return self.send_html(desk_page(
                     member,
-                    "That product is no longer sold on this site — "
-                    "it has its own site now: "
-                    "prototypes.911transedu.net. Nothing was ordered."))
+                    "That product is no longer sold on this site. "
+                    "Nothing was ordered."))
             # The GoDaddy Pay Link's amount is fixed by the
             # owner-saved link, so this rail records the plain
-            # product only — no bundle and no $5 add-on order
-            # (Taylor, 2026-12-11 add-on; the add-on rails are
-            # card, ACH, Cash App, and Bitcoin).
+            # product only, at its catalog price (the combined
+            # $20 for the EMS Package).
             order_key, usd_cents, refusal = manual_order_target(
                 member["id"], course, allow_addon_only=False)
             if refusal:
@@ -2705,12 +2712,12 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                 # never reach this line (access check above).
                 return self.send_html(desk_page(
                     member,
-                    "That product is no longer sold on this site — "
-                    "it has its own site now: "
-                    "prototypes.911transedu.net. Nothing was ordered."))
-            # Phonolium add-on resolution (Taylor, 2026-12-11):
-            # see the Bitcoin route — a $5 add-on order, a $20
-            # bundle order, or the add-on refusal.
+                    "That product is no longer sold on this site. "
+                    "Nothing was ordered."))
+            # Order resolution (store/manual_order_target):
+            # see the Bitcoin route — every product records as
+            # itself at its catalog price; Phonolium, no longer
+            # sold separately, is refused.
             order_key, usd_cents, refusal = manual_order_target(
                 member["id"], course,
                 addon_requested=form.get("addon") == "phonolium")
@@ -2751,9 +2758,11 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
                         (int(time.time()), member["email"], order_id),
                     )
                     # An ordinary order grants its own product;
-                    # an add-on order key grants its mapped set
-                    # (the $20 bundle opens both products, the $5
-                    # add-on opens Phonolium — Taylor, 2026-12-11).
+                    # a mapped order key grants its set (the
+                    # combined EMS Package opens both products;
+                    # the pre-combination bundle and add-on keys
+                    # still grant exactly what they granted when
+                    # sold — catalog.grant_keys_for).
                     for key in grant_keys_for(row["course_key"]):
                         _db.execute(
                             "INSERT OR IGNORE INTO access (member_id, course_key) VALUES (?, ?)",

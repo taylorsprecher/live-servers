@@ -3,13 +3,19 @@
 run: python3 test_storefront.py
 
 Taylor, 2026-11-30: "Remove the prototypes from the member store
-and launch a standalone microsite for purchasing them." Stands the
+and launch a standalone microsite for purchasing them." Taylor,
+2026-12-31: "Remove apple air prototypes" — the sale came off
+entirely; the checks below that encoded the microsite sale now
+assert the full retirement. Stands the
 real app up on an ephemeral port against a throwaway SQLite DB
 (the test_phone.py pattern) and proves:
 
   * the home-page catalog no longer lists prototypes for sale,
     while the other five products still list;
-  * GET /members/buy/prototypes is a 301 to the microsite;
+  * GET /members/buy/prototypes renders the retired note (200,
+    no purchase forms of any rail);
+  * GET /members/prototypes-store is a 301 to the free viewing
+    page;
   * the other buy pages still render;
   * no manual-rail order (cashapp / godaddy / bitcoin) can be
     created for prototypes by a member without access, and the
@@ -19,8 +25,9 @@ real app up on an ephemeral port against a throwaway SQLite DB
     zip from /members/content/prototypes, and a member without
     the grant still gets 403;
   * the /members/prototypes showcase page still serves;
-  * a non-owner's Member Desk shows the microsite link for
-    prototypes and no order form for it;
+  * a non-owner's Member Desk shows prototypes as no longer
+    sold, links the free viewing page, and carries no order
+    form for it;
   * the GoDaddy Pay Link rail is not offered on any buy page or
     on the payments wrapper, even with a link saved in settings
     (Taylor, 2026-12-11).
@@ -139,23 +146,27 @@ def main():
     check("home page renders", status == 200)
     check("home catalog drops the prototypes buy card",
           "/buy/prototypes" not in home)
-    # Phonolium drops out too (Taylor, 2026-12-11): it is a $5
-    # add-on to the EMS Package now, bought from that buy page —
-    # the full add-on behavior is covered by test_addon.py.
+    # Phonolium drops out too: it is included with the EMS
+    # Package now (an add-on 2026-12-11 – 2026-12-31, combined
+    # 2026-12-31) — the full combined behavior is covered by
+    # test_addon.py.
     check("home catalog drops the phonolium standalone buy card",
           "/buy/phonolium" not in home)
     for key in ("ccce", "emspr", "packet", "emspackage"):
         check(f"home catalog still lists {key}",
               f"/buy/{key}" in home)
 
-    # -- the moved buy page ----------------------------------------
-    try:
-        noredir.open(BASE + "/buy/prototypes", timeout=10)
-        moved = (None, "")
-    except urllib.error.HTTPError as e:
-        moved = (e.code, e.headers.get("Location", ""))
-    check("GET /buy/prototypes is a 301 to the microsite",
-          moved[0] == 301 and moved[1] == MICROSITE)
+    # -- the retired buy page ---------------------------------------
+    # While the product was sold on its microsite (2026-11-30 –
+    # 2026-12-31) this URL 301'd there; with the sale off
+    # entirely the buy page itself renders the retired note.
+    status, retired = text(anon, "GET", "/buy/prototypes")
+    check("GET /buy/prototypes renders the retired note, no sale forms",
+          status == 200 and "no longer sold" in retired
+          and "/prototypes" in retired
+          and "cashapp/order" not in retired
+          and "bitcoin/order" not in retired
+          and "card-pay" not in retired)
     status, packet_page = text(anon, "GET", "/buy/packet")
     check("GET /buy/packet still renders its buy page",
           status == 200 and "EMS Training Packet" in packet_page)
@@ -255,10 +266,11 @@ def main():
     check("the bitcoin order grants nothing",
           "ccce" not in member_access(_bid))
 
-    # -- desk: no order form for prototypes, microsite link instead -
+    # -- desk: no order form for prototypes, retired note instead ---
     status, desk = text(buyer, "GET", "/desk")
-    check("desk links prototypes to the microsite",
-          MICROSITE in desk)
+    check("desk shows prototypes retired, links the free viewing page",
+          "no longer sold" in desk and "/prototypes" in desk
+          and MICROSITE not in desk)
     check("desk carries no order form for prototypes",
           'name="course_key" value="prototypes"' not in desk)
 
@@ -283,13 +295,14 @@ def main():
     check("prototypes showcase page still serves",
           status == 200 and "Apple Air Prototypes" in showcase)
 
-    # -- the microsite page (fallback home until the subdomain
-    #    exists in DNS) ----------------------------------------------
-    status, micro = text(anon, "GET", "/prototypes-store")
-    check("microsite page serves with product, price, Cash App rail",
-          status == 200 and "Apple Air Prototypes" in micro
-          and "$15" in micro and "$taylorsprecher2026" in micro
-          and "one-time purchase, no auto-renewal" in micro)
+    # -- the store page came down (Taylor, 2026-12-31) --------------
+    try:
+        noredir.open(BASE + "/prototypes-store", timeout=10)
+        moved = (None, "")
+    except urllib.error.HTTPError as e:
+        moved = (e.code, e.headers.get("Location", ""))
+    check("GET /prototypes-store is a 301 to the free viewing page",
+          moved[0] == 301 and moved[1].endswith("/prototypes"))
 
     # -- rest-of-2026 promo: buy one, get every package ------------
     from app_pkg.catalog import COURSE_KEYS as _ALL_KEYS
