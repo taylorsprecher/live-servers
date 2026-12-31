@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cell Tower LAN — Connect Phone</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* Phone page: single column, mobile-first, big tap targets. */
+  main.phone { display: block; max-width: 560px; margin: 0 auto; padding: 14px; }
+  main.phone .card { margin-bottom: 12px; padding: 14px; }
+  main.phone h2 { margin-bottom: 8px; }
+  main.phone a { color: var(--cyan); }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .field input {
+    width: 100%; font-size: 16px; padding: 11px 12px; border-radius: 9px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text);
+  }
+  .connect-btn {
+    width: 100%; margin-top: 12px; font-size: 16px; font-weight: 700;
+    padding: 13px 12px; border-radius: 9px; cursor: pointer;
+    border: 1px solid var(--cyan); background: var(--cyan); color: #06202b;
+  }
+  .connect-btn:disabled { opacity: .55; cursor: default; }
+  #connect-state { font-size: 13px; margin: 10px 0 0; color: var(--muted); }
+  #connect-state.on { color: var(--green); }
+  .phone-item {
+    padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px;
+    margin-bottom: 8px; background: var(--panel2);
+  }
+  .phone-item .nm { font-weight: 700; font-size: 14px; }
+  .phone-item .mt { color: var(--muted); font-size: 11px; margin-top: 2px; word-break: break-all; }
+  .dot {
+    display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+    background: #475569; margin-right: 7px; vertical-align: middle;
+  }
+  .dot.on { background: var(--green); }
+  .you {
+    background: #14532d; color: var(--green); border-radius: 4px;
+    padding: 0 5px; font-size: 10px; font-weight: 800; margin-left: 6px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Cell Tower LAN <span class="accent">Phone</span></h1>
+    <p class="sub">Connect this phone to the SITE-LAN OAM service</p>
+    <p class="sub"><a href="./">← Telemetry Dashboard</a> · <a href="dashboard2.html">Site Infrastructure Dashboard</a></p>
+  </div>
+  <div id="service-status" class="status bad">service: …</div>
+</header>
+
+<main class="phone">
+  <section class="card">
+    <h2>This phone</h2>
+    <div class="field">
+      <label for="phone-label">Phone label</label>
+      <input id="phone-label" type="text" maxlength="80" autocomplete="off"
+             value="Taylor's iPhone">
+    </div>
+    <button id="connect-btn" class="connect-btn" type="button">Connect this phone</button>
+    <p id="connect-state">Not connected yet. Connect, then keep this page
+      open — the phone shows as online in the list below while it is.</p>
+  </section>
+
+  <section class="card">
+    <h2>Connected phones <span id="phone-count" class="badge zero">0</span></h2>
+    <div id="phone-list"><p class="none">Loading…</p></div>
+  </section>
+</main>
+
+<footer>
+  All radios are simulated — no real RAN hardware. A phone stays
+  “online” while this page is open (heartbeat every 30 s).
+</footer>
+
+<script>
+'use strict';
+/* Cell Tower LAN — phone connect page.
+ * Registers this phone with the service (POST api/phones/connect),
+ * remembers the returned id in localStorage, and heartbeats every
+ * 30 s while the page is open so the phone reads as online.
+ */
+
+// Same base derivation as the dashboard (app.js): the directory this
+// page was served from, so API calls work under any mount prefix.
+const BASE = new URL('.', window.location.href).pathname; // always ends in '/'
+function api(path) {
+  return BASE + String(path).replace(/^\//, '');
+}
+
+const $ = (id) => document.getElementById(id);
+const LS_ID = 'celltower.phone.id';
+const LS_LABEL = 'celltower.phone.label';
+let myId = null;
+try { myId = localStorage.getItem(LS_ID); } catch (e) { /* storage unavailable */ }
+
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;');
+
+async function postJson(path, body) {
+  const res = await fetch(api(path), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {}),
+  });
+  if (!res.ok) {
+    const err = new Error(`${path} -> HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  return res.json();
+}
+
+async function getJson(path) {
+  const res = await fetch(api(path));
+  if (!res.ok) throw new Error(`${path} -> HTTP ${res.status}`);
+  return res.json();
+}
+
+function fmtAgo(iso) {
+  const secs = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
+  if (secs < 5) return 'just now';
+  if (secs < 60) return `${secs}s ago`;
+  const mins = Math.floor(secs / 60);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return new Date(iso).toLocaleString();
+}
+
+function setConnectState(text, on) {
+  const el = $('connect-state');
+  el.textContent = text;
+  el.className = on ? 'on' : '';
+}
+
+async function refreshStatus() {
+  const el = $('service-status');
+  try {
+    const h = await getJson('api/health');
+    const phones = h.phones || { connected: 0, online: 0 };
+    el.textContent = `service: ${h.status} · ${h.storage} · phones ${phones.online}/${phones.connected} online`;
+    el.className = 'status ok';
+  } catch (e) {
+    el.textContent = 'service: unreachable';
+    el.className = 'status bad';
+  }
+}
+
+async function connect() {
+  const btn = $('connect-btn');
+  const label = $('phone-label').value.trim() || 'Phone';
+  btn.disabled = true;
+  try {
+    const { phone } = await postJson('api/phones/connect', { label });
+    myId = phone.id;
+    try {
+      localStorage.setItem(LS_ID, myId);
+      localStorage.setItem(LS_LABEL, phone.label);
+    } catch (e) { /* storage unavailable — heartbeat still runs this session */ }
+    setConnectState(`Connected as “${phone.label}” — heartbeating every 30 s while this page is open.`, true);
+    btn.textContent = 'Reconnect this phone';
+    refreshPhones();
+    refreshStatus();
+  } catch (e) {
+    setConnectState(`Connect failed (${e.message}). Is the service reachable?`, false);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function heartbeat() {
+  if (!myId) return;
+  try {
+    await postJson(`api/phones/${encodeURIComponent(myId)}/heartbeat`, {});
+  } catch (e) {
+    if (e.status === 404) {
+      // The service forgot this phone (e.g. its data was reset):
+      // drop the stored id so the next Connect registers fresh.
+      myId = null;
+      try { localStorage.removeItem(LS_ID); } catch (err) { /* ignore */ }
+      $('connect-btn').textContent = 'Connect this phone';
+      setConnectState('This phone is no longer registered — tap Connect to register again.', false);
+    }
+    // Other failures are transient; the next beat retries.
+  }
+}
+
+async function refreshPhones() {
+  const list = $('phone-list');
+  try {
+    const { phones } = await getJson('api/phones');
+    $('phone-count').textContent = String(phones.filter((p) => p.online).length);
+    $('phone-count').className = 'badge' + (phones.some((p) => p.online) ? '' : ' zero');
+    if (!phones.length) {
+      list.innerHTML = '<p class="none">No phones have connected yet.</p>';
+      return;
+    }
+    list.innerHTML = phones.map((p) => `
+      <div class="phone-item">
+        <div class="nm"><span class="dot${p.online ? ' on' : ''}"></span>${esc(p.label)}${p.id === myId ? '<span class="you">THIS PHONE</span>' : ''}</div>
+        <div class="mt">${p.online ? 'online' : 'offline'} · last seen ${fmtAgo(p.last_seen)} · connected ${fmtAgo(p.connected_at)}</div>
+      </div>`).join('');
+  } catch (e) {
+    list.innerHTML = `<p class="none">Could not load phones (${esc(e.message)}).</p>`;
+  }
+}
+
+// Restore a previous connection on load: reuse the stored label and
+// resume heartbeating at once so the phone flips back to online.
+try {
+  const savedLabel = localStorage.getItem(LS_LABEL);
+  if (savedLabel) $('phone-label').value = savedLabel;
+} catch (e) { /* ignore */ }
+if (myId) {
+  $('connect-btn').textContent = 'Reconnect this phone';
+  setConnectState('Reconnecting this phone…', false);
+  heartbeat().then(() => {
+    if (myId) setConnectState('Connected — heartbeating every 30 s while this page is open.', true);
+    refreshPhones();
+  });
+}
+
+$('connect-btn').addEventListener('click', connect);
+setInterval(heartbeat, 30_000);
+setInterval(refreshPhones, 10_000);
+setInterval(refreshStatus, 15_000);
+refreshStatus();
+refreshPhones();
+</script>
+</body>
+</html>
