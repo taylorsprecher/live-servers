@@ -1,0 +1,34 @@
+# Standalone single-node Ceph — for the dedicated Zillion Storage
+# Ceph node (added 2026-12-31 at Taylor's direction "Build the ZilTB
+# storage", Large node in Index Zero / us-west-2).
+#
+# This is the `ceph` service from docker-compose.yml lifted into its
+# own compose file so a dedicated host runs ONLY the cluster — no
+# fleet services, no gateway. Same pinned image, same bootstrap
+# (services/zillion-storage/ceph/), same loopback-only RGW publish.
+# The fleet copy in docker-compose.yml stays profile-gated and
+# untouched; ops/deploy-ceph.sh remains the fleet-host path, and
+# ops/deploy-ceph-node.sh is this node's deploy.
+#
+# The OSD defaults to 40G here (vs 20G on the fleet file): the node
+# exists to hold the bucket, and its root volume is sized for it.
+services:
+  ceph:
+    image: quay.io/ceph/ceph:v19.2.1
+    container_name: live-ceph
+    restart: unless-stopped
+    privileged: true
+    mem_limit: 2560m
+    entrypoint:
+      - bash
+      - /opt/zillion-ceph/bootstrap.sh
+    environment:
+      CEPH_OSD_SIZE: ${CEPH_OSD_SIZE:-40G}
+    volumes:
+      - ceph-data:/var/lib/ceph
+      - ./services/zillion-storage/ceph:/opt/zillion-ceph:ro
+    ports:
+      - "127.0.0.1:18132:7480"
+
+volumes:
+  ceph-data:
