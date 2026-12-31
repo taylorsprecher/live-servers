@@ -21,6 +21,10 @@
  *     decryption tries the whole key ring (active + retired site keys,
  *     legacy shared key last) so rotation has a grace period.
  *   - Alarm acknowledge workflow: POST /api/alarms/:id/ack.
+ *   - Connected-phone registry (phones.js): phones register from the
+ *     phone page (frontend/phone.html), heartbeat while it is open, and
+ *     read as online when seen within 90 s — POST /api/phones/connect,
+ *     POST /api/phones/:id/heartbeat, GET /api/phones.
  *   - Read-back APIs used by the dashboard + static hosting of ../frontend.
  *   - Optional path-prefix hosting: BASE_PATH=/celltower makes every
  *     route above (APIs, the spec ingest route, and the dashboard)
@@ -37,6 +41,7 @@ const { loadKey } = require('./crypto');
 const { createStore } = require('./store');
 const { KeyManager } = require('./keys');
 const { TelemetryQueue } = require('./queue');
+const { PhoneRegistry } = require('./phones');
 
 const PORT = Number(process.env.PORT || 4173);
 const UDP_PORT = Number(process.env.CELL_LAN_UDP_PORT || 4174);
@@ -73,6 +78,7 @@ const keys = new KeyManager(
   registry.sites.map((s) => s.site_id),
   legacyKey
 );
+const phones = new PhoneRegistry(DATA_DIR);
 
 // ------------------------------------------------------------------ alarms
 const recentAlarmKeys = new Map(); // `${radio_id}:${code}` -> last raised ms
@@ -197,6 +203,7 @@ const server = http.createServer(async (req, res) => {
           : 'per-site keys (keys.json) + CELL_LAN_MASTER_KEY fallback',
         sites: registry.sites.length,
         radios: radioIndex.size,
+        phones: { connected: phones.count(), online: phones.onlineCount() },
         readings_stored: store.countReadings(),
         queue: queue.stats(),
         udp_port: UDP_PORT,
@@ -314,9 +321,34 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { dlq: dead });
     }
 
+    // ------------------------------------------------------- phone registry
+    // Phones connect from the phone page (frontend/phone.html): a phone
+    // registers once, then heartbeats while its page is open; a phone
+    // counts as online when seen within the last 90 s (phones.js). Same
+    // no-auth demo posture as the other read APIs (see README).
+    if (req.method === 'POST' && p === '/api/phones/connect') {
+      const body = JSON.parse((await readBody(req)) || '{}');
+      const phone = phones.connect({
+        label: body.label,
+        userAgent: req.headers['user-agent'],
+      });
+      return sendJson(res, 201, { phone });
+    }
+
+    const heartbeatMatch = p.match(/^\/api\/phones\/([^/]+)\/heartbeat$/);
+    if (req.method === 'POST' && heartbeatMatch) {
+      const phone = phones.heartbeat(heartbeatMatch[1]);
+      if (!phone) return sendJson(res, 404, { error: 'phone not found' });
+      return sendJson(res, 200, { phone });
+    }
+
+    if (req.method === 'GET' && p === '/api/phones') {
+      return sendJson(res, 200, { phones: phones.list() });
+    }
+
     // Static frontend
-    if (req.method === 'GET' && (p === '/' || p.startsWith('/app') || p.endsWith('.css') || p.endsWith('.html'))) {
-      const file = p === '/' ? 'index.html' : p.slice(1);
+    if (req.method === 'GET' && (p === '/' || p === '/phone' || p.startsWith('/app') || p.endsWith('.css') || p.endsWith('.html'))) {
+      const file = p === '/' ? 'index.html' : p === '/phone' ? 'phone.html' : p.slice(1);
       const full = path.join(FRONTEND_DIR, file);
       if (!full.startsWith(FRONTEND_DIR) || !fs.existsSync(full)) {
         return sendJson(res, 404, { error: 'not found' });
@@ -377,4 +409,4 @@ if (require.main === module) {
 }
 
 // Exported for tests/diagnostics; importing does not bind any port.
-module.exports = { server, udp, ingestDatagram, queue, store, keys, registry };
+module.exports = { server, udp, ingestDatagram, queue, store, keys, phones, registry };
