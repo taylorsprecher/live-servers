@@ -11,6 +11,14 @@ EXECUTIVE_UPDATES — the page renders the list in order.
 EXECUTIVE_UPDATES = [
     {
         "date": "Jan 1, 2027",
+        "time": "1046",
+        "headline": "Taylor's goal for the appeal",
+        "detail": "In his words: \"Enough percent to go Global "
+                  "Tax Free\" — the road to the 100% rating; a "
+                  "teachback on the appeal is being made.",
+    },
+    {
+        "date": "Jan 1, 2027",
         "time": "1044",
         "headline": "VA appeal",
         "detail": "Covers all denied conditions — restless leg "
