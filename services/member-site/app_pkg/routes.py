@@ -51,7 +51,7 @@ from .config import (
     SESSION_DAYS,
     STREAM_READ_TOKEN,
 )
-from . import auth0_mfa, realpages, sso
+from . import auth0_mfa, oauth_mfa, realpages, sso
 from .bug_guard import BugGuard
 from .ems import (
     PROTOCOLS as EMS_PROTOCOLS,
@@ -174,8 +174,14 @@ from .store import (
     AIR_QUESTION_IDS,
     add_block_submission,
     apps_data,
+    auth0_clear_member,
+    auth0_pending_peek,
     auth0_pending_pop,
     auth0_pending_put,
+    auth0_pending_take_for_member,
+    oauth_clear_member,
+    oauth_state_pop,
+    oauth_state_put,
     evaluate_block_submission,
     btc_quote,
     collection_files,
@@ -237,6 +243,31 @@ def _auth0_take(state):
     or (None, None) when no row exists. The caller applies the
     TTL so an expired row can be logged with its age."""
     row = auth0_pending_pop(state or "")
+    if row is None:
+        return None, None
+    return row["member_id"], int(time.time()) - row["at"]
+
+
+# OAuth MFA pending sign-ins (app_pkg/oauth_mfa.py): the same
+# stash pattern as Auth0's, keyed by the SSO flow's RelayState —
+# after a member passes the password step with the OAuth provider
+# armed, the pending member id is stashed (single-use, 30 minutes,
+# in the site database via store.oauth_state_put/pop) and NO
+# session exists until the SSO callback verifies the assertion
+# and its email matches that member.
+_OAUTH_PENDING_TTL = 1800
+
+
+def _oauth_stash(state, member_id):
+    now = int(time.time())
+    oauth_state_put(state, member_id, now, now - _OAUTH_PENDING_TTL)
+
+
+def _oauth_take(state):
+    """Pop the pending row for state; returns (member_id, age_s),
+    or (None, None) when no row exists. The caller applies the
+    TTL so an expired row can be logged with its age."""
+    row = oauth_state_pop(state or "")
     if row is None:
         return None, None
     return row["member_id"], int(time.time()) - row["at"]
@@ -367,8 +398,19 @@ class Handler(BaseHTTPRequestHandler):
                 status=503,
             )
 
-    def _sso_acs(self):
+    def _sso_response(self):
+        """The one SAMLResponse completion path, shared by
+        {BASE}/sso/acs (the registered ACS the IdP posts to) and
+        {BASE}/oauth/callback (the OAuth MFA flow's named
+        callback route) — factored, never forked: both URLs run
+        exactly this code. When the RelayState carries a pending
+        OAuth MFA row, the response completes that second factor
+        (_oauth_callback); otherwise it is the direct AWS
+        sign-in, unchanged."""
         form = self.form()
+        member_id, state_age = _oauth_take(form.get("RelayState", ""))
+        if member_id is not None:
+            return self._oauth_callback(form, member_id, state_age)
         try:
             identity, ret = sso.finish(
                 form.get("SAMLResponse", ""), form.get("RelayState", "")
@@ -396,9 +438,89 @@ class Handler(BaseHTTPRequestHandler):
                 "create an account first.</p>",
                 status=403,
             )
+        pending_state = auth0_pending_take_for_member(member["id"])
+        if pending_state is not None:
+            # The Auth0↔OAuth connection (2027-01-01): this SSO
+            # landing completes the member's pending Auth0
+            # second-factor sign-in — its pending and flow states
+            # were consumed by the take above, so the email-code
+            # link for it is dead — rather than minting a separate
+            # session alongside the pending flow.
+            oauth_mfa.log_connect(
+                "pending_completed", member_id=member["id"])
+            token = create_session(member["id"])
+            return self.redirect(
+                BASE + "/desk",
+                extra_headers=[self.session_cookie(token)],
+            )
         token = create_session(member["id"])
         return self.redirect(
             ret or (BASE + "/desk"),
+            extra_headers=[self.session_cookie(token)],
+        )
+
+    def _oauth_callback(self, form, member_id, state_age):
+        """Complete an OAuth MFA second factor (app_pkg/oauth_mfa.py).
+
+        Reached from _sso_response when the SAMLResponse's
+        RelayState carried a pending row: the pending member was
+        already popped (single-use) by _oauth_take. The session
+        is minted ONLY when the assertion verifies through
+        oauth_mfa.finish (sso.finish — the shared code path) and
+        its email matches the member who passed the password
+        step. Every rejection logs one structured line via
+        oauth_mfa.log_reject."""
+        if state_age > _OAUTH_PENDING_TTL:
+            oauth_mfa.log_reject(
+                "pending_expired",
+                state_age_s=state_age, state_ttl_s=_OAUTH_PENDING_TTL,
+            )
+            return self.send_html(
+                "<h1>Sign-in failed</h1>"
+                "<p>That sign-in link has expired — please sign in "
+                "again.</p>",
+                status=400,
+            )
+        try:
+            email = oauth_mfa.finish(
+                form.get("SAMLResponse", ""), form.get("RelayState", "")
+            )
+        except Exception:
+            # oauth_mfa.finish() already logged the exact branch.
+            return self.send_html(
+                "<h1>Sign-in failed</h1><p>Please try again.</p>",
+                status=400,
+            )
+        with _lock:
+            member = _db.execute(
+                "SELECT * FROM members WHERE id = ?", (member_id,)
+            ).fetchone()
+        if member is None:
+            oauth_mfa.log_reject("member_missing", member_id=member_id)
+            return self.send_html(
+                "<h1>Sign-in failed</h1>"
+                "<p>That email does not match the account that "
+                "signed in — please sign in again.</p>",
+                status=403,
+            )
+        if email.strip().lower() != member["email"].strip().lower():
+            oauth_mfa.log_reject(
+                "email_mismatch", member_id=member_id,
+                sso_email=email.strip(),
+            )
+            return self.send_html(
+                "<h1>Sign-in failed</h1>"
+                "<p>That email does not match the account that "
+                "signed in — please sign in again.</p>",
+                status=403,
+            )
+        # The OAuth path completed this pending sign-in first:
+        # consume the member's Auth0 pending/flow states so the
+        # email-code path for the same sign-in is dead.
+        auth0_clear_member(member["id"], member["email"])
+        token = create_session(member["id"])
+        return self.redirect(
+            BASE + "/desk",
             extra_headers=[self.session_cookie(token)],
         )
 
@@ -410,6 +532,102 @@ class Handler(BaseHTTPRequestHandler):
         state, url = auth0_mfa.begin(member["email"])
         _auth0_stash(state, member["id"])
         return self.redirect(url)
+
+    # -- OAuth connection for pending Auth0 sign-ins ----------------
+    def _oauth_begin(self, member):
+        """Start the OAuth completion path for a pending sign-in:
+        stash the pending member against the SSO RelayState and
+        303 into the AWS SSO flow. The session is minted only by
+        _oauth_callback, on the shared ACS path."""
+        try:
+            state, url = oauth_mfa.begin(member["email"])
+        except Exception:
+            return self.send_html(
+                "<h1>AWS sign-in is unavailable</h1>"
+                "<p>Please sign in again in a moment.</p>",
+                status=503,
+            )
+        _oauth_stash(state, member["id"])
+        return self.redirect(url)
+
+    def _pending_member(self, state):
+        """Validate an Auth0 flow state for the connection pages:
+        returns (member, age_s) for a live pending sign-in, or
+        (None, age_s/None). Peeks only — a real completion pops."""
+        row = auth0_pending_peek(state or "")
+        if row is None:
+            return None, None
+        age = int(time.time()) - row["at"]
+        if age > _AUTH0_PENDING_TTL:
+            return None, age
+        with _lock:
+            member = _db.execute(
+                "SELECT * FROM members WHERE id = ?",
+                (row["member_id"],),
+            ).fetchone()
+        return member, age
+
+    def _oauth_start(self, parsed):
+        """GET {BASE}/oauth/start?state=<auth0 state> — the
+        cross-link from a pending Auth0 sign-in into the OAuth
+        route, carrying the same pending state. Validates the
+        pending row (peek; completion pops), then starts the SSO
+        flow for that same pending member."""
+        if not oauth_mfa.enabled():
+            return self.send_html("<h1>Not found</h1>", status=404)
+        qs = parse_qs(parsed.query)
+        state = qs.get("state", [""])[0]
+        member, age = self._pending_member(state)
+        if member is None:
+            oauth_mfa.log_reject(
+                "start_unknown" if age is None else "start_expired",
+                **({"state_age_s": age} if age is not None else {}),
+            )
+            return self.send_html(
+                "<h1>Sign-in failed</h1>"
+                "<p>That sign-in link has expired — please sign in "
+                "again.</p>",
+                status=400,
+            )
+        return self._oauth_begin(member)
+
+    def _mfa_page(self, parsed):
+        """GET {BASE}/mfa?state=<auth0 state> — the second-factor
+        page for a pending sign-in: the two connected ways to
+        finish it. One link continues the Auth0 email-code flow
+        for this exact state; the other crosses to the OAuth
+        route carrying the same state. Whichever completes first
+        consumes the other (see _auth0_callback/_oauth_callback).
+        """
+        if not auth0_enabled():
+            return self.send_html("<h1>Not found</h1>", status=404)
+        qs = parse_qs(parsed.query)
+        state = qs.get("state", [""])[0]
+        member, age = self._pending_member(state)
+        if member is None:
+            oauth_mfa.log_reject(
+                "page_unknown" if age is None else "page_expired",
+                **({"state_age_s": age} if age is not None else {}),
+            )
+            return self.send_html(
+                "<h1>Sign-in failed</h1>"
+                "<p>That sign-in link has expired — please sign in "
+                "again.</p>",
+                status=400,
+            )
+        auth0_url = auth0_mfa.authorize_url(state, member["email"])
+        oauth_url = BASE + "/oauth/start?state=" + quote(state)
+        return self.send_html(
+            "<h1>Finish signing in</h1>"
+            "<p>Your password checked out. Finish this sign-in "
+            "one of two connected ways — whichever you complete "
+            "first signs you in, and the other closes:</p>"
+            f'<p><a href="{auth0_url}">Continue with the email '
+            "code</a> — Auth0 emailed a code to your inbox.</p>"
+            f'<p><a href="{oauth_url}">Continue with AWS '
+            "sign-in</a> — the OAuth route, through IAM Identity "
+            "Center.</p>"
+        )
 
     def _auth0_callback(self, parsed):
         if not auth0_enabled():
@@ -479,6 +697,10 @@ class Handler(BaseHTTPRequestHandler):
                 "signed in — please sign in again.</p>",
                 status=403,
             )
+        # The Auth0 path completed this pending sign-in first:
+        # consume the member's OAuth pending rows so the SSO
+        # completion path for the same sign-in is dead.
+        oauth_clear_member(member["id"])
         token = create_session(member["id"])
         return self.redirect(
             BASE + "/desk",
@@ -509,6 +731,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._sso_login(parsed)
         if path == BASE + "/auth0/callback":
             return self._auth0_callback(parsed)
+        if path == BASE + "/mfa":
+            return self._mfa_page(parsed)
+        if path == BASE + "/oauth/start":
+            return self._oauth_start(parsed)
         if path == BASE + "/assets/fleet.css":
             css_path = os.path.join(
                 os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -2296,7 +2522,9 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
             flex_snapshot_save(doc)
             return self.send_json({"ok": True})
         if path == BASE + "/sso/acs":
-            return self._sso_acs()
+            return self._sso_response()
+        if path == BASE + "/oauth/callback":
+            return self._sso_response()
         if path == BASE + "/admin/upload":
             return self.admin_upload()
         if path == BASE + "/upload":
@@ -2554,6 +2782,9 @@ Transgender Patient Awareness, LLC — included with CCCE course access.</p>
             if auth0_enabled():
                 # Password passed: no session yet — Auth0's email
                 # code is the second factor (see _auth0_callback).
+                # The pending sign-in this creates can also be
+                # completed through the connected OAuth route
+                # (see _oauth_start / _oauth_callback).
                 return self._auth0_begin(row)
             token = create_session(row["id"])
             return self.redirect(BASE + "/desk", extra_headers=[self.session_cookie(token)])

@@ -92,7 +92,7 @@ jobs:
         working-directory: services/member-site
         run: |
           set -e
-          for t in test_phone test_storefront test_addon test_approvals test_bug_guard test_owner_reset test_teachbacks test_sso test_auth0 test_realpages; do
+          for t in test_phone test_storefront test_addon test_approvals test_bug_guard test_owner_reset test_teachbacks test_sso test_auth0 test_realpages test_oauth_connect; do
             echo "=== $t ==="
             python3 "$t.py"
           done

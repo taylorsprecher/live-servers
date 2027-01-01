@@ -172,6 +172,27 @@ def _b64url_decode(value):
 # ------------------------------------------------------------------
 # The flow
 # ------------------------------------------------------------------
+def authorize_url(state, member_email):
+    """The Auth0 /authorize URL for an existing flow state.
+
+    Split out of begin() (2027-01-01) so the second-factor page
+    (routes.py's /mfa page, part of the Auth0↔OAuth connection)
+    can link a member back into the email-code flow for the
+    state their password sign-in already created. begin()'s URL
+    is byte-for-byte what it has always been.
+    """
+    params = {
+        "response_type": "code",
+        "client_id": config.AUTH0_CLIENT_ID,
+        "redirect_uri": config.AUTH0_CALLBACK_URL,
+        "scope": "openid email",
+        "connection": "email",
+        "login_hint": member_email,
+        "state": state,
+    }
+    return "https://" + _domain() + "/authorize?" + urllib.parse.urlencode(params)
+
+
 def begin(member_email):
     """Start a flow for member_email; returns (state, authorize_url).
 
@@ -186,17 +207,7 @@ def begin(member_email):
     state = secrets.token_urlsafe(24)
     now = int(time.time())
     auth0_state_put(state, member_email, now, now - _STATE_TTL)
-    params = {
-        "response_type": "code",
-        "client_id": config.AUTH0_CLIENT_ID,
-        "redirect_uri": config.AUTH0_CALLBACK_URL,
-        "scope": "openid email",
-        "connection": "email",
-        "login_hint": member_email,
-        "state": state,
-    }
-    url = "https://" + _domain() + "/authorize?" + urllib.parse.urlencode(params)
-    return state, url
+    return state, authorize_url(state, member_email)
 
 
 def _verify_id_token(id_token):

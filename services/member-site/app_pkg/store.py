@@ -175,6 +175,11 @@ def init_db():
                 member_id INTEGER NOT NULL,
                 at INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS oauth_states (
+                state TEXT PRIMARY KEY,
+                member_id INTEGER NOT NULL,
+                at INTEGER NOT NULL
+            );
             """
         )
         # Column migration: historical_sales was first deployed
@@ -298,6 +303,103 @@ def auth0_pending_pop(state):
                 (state,),
             )
         return row
+
+
+# ------------------------------------------------------------------
+# OAuth MFA pending sign-ins (app_pkg/oauth_mfa.py + routes.py).
+# Same discipline as the Auth0 stash above: rows live in the site
+# database on the data volume, keyed by the SSO flow's RelayState,
+# single-use (pop deletes as it reads), with the same 30-minute
+# TTL — the put helper's cutoff argument purges older rows so the
+# table cannot grow without bound. The SSO flow's own request
+# state stays in app_pkg/sso.py (its 10-minute in-process states),
+# exactly as the direct AWS sign-in has always kept it.
+# ------------------------------------------------------------------
+def oauth_state_put(state, member_id, at, cutoff):
+    with _lock, _db:
+        _db.execute(
+            "DELETE FROM oauth_states WHERE at < ?", (cutoff,))
+        _db.execute(
+            "INSERT OR REPLACE INTO oauth_states "
+            "(state, member_id, at) VALUES (?, ?, ?)",
+            (state, member_id, at),
+        )
+
+
+def oauth_state_pop(state):
+    """Remove and return the pending-member row for state, or None."""
+    with _lock, _db:
+        row = _db.execute(
+            "SELECT member_id, at FROM oauth_states WHERE state = ?",
+            (state,),
+        ).fetchone()
+        if row is not None:
+            _db.execute(
+                "DELETE FROM oauth_states WHERE state = ?",
+                (state,),
+            )
+        return row
+
+
+# ------------------------------------------------------------------
+# Auth0↔OAuth connection helpers (2027-01-01, Taylor: "Those two
+# have to connect"). The pending Auth0 sign-in and its OAuth
+# completion path share one fate — whichever completes first
+# consumes the other's rows, so the losing path's link dies with
+# the sign-in it belonged to.
+# ------------------------------------------------------------------
+def auth0_pending_peek(state):
+    """Return the pending-member row for state WITHOUT consuming
+    it, or None. The second-factor page and the OAuth start route
+    validate a state before linking into a flow; only a real
+    completion pops."""
+    with _lock:
+        return _db.execute(
+            "SELECT member_id, at FROM auth0_pending WHERE state = ?",
+            (state,),
+        ).fetchone()
+
+
+def auth0_pending_take_for_member(member_id):
+    """Consume the newest pending Auth0 sign-in for a member:
+    pop its pending row AND its flow state, returning the state,
+    or None when the member has no pending sign-in. Used when an
+    AWS SSO landing completes that pending sign-in (routes.py's
+    _sso_response), so the Auth0 callback for it dies too."""
+    with _lock, _db:
+        row = _db.execute(
+            "SELECT state FROM auth0_pending WHERE member_id = ? "
+            "ORDER BY at DESC LIMIT 1",
+            (member_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        state = row["state"]
+        _db.execute(
+            "DELETE FROM auth0_pending WHERE state = ?", (state,))
+        _db.execute(
+            "DELETE FROM auth0_flow_states WHERE state = ?", (state,))
+        return state
+
+
+def auth0_clear_member(member_id, email):
+    """Drop every Auth0 flow/pending row for a member (called
+    when the OAuth path completes their sign-in first)."""
+    with _lock, _db:
+        _db.execute(
+            "DELETE FROM auth0_pending WHERE member_id = ?",
+            (member_id,))
+        _db.execute(
+            "DELETE FROM auth0_flow_states WHERE email = ?", (email,))
+
+
+def oauth_clear_member(member_id):
+    """Drop every OAuth pending row for a member (called when
+    the Auth0 path completes their sign-in first)."""
+    with _lock, _db:
+        _db.execute(
+            "DELETE FROM oauth_states WHERE member_id = ?",
+            (member_id,))
 
 
 def _setting(key):
