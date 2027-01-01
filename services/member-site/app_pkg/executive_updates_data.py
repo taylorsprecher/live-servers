@@ -11,6 +11,16 @@ EXECUTIVE_UPDATES — the page renders the list in order.
 EXECUTIVE_UPDATES = [
     {
         "date": "Jan 1, 2027",
+        "time": "1043",
+        "headline": "VA dollars missing, at the 100% rate",
+        "detail": "Published 100% is $4,080.37/month vs $533.14 "
+                  "landed — $3,547.23/month ($42,566.76/year) "
+                  "missing against 100%; $39.22/month missing "
+                  "against his own 30% rate. C&P exams completed "
+                  "Dec 28, 2026 at Leidos QTC — results pending.",
+    },
+    {
+        "date": "Jan 1, 2027",
         "time": "1040",
         "headline": "Mailbox live",
         "detail": "taylor@911transedu.net is active on Google "

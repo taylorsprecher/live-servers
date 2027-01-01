@@ -48,7 +48,7 @@ os.environ["UPLOADS_DIR"] = os.path.join(_TMP, "uploads")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from app_pkg import dnscheck  # noqa: E402
 from app_pkg.executive_updates_data import EXECUTIVE_UPDATES  # noqa: E402
-from app_pkg.pages import mailboxes_page  # noqa: E402
+from app_pkg.pages import esc, mailboxes_page  # noqa: E402
 from app_pkg.routes import Handler  # noqa: E402
 from app_pkg.store import init_db  # noqa: E402
 
@@ -233,7 +233,8 @@ check("page shows the Executive Updates section",
       "Executive Updates" in page)
 for entry in EXECUTIVE_UPDATES:
     check(f"executive update renders: {entry['headline']}",
-          entry["headline"] in page and entry["detail"] in page
+          esc(entry["headline"]) in page
+          and esc(entry["detail"]) in page
           and entry["time"] in page)
 positions = [page.index(e["time"]) for e in EXECUTIVE_UPDATES]
 check("executive updates render newest first (list order)",
