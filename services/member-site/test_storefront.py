@@ -309,7 +309,11 @@ def main():
     _promo_id = _db.execute(
         "SELECT id FROM members WHERE email = ?", (BUYER,)
     ).fetchone()["id"]
-    promo_grants = promo_expand_all_access()
+    # Pass an explicit in-promo time (2026-12-31 00:00 Los Angeles):
+    # the promo ended 2027-01-01 00:00 America/Los_Angeles, so a
+    # bare call after that date correctly returns [] and this check
+    # would fail on the calendar alone, not on the sweep logic.
+    promo_grants = promo_expand_all_access(now=1798704000)
     check("promo sweep expands a one-product member to every package",
           member_access(_promo_id) == set(_ALL_KEYS)
           and (_promo_id, "ccce") in promo_grants)
