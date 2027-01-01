@@ -11,6 +11,16 @@ EXECUTIVE_UPDATES — the page renders the list in order.
 EXECUTIVE_UPDATES = [
     {
         "date": "Jan 1, 2027",
+        "time": "1044",
+        "headline": "VA appeal",
+        "detail": "Covers all denied conditions — restless leg "
+                  "syndrome, asthma/interstitial lung disease, "
+                  "anal/perianal fistula — with added language "
+                  "for the seton drains placed in the rectum "
+                  "(Dec 3, 2026 placement).",
+    },
+    {
+        "date": "Jan 1, 2027",
         "time": "1043",
         "headline": "VA dollars missing, at the 100% rate",
         "detail": "Published 100% is $4,080.37/month vs $533.14 "
