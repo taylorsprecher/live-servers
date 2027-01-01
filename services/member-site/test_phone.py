@@ -663,12 +663,17 @@ def main():
     def _usd(v):
         return f"${v:,.2f}"
 
+    # CloudShell month keys roll with the run window (e.g. december/
+    # january in Dec 2026, january/february from Jan 1 2027), so take
+    # every numeric cloudshell_forecast value rather than named months.
+    _cloudshell_values = [
+        v for v in _feed.get("cloudshell_forecast", {}).values()
+        if isinstance(v, (int, float))
+    ]
     _feed_values = [
         _feed.get("app_forecast", {}).get("december"),
         _feed.get("app_forecast", {}).get("january"),
-        _feed.get("cloudshell_forecast", {}).get("december"),
-        _feed.get("cloudshell_forecast", {}).get("january"),
-        _feed.get("cloudshell_forecast", {}).get("total"),
+        *_cloudshell_values,
         _feed.get("home", {}).get("billing_and_cost", {})
              .get("month_to_date_costs"),
     ]
