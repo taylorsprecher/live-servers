@@ -84,6 +84,7 @@ from .pages import (
     buy_page,
     approvals_page,
     bitcoin_approvals_page,
+    mailboxes_page,
     desk_page,
     esc,
     home_page,
@@ -2072,6 +2073,15 @@ class Handler(BaseHTTPRequestHandler):
             if member["email"].lower() != OWNER_EMAIL:
                 return self.send_html("<h1>Forbidden</h1>", status=403)
             return self.send_html(bitcoin_approvals_page(member))
+        if path == BASE + "/mailboxes":
+            member, _ = self.current_member()
+            if not member:
+                return self.redirect(BASE + "/")
+            # Fail closed: the mailboxes page exists only for the
+            # owner (same gate as the approvals record).
+            if member["email"].lower() != OWNER_EMAIL:
+                return self.send_html("<h1>Forbidden</h1>", status=403)
+            return self.send_html(mailboxes_page(member))
         if path == BASE + "/desk/sales.csv":
             member, _ = self.current_member()
             # Fail closed: the sales tracker exists only for the owner.

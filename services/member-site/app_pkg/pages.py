@@ -59,6 +59,14 @@ from .store import (
     processed_manual_orders,
     staged_files,
 )
+from .dnscheck import dns_auth_checks_cached
+from .executive_updates_data import EXECUTIVE_UPDATES
+from .mailboxes_data import (
+    DOMAIN as MAIL_DOMAIN,
+    DOMAIN_FACT as MAIL_DOMAIN_FACT,
+    MAILBOXES,
+    PLAN as MAIL_PLAN,
+)
 
 
 PAGE = """<!DOCTYPE html>
@@ -3373,6 +3381,94 @@ processed purchase lands in the approvals record.</p>
         base=BASE, title="Bitcoin Approvals — Payments Received", body=body)
 
 
+def mailboxes_page(member, checks=None):
+    """Owner-only Mailboxes page (/members/mailboxes).
+
+    Taylor, 2027-01-01: "Build mailboxes" / "Stack all levels" /
+    "We have to build script to incorporate into website." Every
+    level of the 911transedu.net mailbox setup in one view:
+
+      1. the mailboxes themselves (app_pkg/mailboxes_data.py —
+         a future mailbox is a one-line addition there);
+      2. the domain's Google Workspace state;
+      3. DNS authentication — MX / SPF / DKIM / DMARC checked
+         LIVE at page load by app_pkg/dnscheck.py (cached a few
+         minutes), never a stored status;
+      4. the Workspace plan and its billing dates;
+
+    plus the Executive Updates brief (Taylor, 2027-01-01: "We
+    can incorporate Executive Updates there") — newest first,
+    from app_pkg/executive_updates_data.py.
+
+    `checks` is injectable for tests; the live route passes
+    nothing and gets the cached live DNS checks.
+    """
+    if checks is None:
+        checks = dns_auth_checks_cached(MAIL_DOMAIN)
+
+    mailbox_rows = ""
+    for box in MAILBOXES:
+        mailbox_rows += (
+            f'<tr><td><code>{esc(box["address"])}</code></td>'
+            f'<td>{esc(box["where"])}</td>'
+            f'<td>{esc(box["note"])}</td></tr>'
+        )
+
+    dns_rows = ""
+    for c in checks:
+        status = (
+            '<strong class="ok">OK</strong>' if c["ok"]
+            else "<strong>MISSING</strong>"
+        )
+        dns_rows += (
+            f'<tr><td>{esc(c["label"])}</td><td>{status}</td>'
+            f'<td><code>{esc(c["detail"])}</code></td></tr>'
+        )
+
+    update_rows = ""
+    for u in EXECUTIVE_UPDATES:
+        update_rows += (
+            f'<tr><td>{esc(u["date"])}<br>{esc(u["time"])}</td>'
+            f'<td><strong>{esc(u["headline"])}</strong><br>'
+            f'{esc(u["detail"])}</td></tr>'
+        )
+
+    body = f"""
+<h1>Mailboxes — {esc(MAIL_DOMAIN)}</h1>
+<p class="small">Owner only. Every level of the domain's mail
+setup stacked in one place: the mailboxes, the domain, the DNS
+authentication underneath them — checked live when this page
+loads — and the plan.</p>
+<div class="card"><h2>Level 1 — Mailboxes</h2>
+<table><tr><th>Address</th><th>Where</th><th>Notes</th></tr>
+{mailbox_rows}</table></div>
+<div class="card"><h2>Level 2 — Domain</h2>
+<p>{esc(MAIL_DOMAIN_FACT)}</p></div>
+<div class="card"><h2>Level 3 — DNS authentication (live check)</h2>
+<table><tr><th>Check</th><th>Status</th><th>Record</th></tr>
+{dns_rows}</table>
+<p class="small">Checked live at page load (cached up to five
+minutes). Only the first characters of each record are shown —
+the full DKIM key is never printed.</p></div>
+<div class="card"><h2>Level 4 — Plan</h2>
+<table>
+<tr><th>Plan</th><td>{esc(MAIL_PLAN["name"])}</td></tr>
+<tr><th>Users</th><td>{esc(MAIL_PLAN["users"])}</td></tr>
+<tr><th>Price</th><td>{esc(MAIL_PLAN["price"])}</td></tr>
+<tr><th>Trial ends</th><td>{esc(MAIL_PLAN["trial_ends"])}</td></tr>
+<tr><th>First charge</th><td>{esc(MAIL_PLAN["first_charge"])}</td></tr>
+</table></div>
+<div class="card"><h2>Executive Updates</h2>
+<table><tr><th>When</th><th>Update</th></tr>
+{update_rows}</table>
+<p class="small">Newest first.</p></div>
+<div class="card"><h2>Member Desk</h2>
+<a class="btn secondary" href="{BASE}/desk">Open the Member Desk</a></div>
+"""
+    return PAGE.format(
+        base=BASE, title="Mailboxes — 911transedu.net", body=body)
+
+
 # Owner desk: grant / revoke and manual-confirm without a page reset
 # (Taylor, 2026-12-12: "Fix members page to not rest once I hit
 # grant"). The roster and pending-order forms normally POST and the
@@ -3711,6 +3807,11 @@ charges, and ACH purchases, newest first.</p>
 <table><tr><th>#</th><th>Member</th><th>Product</th><th>Method</th><th>Amount</th><th></th></tr>{btc_rows}</table>
 <p class="small">Bitcoin receipts have their own approval page:
 <a href="{BASE}/bitcoin-approvals">Bitcoin approvals — payments received</a></p></div>
+<div class="card"><h2>Mailboxes — 911transedu.net</h2>
+<p class="small">The Google Workspace mailboxes, the domain, and
+the live DNS authentication checks (MX, SPF, DKIM, DMARC)
+stacked in one place.</p>
+<a class="btn secondary" href="{BASE}/mailboxes">Open the mailboxes page</a></div>
 <div class="card"><h2>Course files</h2>
 <p class="small">Stage or replace the protected course bundles.</p>
 <a class="btn secondary" href="{BASE}/admin/upload">Open the upload page</a></div>
