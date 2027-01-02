@@ -1,0 +1,30 @@
+name: Host disk cleanup (build cache prune)
+
+# One-off, manually dispatched (2027-01-02): the deploy-members run
+# 53329310555 failed at "Rsync repo to host" with
+# "No space left on device (28)" on the host. This workflow SSHes to
+# the host WITHOUT copying any file (a full disk blocks scp/rsync)
+# and prunes ONLY the Docker build cache — the known regrowing
+# consumer on this host. It does not prune images, containers, or
+# volumes, and it changes no service or .env state. Disk and Docker
+# usage are printed before and after.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  host-disk-cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Prune Docker build cache on host
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            'echo "== before =="; df -h / | cat; docker system df | cat; echo "== prune =="; docker builder prune -af; echo "== after =="; docker system df | cat; df -h / | cat'
